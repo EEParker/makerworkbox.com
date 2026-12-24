@@ -23,7 +23,7 @@ body { font-family: system-ui,sans-serif; accent-color:#086651 }
 .border-slate-800 { border-color:#d3e1de }
 .fixed.inset-0 { background:rgb(10 38 35 / 52%) }
 .label-view {
-  background:radial-gradient(#cededb .85px,transparent 1px) center / 18px 18px,#edf4f2;
+  background:#edf4f2;
   min-height:260px;
 }
 button:enabled { cursor:pointer }
@@ -46,7 +46,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 [data-theme=dark] .border-slate-800 {border-color:#455156}
 [data-theme=dark] button.bg-slate-800 {background:#303a3f}
 [data-theme=dark] button.bg-slate-800:enabled:hover {color:white;background:#374c48;border-color:#96dec5}
-[data-theme=dark] .label-view {background:radial-gradient(#354448 .85px,transparent 1px) center / 18px 18px,#20262a}
+[data-theme=dark] .label-view {background:#20262a}
 [data-theme=dark] header svg{stroke:#96dec5}
 
 .label-grid {font-size:13px}

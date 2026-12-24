@@ -64,7 +64,7 @@ summary { cursor: pointer; font-size: .89rem; font-weight: 650; }
   border-radius: 8px;
   border: 1px solid var(--line);
   overflow: hidden;
-  background: radial-gradient(#b8c8c680 .8px, transparent 1px) 0 0/17px 17px, light-dark(#f2f6f6,#1c2024);
+  background: light-dark(#f2f6f6,#1c2024);
 }
 #model canvas { display: block; touch-action: none; }
 #model.stale { opacity: .65; }

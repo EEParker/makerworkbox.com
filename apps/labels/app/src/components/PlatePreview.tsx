@@ -76,20 +76,6 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
 
     const { plate_x: px, plate_y: py } = estimate
 
-    // The build plate itself, so the packing is readable in context.
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(px, py),
-      new THREE.MeshStandardMaterial({ color: '#527574', roughness: 0.95 }),
-    )
-    plate.position.set(px / 2, py / 2, -0.6)
-    scene.add(plate)
-    const grid = new THREE.GridHelper(Math.max(px, py), Math.round(Math.max(px, py) / 42))
-    grid.rotation.x = Math.PI / 2
-    grid.position.set(px / 2, py / 2, -0.5)
-    ;(grid.material as THREE.Material).opacity = 0.25
-    ;(grid.material as THREE.Material).transparent = true
-    scene.add(grid)
-
     // Frame the OCCUPIED area, not the whole plate: a handful of 11mm-tall labels on a
     // 250mm plate would otherwise be a thin strip at the bottom of a mostly empty view.
     const used = estimate.placements.reduce(

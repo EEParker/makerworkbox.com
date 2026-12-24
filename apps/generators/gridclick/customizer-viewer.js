@@ -43,15 +43,8 @@ export class CustomizerViewer {
       peel: new THREE.MeshStandardMaterial({ color: '#e69030', roughness: 0.85 }),
     };
     this.loader = new STLLoader();
-    new MutationObserver(() => {
-      if (this.grid) {
-        this.setGrid();
-        this.draw();
-      }
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     this.geometries = [];
     this.bounds = new THREE.Box3(new THREE.Vector3(-210, -126, 0), new THREE.Vector3(210, 126, 8));
-    this.setGrid();
     this.resize();
     this.setView('angle');
     new ResizeObserver(() => this.resize()).observe(element);
@@ -68,21 +61,6 @@ export class CustomizerViewer {
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
     this.draw();
-  }
-
-  setGrid() {
-    if (this.grid) {
-      this.scene.remove(this.grid);
-      this.grid.dispose();
-    }
-    const size = this.bounds.getSize(new THREE.Vector3());
-    const steps = Math.max(8, Math.ceil(Math.max(size.x, size.y) / 42) + 4);
-    const center = this.bounds.getCenter(new THREE.Vector3());
-    const dark = document.documentElement.dataset.theme === 'dark';
-    this.grid = new THREE.GridHelper(steps * 42, steps, dark ? 0x54736e : 0x9fb8b4, dark ? 0x354447 : 0xcddfdb);
-    this.grid.rotation.x = Math.PI / 2;
-    this.grid.position.set(center.x, center.y, this.bounds.min.z - 0.3);
-    this.scene.add(this.grid);
   }
 
   setView(view) {
@@ -170,7 +148,6 @@ export class CustomizerViewer {
       }),
     );
     this.bounds.setFromObject(this.group);
-    this.setGrid();
     this.setView(this.view);
     this.element.dataset.modelCount = String(this.group.children.length);
     return [...this.segmentDescriptions.values()];

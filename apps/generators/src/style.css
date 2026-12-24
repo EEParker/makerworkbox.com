@@ -262,9 +262,7 @@ aside p {
   position: relative;
   min-width: 0;
   isolation: isolate;
-  background:
-    radial-gradient(#b8c8c680 0.8px, transparent 1px) 0 0/17px 17px,
-    light-dark(#f2f6f6,#1c2024);
+  background: light-dark(#f2f6f6,#1c2024);
   overflow: hidden;
 }
 #scene {
