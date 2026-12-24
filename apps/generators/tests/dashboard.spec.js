@@ -53,8 +53,9 @@ test('the integrated planner and optimizer load under the dashboard', async ({ p
 test('system theme and saved changes follow every open tool', async ({page}) => {
   await page.emulateMedia({colorScheme:'dark'})
   await page.goto('/')
-  const theme = page.getByLabel('Color theme')
-  await expect(theme).toHaveValue('system')
+  const theme = page.getByRole('radiogroup',{name:'Color theme'})
+  const mode = name => theme.getByRole('radio',{name})
+  await expect(mode('System')).toBeChecked()
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
   await page.emulateMedia({colorScheme:'light'})
   await expect(page.locator('html')).toHaveAttribute('data-theme','light')
@@ -62,11 +63,37 @@ test('system theme and saved changes follow every open tool', async ({page}) => 
     await page.locator('header [href="#'+tool+'"]').click()
     await expect(page.frameLocator('iframe:not([inert])').locator('html')).toHaveAttribute('data-theme','light')
   }
-  await theme.selectOption('dark')
+  await mode('Dark').click()
   for(const frame of page.frames())
     await expect(frame.locator('html')).toHaveAttribute('data-theme','dark')
   await page.reload()
-  await expect(theme).toHaveValue('dark')
-  await theme.selectOption('system')
+  await expect(mode('Dark')).toBeChecked()
+  const about = page.frameLocator('iframe[title="About"]')
+  await expect(about.locator('section').first()).toHaveCSS('background-color','rgb(37, 43, 47)')
+  await mode('Dark').press('ArrowLeft')
+  await expect(mode('System')).toBeChecked()
+  await expect(about.locator('section').first()).toHaveCSS('background-color','rgb(255, 255, 255)')
   await expect(page.locator('html')).toHaveAttribute('data-theme','light')
+})
+
+test('theme slider supports dragging and fits small screens',async({page})=>{
+  await page.goto('/#about')
+  const group = page.getByRole('radiogroup',{name:'Color theme'})
+  const light = group.getByRole('radio',{name:'Light'})
+  const dark = group.getByRole('radio',{name:'Dark'})
+  await light.click()
+  await expect(light).toBeChecked()
+  await light.dragTo(dark)
+  await expect(dark).toBeChecked()
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  for(const width of [320,360,375,851,941,1101,1241,1440]){
+    await page.setViewportSize({width,height:740})
+    await expect(group).toBeInViewport({ratio:1})
+    expect(await page.evaluate(()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect()
+      return document.documentElement.scrollWidth<=innerWidth &&
+        box(innerWidth>850?'.rail':'.brand').right<=box('.info').left &&
+        box('.info').right<=box('#workbox').left
+    }),String(width)).toBe(true)
+  }
 })

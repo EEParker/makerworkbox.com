@@ -69,10 +69,22 @@ main img { display:block; object-fit:contain; min-width:0 }
 }
 header{display:flex;align-items:center}
 header nav{flex:1;min-width:0}
-.appearance{display:flex;align-items:center;position:relative;margin-right:8px}
-.appearance svg{position:absolute;left:10px;pointer-events:none}
-.appearance select{font:600 13px system-ui;color:white;color-scheme:dark;background:#234440;border:1px solid #54746d;border-radius:7px;padding:0 6px 0 34px;height:36px;cursor:pointer}
-@media(max-width:1100px){.appearance select{appearance:none;width:38px;padding:0;color:transparent}.appearance option{color:white;background:#234440}}
+.appearance{display:flex;position:relative;flex:none;padding:3px;border:1px solid #43635f;border-radius:24px;background:#091f20;color:#b9d2ce;touch-action:pan-y;user-select:none}
+.appearance::before{content:"";position:absolute;inset:3px auto 3px 3px;width:var(--slot);background:#a5ebd1;border-radius:20px;box-shadow:0 1px 4px #0004;transform:translateX(100%);pointer-events:none}
+.appearance{--slot:38px}
+.appearance:has([value=light]:checked)::before{transform:translateX(0);background:#ffe1a6}
+.appearance:has([value=dark]:checked)::before{transform:translateX(200%);background:#bbd8ff}
+.appearance label{position:relative;display:grid;place-items:center;width:var(--slot);height:32px;border-radius:18px;cursor:pointer}
+.appearance input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.appearance label:hover{color:white;background:#ffffff12}
+.appearance label:has(:checked){color:#102a2a}
+.appearance label:has(:focus-visible){outline:3px solid #e99c31;outline-offset:1px}
+.appearance svg{width:18px;height:18px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.appearance::before{transition:transform .2s ease,background-color .2s ease}}
+@media(forced-colors:active){.appearance label:has(:checked){outline:2px solid Highlight}}
+@media(max-width:970px){.appearance{--slot:34px}}
+@media(max-width:850px){.appearance{--slot:38px}.appearance label{height:34px}}
+@media(max-width:359px){.brand span{display:none}}
 [data-theme=dark] body,[data-theme=dark] iframe{background:#1c2024;color:#e6eeeb}
 [data-theme=dark] main a{background:#252b2f;border-color:#455156}
 [data-theme=dark] main a:hover{border-color:#87baa4}
@@ -99,12 +111,17 @@ header nav{flex:1;min-width:0}
 <a class="info" href="#about" data-app="/bins/about.html" aria-label="About" title="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg></a>
 </nav>
 <button disabled id="workbox" data-panel="projects" aria-label="Projects, layout, print queue and printers" title="Projects, layout, print queue and printers"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v12H3z M3 12h18"/></svg><span>Projects</span><b hidden></b></button>
-<label class="appearance" title="Color theme">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
-  <select id="workbox-theme" aria-label="Color theme">
-    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-  </select>
-</label>
+<div id="workbox-theme" class="appearance" role="radiogroup" aria-label="Color theme">
+  <label title="Light"><input type="radio" name="theme" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label title="System"><input type="radio" name="theme" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>
+  </label>
+  <label title="Dark"><input type="radio" name="theme" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg>
+  </label>
+</div>
 </header>
 <main>
 <h1>What are you making?</h1>
