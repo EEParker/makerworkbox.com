@@ -1,0 +1,19 @@
+{
+  "license": "GPL-3.0-or-later",
+  "name": "makerworkbox",
+  "private": true,
+  "scripts": {
+    "setup": "node apps/generators/tools/engine.mjs && npm ci && npm -C apps/generators ci && npm -C apps/labels/app ci && npm -C apps/cut-optimizer ci",
+    "build": "npm -C apps/generators run build && npm -C apps/labels/app run build && npm -C apps/cut-optimizer run build && node tools/assemble.mjs",
+    "start": "cf dev",
+    "test": "npm run build && npm -C apps/generators run test:built && npm -C apps/cut-optimizer test && cargo test --locked --manifest-path apps/generators/rust/Cargo.toml && node --test tools/suite.test.mjs",
+    "test:labels": "npm -C apps/generators run test:browser -- tests/labels.spec.js",
+    "test:browser": "npm -C apps/generators run test:browser",
+    "check": "cf build && node --test tools/worker.test.mjs"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0",
+    "wrangler": "^4.177.0"
+  },
+  "type": "module"
+}

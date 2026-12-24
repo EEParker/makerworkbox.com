@@ -1,0 +1,543 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { unzipSync, strFromU8 } from 'fflate';
+import createOpenSCAD from '../dist/bins/lib/scadlite-v1/runtime.js';
+import { render, parameters } from '../dist/bins/model.js';
+import { make3mf } from '../dist/bins/three-mf.js';
+
+const source = readFileSync('vendor/bin.scad');
+const bin = {
+  width: 2,
+  depth: 1,
+  height: 4,
+  columns: 1,
+  rows: 1,
+  style: 'cullenect',
+  units: 1,
+  wall: 'back',
+  position: 'fill',
+  lip: 'normal',
+};
+test('stack fit controls map to the upstream model', () => {
+  const settings = parameters({ ...bin, clip: 'both', notches: false, sideX: 3, sideY: 2,
+    relief: true, topHeight: 1.5, topWidth: 8, lip: 'reduced_double' });
+  assert.equal(settings.lip_style, 'reduced_double');
+  assert.equal(settings.lip_clip_position, 'both');
+  assert.equal(settings.lip_top_notches, false);
+  assert.deepEqual(settings.lip_side_relief_trigger, [3, 2]);
+  assert.equal(settings.lip_top_relief_height, 1.5);
+  assert.equal(settings.lip_top_relief_width, 8);
+});
+
+for (const [name, options, socket] of [
+  ['default', {}, 36.3],
+  ['left shelf', { position: 'left', wall: 'front' }, 36.3],
+  ['right shelf', { position: 'right' }, 36.3],
+  ['center shelf', { position: 'center' }, 36.3],
+  ['double reduced', { lip: 'reduced_double', clip: 'both' }, 36.3],
+  ['minimum', { lip: 'minimum', notches: false }, 36.3],
+  ['relief', { sideX: 3, sideY: 2, relief: true, topHeight: 2, topWidth: 10 }, 36.3],
+  ['one cell', { width: 1, height: 3 }, 36.3],
+  ['full width', { units: 2, wall: 'front', scoop: true }, 78.3],
+  ['legacy', { style: 'cullenect_legacy' }, null],
+  [
+    'parts tray',
+    { width: 3, depth: 2, columns: 3, rows: 2, position: 'right', magnets: true, screws: true },
+    36.3,
+  ],
+  ['plain', { style: 'disabled', lip: 'none', height: 2 }, null],
+  [
+    'large',
+    { width: 4, depth: 3, height: 6, columns: 2, rows: 2, scoop: true, lip: 'reduced', units: 3 },
+    120.3,
+  ],
+]) {
+  test(name, async () => {
+    const log = [],
+      print = (s) => log.push(s);
+    const engine = await createOpenSCAD({ print, printErr: print });
+    const data = render(engine, source, { ...bin, ...options });
+    assert.equal(
+      log.some((l) => l.includes('Status:') && l.includes('NoError')),
+      true,
+    );
+    assert.deepEqual(
+      log.filter((l) => /^ERROR:|WARNING:/.test(l)),
+      [],
+    );
+    const sockets = log.filter((l) => l.includes('label_cullenect_socket'));
+    if (socket) assert.ok(sockets.some((s) => s.includes('[' + socket + ', 11.3,')));
+    else assert.equal(sockets.length, 0);
+    const vertices = checkMesh(data);
+    if (name === 'default' || name.endsWith(' shelf')) {
+      const floor = vertices.filter(([, , z]) => Math.abs(z - 25.71) < 0.001).map(([x]) => x);
+      const center = { left: -21, right: 21, center: 0, fill: 0 }[options.position ?? 'fill'];
+      assert.ok(Math.abs(Math.min(...floor) - center + 18.15) < 0.001);
+      assert.ok(Math.abs(Math.max(...floor) - center - 18.15) < 0.001);
+      const ends = vertices.filter(([x, y, z]) => Math.abs(x) > 37 && Math.abs(y) < 9 && z > 25 && z < 27);
+      assert.equal(ends.some(([x]) => x < 0), name === 'default' || center < 0);
+      assert.equal(ends.some(([x]) => x > 0), name === 'default' || center > 0);
+    }
+  });
+}
+test('continuous lip by default, optional cell notches and symmetric feet', async () => {
+  for (const settings of [{}, { notches: true }]) {
+    const data = render(await createOpenSCAD({ printErr() {} }), source, { ...bin, style: 'disabled', ...settings });
+    const points = checkMesh(data);
+    assert.equal(points.some(([x, , z]) => Math.abs(x) < 4 && z > 30), !!settings.notches);
+    // Measure both rounded feet at the three profile transitions.
+    for (const [z, x, y] of [[0, 38.8, 17.8], [0.8, 39.6, 18.6], [2.6, 39.6, 18.6], [4.75, 41.75, 20.75]]) {
+      const layer = points.filter((p) => Math.abs(p[2] - z) < 1e-4);
+      for (const [axis, extent] of [[0, x], [1, y]]) {
+        for (const sign of [-1, 1])
+          assert.ok(Math.abs(Math.max(...layer.map((p) => sign * p[axis])) - extent) < 1e-4, 'foot at ' + z);
+      }
+    }
+  }
+});
+test('reject impossible labels', () => {
+  for (const extra of [
+    { units: 3 },
+    { units: 2, style: 'cullenect_legacy' },
+    { height: 2 },
+    { width: NaN },
+    { clip: 'invalid' },
+    { sideY: NaN },
+    { relief: true, topHeight: 2, topWidth: 21 },
+  ]) {
+    assert.throws(() => parameters({ ...bin, ...extra }));
+  }
+});
+
+import { profiles, storehouse } from '../dist/bins/storehouse.js';
+function checkMesh(data) {
+  const xml = strFromU8(unzipSync(make3mf(data))['3D/3dmodel.model']);
+  const vertices = Array.from(xml.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"/g), (m) =>
+    m.slice(1).map(Number),
+  );
+  const faces = Array.from(xml.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"/g), (m) =>
+    m.slice(1).map(Number),
+  );
+  const stl = new DataView(data.buffer);
+  assert.equal(faces.length, stl.getUint32(80, true));
+  const edges = new Map();
+  for (const [i, ids] of faces.entries()) {
+    for (let j = 0; j < 3; j++) {
+      const a = ids[j],
+        b = ids[(j + 1) % 3];
+      assert.notEqual(a, b);
+      for (let k = 0; k < 3; k++)
+        assert.equal(vertices[a][k], stl.getFloat32(96 + 50 * i + 12 * j + 4 * k, true) + 0);
+      const key = a + ',' + b;
+      edges.set(key, (edges.get(key) || 0) + 1);
+    }
+  }
+  for (const [key, count] of edges) {
+    assert.equal(count, 1, 'non-manifold edge ' + key);
+    assert.equal(edges.get(key.split(',').reverse().join(',')), 1, 'open edge ' + key);
+  }
+
+  return vertices;
+}
+test('Reject narrow outside compartments under a reinforced rim', () => {
+  assert.throws(
+    () =>
+      storehouse({
+        ...profiles.short,
+        profile: 'short',
+        width: 1,
+        depth: 1,
+        columns: 3,
+        rows: 1,
+        wall: 2.4,
+        draft: 0,
+        reinforcement: 1.2,
+        ledge: 0,
+      }),
+    /9 mm/,
+  );
+});
+test('Medium case revisions share rim dimensions at every footprint', () => {
+  for (let width = 1; width <= 10; width++)
+    for (let depth = 1; depth <= 4; depth++) {
+      const rims = ['short', 'high'].map((profile) => {
+        const { rimW, rimD } = storehouse({
+          ...profiles[profile],
+          profile,
+          width,
+          depth,
+          columns: 1,
+          rows: 1,
+          wall: 1.2,
+          ledge: 9,
+        });
+        return [rimW, rimD];
+      });
+      assert(rims[0].every((n, i) => Math.abs(n - rims[1][i]) < 1e-8));
+    }
+});
+const caseSource = readFileSync('dist/bins/storehouse.scad');
+for (const profile of Object.keys(profiles)) {
+  test('Exterior rim leaves an unobstructed front wall ' + profile, async () => {
+    for (const reinforcement of [0.8, 1.2]) {
+      const s = { ...profiles[profile], profile, width: 1, depth: 1, wall: 1.2,
+        columns: 1, rows: 1, label: 'none', reinforcement };
+      const print = () => {};
+      const data = render(await createOpenSCAD({ print, printErr: print }), caseSource, s, storehouse);
+      checkMesh(data);
+      // Intersect the front wall with the vertical centre plane and sample both
+      // surfaces. A rolled-in lip would narrow the cavity near the opening.
+      const stl = new DataView(data.buffer);
+      let previous = 0;
+      for (const below of [6, 4, 3, 2, 1, 0.1]) {
+        const hits = [];
+        for (let p = 96; p < data.length; p += 50) {
+          const [a,b,c] = [0,1,2].map(i => [0,1,2].map(j => stl.getFloat32(p+12*i+4*j,true)));
+          const [x,y,z] = b.map((v,i) => v-a[i]), [u,v,t] = c.map((v,i) => v-a[i]);
+          const det = x*t-u*z;
+          if (Math.abs(det)<1e-8) continue;
+          const dz = s.height-below-a[2];
+          const m = (-a[0]*t-u*dz)/det, n = (x*dz+a[0]*z)/det;
+          const front = -(a[1]+m*y+n*v);
+          if (m>=-1e-6 && n>=-1e-6 && m+n<=1.000001 && front>0) hits.push(front);
+        }
+        const inner = Math.min(...hits), outer = Math.max(...hits);
+        assert.ok(hits.length >= 2 && inner >= previous-0.001, 'inward lip at '+below+' mm');
+        if (below===6) assert.ok(Math.abs(outer-inner-s.wall)<0.003);
+        if (below===0.1) {
+          assert.ok(Math.abs(outer-inner-s.wall-reinforcement)<0.01);
+          assert.ok(Math.abs(outer*2-(s.pitchY-s.gap))<0.001);
+        }
+        previous = inner;
+      }
+    }
+  });
+}
+for (const [profile, values] of Object.entries(profiles)) {
+  for (const [width, depth, ledge, columns, rows] of [
+    [1, 1, 0, 1, 1],
+    [1, 2, 9, 1, 1],
+    [2, 1, 9, 2, 1],
+    [2, 2, 12, 2, 2],
+    [4, 2, 16, 3, 2],
+  ]) {
+    test('Storehouse ' + profile + ' ' + width + 'x' + depth, async () => {
+      const s = { ...values, profile, width, depth, ledge, columns, rows, wall: 1.2 };
+      const logs = [],
+        print = (l) => logs.push(l);
+      const mesh = render(
+        await createOpenSCAD({ print, printErr: print }),
+        caseSource,
+        s,
+        storehouse,
+      );
+      assert.deepEqual(
+        logs.filter((l) => /^ERROR:|WARNING:/.test(l)),
+        [],
+      );
+      const vertices = checkMesh(mesh);
+      const { w, d, h, rimW, rimD } = storehouse(s);
+      const bottom = vertices.filter((v) => v[2] === 0);
+      for (const [axis, span] of [w, d].entries()) {
+        const coords = bottom.map((v) => v[axis]);
+        assert(Math.abs(Math.max(...coords) - Math.min(...coords) - (span - 4)) < 0.001);
+        const count = axis === 0 ? columns : rows;
+        for (let i = 1; i < count; i++)
+          for (const sign of [-1, 1]) {
+            const edge = (i / count - 0.5) * (span - s.wall) + (sign * s.wall) / 2;
+            assert(
+              vertices.some((v) => Math.abs(v[axis] - edge) < 0.001 && Math.abs(v[2] - h) < 0.001),
+            );
+          }
+      }
+      assert(vertices.some((v) => Math.abs(v[2] - s.wall) < 0.001));
+      for (const [axis, size] of [rimW, rimD, h].entries()) {
+        const a = vertices.map((v) => v[axis]);
+        assert(Math.abs(Math.max(...a) - Math.min(...a) - size) < 0.004);
+      }
+      {
+        const rim = vertices.filter((v) => Math.abs(v[2] - h) < 0.0001);
+        for (const [i, expected] of (values.sku === 93928
+          ? [40.6 * width - 1.77, 55.5 * depth - 1.77]
+          : [40 * width - 1.7, 55 * depth - 1.7]
+        ).entries()) {
+          const axis = rim.map((v) => v[i]);
+          assert(Math.abs(Math.max(...axis) - Math.min(...axis) - expected) < 0.0001);
+        }
+      }
+      const side = rimW / 2 - s.wall - 0.8;
+      assert(vertices.some(([x, y, z]) => Math.abs(x - side) < 0.002 && Math.abs(z - h) < 0.002));
+      if (ledge)
+        assert(
+          vertices.some(
+            ([x, y, z]) =>
+              Math.abs(y - (rimD / 2 - s.wall - 0.8 - ledge - 2.4)) < 0.002 &&
+              Math.abs(z - h) < 0.002,
+          ),
+        );
+    });
+  }
+}
+
+test('Storehouse minimum wall with vertical sides', async () => {
+  const s = {
+    ...profiles.short,
+    profile: 'short',
+    width: 1,
+    depth: 1,
+    wall: 1,
+    draft: 0,
+    columns: 1,
+    rows: 1,
+
+    ledge: 9,
+  };
+  const print = () => {};
+  checkMesh(render(await createOpenSCAD({ print, printErr: print }), caseSource, s, storehouse));
+});
+
+for (const [name, opts] of [
+  ['plain large', { reinforcement: 0, ledge: 0 }],
+  [
+    'full divider grid',
+    { width: 10, depth: 4, columns: 10, rows: 8, wall: 2.4, reinforcement: 1.2, ledge: 12 },
+  ],
+  ['thin vertical walls', { width: 1, depth: 1, wall: 1, draft: 0, reinforcement: 0, ledge: 0 }],
+]) {
+  test('Storehouse ' + name, async () => {
+    const s = {
+      ...profiles.tall,
+      profile: 'tall',
+      width: 2,
+      depth: 2,
+      wall: 1.2,
+      columns: 1,
+      rows: 1,
+      ledge: 9,
+      ...opts,
+    };
+    const print = () => {};
+    checkMesh(render(await createOpenSCAD({ print, printErr: print }), caseSource, s, storehouse));
+  });
+}
+for (const [profile, width, units] of [
+  ['short', 1, 1],
+  ['high', 1, 1],
+  ['tall', 1, 1],
+  ['short', 2, 1.9],
+  ['tall', 3, 2],
+  ['short', 10, 8],
+]) {
+  test('Snap inset ' + profile + ' ' + width + ' ' + units, async () => {
+    const s = {
+      ...profiles[profile],
+      profile,
+      width,
+      depth: 1,
+      label: 'v2',
+      units,
+      wall: 1.2,
+      columns: width,
+      rows: 1,
+    };
+    const log = [],
+      print = (m) => log.push(m);
+    const points = checkMesh(
+      render(await createOpenSCAD({ print, printErr: print }), caseSource, s, storehouse),
+    );
+    assert.deepEqual(
+      log.filter((l) => /^ERROR:|WARNING:/.test(l)),
+      [],
+    );
+    const floor = s.height - 1.5,
+      rear = (s.pitchY - s.gap) / 2 - 4;
+    const close = (a, b) => Math.abs(a - b) < 0.001;
+    const pocket = points.filter((v) => close(v[2], floor));
+    for (const [axis, size] of [units * 42 - 5.7, 11.3].entries()) {
+      const coords = pocket.map((v) => v[axis]);
+      assert(close(Math.max(...coords) - Math.min(...coords), size));
+    }
+    for (const y of [rear - 0.2, rear - 11.1])
+      for (const z of [floor + 0.2, floor + 0.6])
+        assert(points.some((v) => close(v[1], y) && close(v[2], z)));
+  });
+}
+test('Outer rim supports the full floor beneath a close fitting snap socket', async () => {
+  const s = { ...profiles.short, profile: 'short', width: 1, depth: 1, columns: 1, rows: 1,
+    wall: 2.4, reinforcement: 1.2, gap: 2.57, label: 'v2', units: 1 };
+  const { rimW, h, recess } = storehouse(s);
+  const print = () => {};
+  const points = checkMesh(render(await createOpenSCAD({print,printErr:print}), caseSource, s, storehouse));
+  const land = points.filter(([x]) => Math.abs(x-rimW/2)<0.001);
+  assert.ok(Math.min(...land.map(p=>p[2])) <= h-recess-s.wall, 'rim tapers under socket floor');
+});
+
+test('Reject wide snap sockets without cutting the wall', () => {
+  assert.throws(
+    () =>
+      storehouse({
+        ...profiles.short,
+        profile: 'short',
+        width: 2,
+        depth: 1,
+        label: 'v2',
+        units: 2,
+        wall: 1.2,
+        columns: 1,
+        rows: 1,
+      }),
+    /Socket too wide/,
+  );
+});
+for (const [distribution, label, nx, ny, slope] of [
+  ['one', 'adhesive', 1, 1, 45],
+  ['rows', 'adhesive', 1, 2, 50],
+  ['columns', 'v2', 2, 1, 55],
+  ['each', 'v2', 2, 2, 60],
+  ['each', 'adhesive', 2, 2, 45],
+]) {
+  test('Sloped ' + label + ' shelves ' + distribution, async () => {
+    const s = {
+      ...profiles.short,
+      profile: 'short',
+      width: 2,
+      depth: 2,
+      columns: 2,
+      rows: 2,
+      wall: 1.2,
+      ledge: 12,
+      label,
+      units: 1,
+      distribution,
+      slope,
+    };
+    const print = () => {};
+    const data = render(
+      await createOpenSCAD({ print, printErr: print }),
+      caseSource,
+      s,
+      storehouse,
+    );
+    const vertices = checkMesh(data);
+    const { rimW, rimD, h, recess, pocketWidth, pocketDepth, setback } = storehouse(s);
+    const floor = vertices.filter((v) => Math.abs(v[2] - (h - recess)) < 0.001);
+    for (let row = 0; row < ny; row++)
+      for (let col = 0; col < nx; col++) {
+        const center = rimW * ((col + 0.5) / nx - 0.5);
+        const rear = row === ny - 1 ? rimD / 2 - setback : -s.wall / 2 - 1;
+        for (const sign of [-1, 1])
+          assert(
+            floor.some(
+              ([x, y]) =>
+                Math.abs(x - center - (sign * pocketWidth) / 2) < 0.001 &&
+                Math.abs(y - rear + 0.5) < 0.001,
+            ),
+          );
+      }
+    const view = new DataView(data.buffer);
+    const supports = new Set();
+    for (let p = 96; p < data.length; p += 50) {
+      const [a, b, c] = [0, 1, 2].map((i) =>
+        [0, 1, 2].map((j) => view.getFloat32(p + i * 12 + 4 * j, true)),
+      );
+      const [x, y, z] = b.map((v, i) => v - a[i]),
+        [u, v, t] = c.map((v, i) => v - a[i]);
+      const nz = x * v - y * u;
+      if (
+        nz >= -0.0001 ||
+        Math.max(a[2], b[2], c[2]) < 3 ||
+        Math.min(a[2], b[2], c[2]) > h - recess - 0.1
+      )
+        continue;
+      const degrees = (Math.atan2(Math.hypot(y * t - z * v, z * u - x * t), -nz) * 180) / Math.PI;
+      assert(degrees >= slope - 0.05, 'Unsupported underside ' + degrees);
+      if (Math.abs(degrees - slope) < 0.05) supports.add(a[1] > 0 ? 'back' : 'divider');
+    }
+    assert.equal(supports.size, ny);
+  });
+}
+for (const [profile, scoop] of [
+  ['short', 12],
+  ['short', 18],
+  ['high', 24],
+  ['tall', 32],
+  ['short', 40],
+]) {
+  test('Front scoop radius ' + scoop, async () => {
+    const s = {
+      ...profiles[profile],
+      profile,
+      width: 2,
+      depth: 2,
+      columns: 2,
+      rows: 2,
+      wall: 1.2,
+      ledge: 9,
+      label: 'v2',
+      units: 1,
+      distribution: 'each',
+      scoop,
+    };
+    const print = () => {};
+    const points = checkMesh(
+      render(await createOpenSCAD({ print, printErr: print }), caseSource, s, storehouse),
+    );
+    const { d, h, flare, rimW, rimD } = storehouse(s);
+    const t = flare / (2 * (h - 0.02)),
+      zc = s.wall + scoop - 0.02,
+      yc = -d / 2 + s.wall - zc * t + scoop * Math.hypot(1, t) - 0.02;
+    for (const side of [-1, 1]) {
+      const arc = points.filter(
+        ([x, y, z]) =>
+          x * side > 0 && y < yc && z < zc && Math.abs(Math.hypot(y - yc, z - zc) - scoop) < 0.002,
+      );
+      assert(arc.length > 30);
+    }
+    assert(
+      points.every(
+        ([x, y, z]) =>
+          Math.abs(x) <= rimW / 2 + 0.001 &&
+          Math.abs(y) <= rimD / 2 + 0.001 &&
+          z >= 0 &&
+          z <= h + 0.001,
+      ),
+    );
+  });
+}
+test('Both rows gain clearance from the drafted walls', () => {
+  const model = storehouse({
+    ...profiles.tall,
+    profile: 'tall',
+    width: 2,
+    depth: 1,
+    columns: 1,
+    rows: 2,
+    wall: 1.2,
+    ledge: 12,
+    distribution: 'rows',
+  });
+  assert.equal(model.labelRows, 2);
+});
+test('Reject impossible scoop and label combinations', () => {
+  const s = {
+    ...profiles.tall,
+    profile: 'tall',
+    width: 4,
+    depth: 1,
+    columns: 4,
+    rows: 1,
+    wall: 1.2,
+    ledge: 9,
+    draft: 3,
+  };
+  assert.throws(() => storehouse({ ...s, rows: 3, scoop: 32 }), /smaller scoop/);
+  assert.throws(
+    () => storehouse({ ...s, label: 'v2', units: 1, distribution: 'each' }),
+    /Socket too wide/,
+  );
+  assert.throws(
+    () => storehouse({ ...s, width: 1, columns: 3, label: 'v2', distribution: 'each' }),
+    /No snap label/,
+  );
+});

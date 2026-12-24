@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credits · Workshop</title>
+<base target="_blank">
+<style>
+* { box-sizing:border-box }
+body { margin:auto; max-width:1080px; padding:clamp(20px,5vw,64px); font:15px/1.6 system-ui; color:#173431; background:#f5f6f2 }
+h1 { font-size:clamp(32px,5vw,48px); margin:0 0 24px; letter-spacing:-.04em }
+main { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:16px }
+section { padding:22px; border:1px solid #d5dcd7; border-radius:14px; background:white }
+h2 { margin:0 0 8px; font-size:19px }
+p { margin:8px 0; color:#496460 }
+a { color:#086651; text-underline-offset:3px }
+</style>
+</head>
+<body>
+<h1>Credits and source</h1>
+<p><a href="./notices/NOTICE.txt">Copyright notices and changes</a> · <a href="./sources/">Download source and build scripts</a></p>
+<main>
+<section><h2>Gridfinity bins</h2>
+<p><a href="https://github.com/ostat/gridfinity_extended_openscad/tree/94d5a3e2d39e0b90894c042a255fc487cfcc9197">Gridfinity Extended</a> by ostat provides the bin geometry, stacking lips and label shelves.</p>
+<a href="./lib/bin.scad">Cup source</a> · <a href="./lib/Gridfinity-LICENSE.txt">GPL v3</a> · <a href="./notices/LGPL-3.0.txt">LGPL v3 routines</a></section>
+<section><h2>GridClick baseplates</h2>
+<p>The procedural seat uses a 42 mm grid. The optional OpenSCAD generator adapts <a href="https://github.com/yawkat/GridFlock">GridFlock</a> by yawkat and <a href="https://github.com/kennetek/gridfinity-rebuilt-openscad">Gridfinity Rebuilt</a> by kennetek.</p>
+<a href="../gridclick/model.zip" download>SCAD model and licenses</a>
+<p>Stack printing was inspired by the <a href="https://makerworld.com/en/models/1927235-gridfinity-lightweight-stackable-base-plates">lightweight plates</a> by DJR Engineering LLC.</p></section>
+<section><h2>Snap labels</h2>
+<p><a href="https://github.com/CullenJWebb/Cullenect-Labels">Cullenect Labels</a> by Cullen J Webb defines the snap-in system used by both bin designers.</p>
+<a href="https://github.com/dwfinkelstein/cullenect-label-planner">Label Planner by Dave Finkelstein</a>
+<p><a href="./notices/Cullenect-MIT.txt">Cullenect MIT license</a> · <a href="./notices/Planner-MIT.txt">Planner MIT license</a></p></section>
+<section><h2>Bins for Harbor Freight organizers</h2>
+<p>Inspired by the <a href="https://makerworld.com/en/models/1840648-small-bin-with-label-ledge-storehouse-hft-med#profileId-1966274">Storehouse bin with a label ledge</a>.</p>
+<a href="./storehouse.scad">Bin source</a> · <a href="https://www.reddit.com/r/harborfreight/comments/1nam6cb/psa_check_your_harbor_freight_20bin_organizers/">Case variants</a> · <a href="https://3dgo.app/models/makerworld/2046598">Measurements</a></section>
+<section><h2>Geometry engines</h2>
+<p><a href="https://github.com/openscad/openscad">OpenSCAD</a> runs in the browser through <a href="https://github.com/myoung8223/scadlite/tree/6b2cb7851136398dec8bcce1bfdf5418c35e64c7">SCADLite</a> by myoung8223. <a href="./lib/scadlite-v1/LICENSE">GPL v2</a> · <a href="./notices/OpenSCAD-COPYING.txt">OpenSCAD terms</a></p>
+<p>GridClick uses Rust and <a href="https://github.com/elalish/manifold">Manifold</a>. <a href="../gridclick/manifold-LICENSE.txt">License</a></p></section>
+<section><h2>Workshop</h2>
+<p><a href="./app.js">Bin designer</a> · <a href="./model.js">Model settings</a> · <a href="./LICENSE.txt">GPL v3</a></p>
+<p><a href="https://github.com/mrdoob/three.js">Three.js</a> for previews · <a href="./lib/three-LICENSE.txt">License</a></p>
+<p><a href="https://github.com/101arrowz/fflate">fflate</a> for downloads · <a href="./lib/fflate-LICENSE.txt">License</a></p></section>
+<section><h2>Interface libraries</h2>
+<p><a href="https://react.dev">React, React DOM and Scheduler</a> · <a href="./notices/React-MIT.txt">MIT</a></p>
+<p>Cut optimizer icons by <a href="https://lucide.dev">Lucide</a> · <a href="./notices/Lucide-ISC.txt">ISC and Feather attribution</a></p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,365 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import meta from './catalog.json'
+import { api, backupLibrary, download, slicerChoice } from './api'
+import { openSlicer } from './slicer.js'
+import { AboutDialog } from './components/AboutDialog'
+import { AccessoriesDialog } from './components/AccessoriesDialog'
+import { BulkPasteDialog } from './components/BulkPasteDialog'
+import { LabelDialog } from './components/LabelDialog'
+import { LabelList } from './components/LabelList'
+import { PlatePreview } from './components/PlatePreview'
+import { Preview } from './components/Preview'
+import type { Label, PlateEstimate, PlateSettings } from './types'
+import { emptyLabel, labelTitle } from './types'
+
+const btn = 'rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-200 hover:border-slate-500 hover:text-white disabled:opacity-40'
+const btnPrimary = 'rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-40'
+
+export default function App() {
+  const [progress,setProgress]=useState<number|null>(null)
+  useEffect(()=>{
+    const update=(e:Event)=>setProgress((e as CustomEvent).detail)
+    window.addEventListener('label-progress',update)
+    return ()=>window.removeEventListener('label-progress',update)
+  },[])
+  const [labels, setLabels] = useState<Label[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Label | null>(null)
+  const [platePreview, setPlatePreview] = useState(false)
+  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const [plate, setPlate] = useState<PlateSettings>({ plate_x: 250, plate_y: 250, gap: 3 })
+  const [estimating, setEstimating] = useState(false)
+  const [estimate, setEstimate] = useState<PlateEstimate | null>(null)
+  const [busy, setBusy] = useState('')
+  const [toast, setToast] = useState('')
+  const [newOpen, setNewOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
+  const [ams, setAms] = useState(true)
+  const [accessoriesOpen, setAccessoriesOpen] = useState(false)
+  const [activeTags, setActiveTags] = useState<string[]>([])
+  const fileRef = useRef<HTMLInputElement>(null)
+  const settingsLoaded = useRef(false)
+
+  const knownTags = useMemo(() => [...new Set(labels.flatMap((l) => l.tags))].sort(),
+                             [labels])
+  const selected = useMemo(() => labels.find((l) => l.id === selectedId) ?? null,
+                           [labels, selectedId])
+
+  const flash = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3500) }
+
+  const refresh = useCallback(async (selectFirst = false) => {
+    const list = await api.list()
+    setLabels(list)
+    setChecked(new Set(list.map((l) => l.id)))
+    if (selectFirst) setSelectedId(list[0]?.id ?? null)
+    return list
+  }, [])
+
+  useEffect(() => {
+    refresh(true).catch((e) => flash(`Could not load the library: ${e.message}`))
+    // Plate size is a property of your printer, so it shouldn't be re-entered every visit.
+    api.settings().then((s) => { setPlate(s); settingsLoaded.current = true })
+      .catch(() => { settingsLoaded.current = true })
+  }, [refresh])
+
+  // Persist plate settings after they settle, so typing a bed size isn't 3 writes per digit.
+  useEffect(() => {
+    if (!settingsLoaded.current) return      // don't save the defaults over the stored ones
+    const timer = setTimeout(() => { api.saveSettings(plate).catch(() => {}) }, 800)
+    return () => clearTimeout(timer)
+  }, [plate])
+
+  // Plate estimate follows the checked set + plate settings.
+  useEffect(() => {
+    const ids = [...checked]
+    setEstimating(ids.length > 0)
+    if (!ids.length) { setEstimate(null); return }
+    let current = true
+    setEstimate(null)
+    const timer = setTimeout(() => {
+      api.plateEstimate({ label_ids: ids, ...plate, ams_flush: ams }).then(result => { if (current) setEstimate(result) })
+        .catch(() => {})
+        .finally(() => { if (current) setEstimating(false) })
+    }, 200)
+    return () => { current = false; clearTimeout(timer) }
+  }, [checked, plate, labels, ams])
+
+  const select = (id: string) => setSelectedId(id)
+  const edit = (id: string) => {
+    const found = labels.find((l) => l.id === id)
+    if (found) { setSelectedId(id); setEditing(found) }
+  }
+
+  const saveEdited = async (updatedDraft: Label) => {
+    const id = updatedDraft.id
+    const updated = await api.update(id, updatedDraft)
+    setLabels((prev) => prev.map((l) => (l.id === id ? updated : l)))
+    setEditing(null)
+    flash('Saved to the library.')
+  }
+
+  const addLabel = async (base?: Label) => {
+    const seed = base ? { ...structuredClone(base), id: '', name: `${labelTitle(base)} copy` } : emptyLabel()
+    const created = await api.create(seed as Label)
+    setLabels((prev) => [...prev, created])
+    setChecked((prev) => new Set(prev).add(created.id))
+    setSelectedId(created.id)
+  }
+
+  const removeLabel = async (id: string) => {
+    const target = labels.find((l) => l.id === id)
+    if (!target || !confirm(`Delete "${labelTitle(target)}" from the library?`)) return
+    await api.remove(id)
+    const rest = labels.filter((l) => l.id !== id)
+    setLabels(rest)
+    setChecked((prev) => { const next = new Set(prev); next.delete(id); return next })
+    if (selectedId === id) setSelectedId(rest[0]?.id ?? null)
+    setEditing(null)
+  }
+
+  const setQty = async (id: string, qty: number) => {
+    const target = labels.find((l) => l.id === id)
+    if (!target) return
+    const updated = await api.update(id, { ...target, qty }).catch(e=>{ flash(e.message); return null })
+    if (!updated) return
+    setLabels((prev) => prev.map((l) => (l.id === id ? updated : l)))
+  }
+
+  const move = async (id: string, dir: -1 | 1) => {
+    const i = labels.findIndex((l) => l.id === id)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= labels.length) return
+    const next = [...labels]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    setLabels(next)
+    await api.reorder(next.map((l) => l.id))
+  }
+
+  const toggle = (id: string) =>
+    setChecked((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
+
+  const plateModel = () => ({
+    type: 'plate' as const,
+    settings: { label_ids: [...checked], ...plate, ams_flush: ams },
+  })
+
+  const openProject = () => {
+    const choices = []
+    if (estimate?.fits && checked.size) choices.push(slicerChoice(
+      'Checked plate (' + estimate.parts + ')', 'label-plate', plateModel()))
+    if (selectedId) choices.push(slicerChoice('Selected label', 'label',
+      { type: 'label', id: selectedId, fmt: '3mf', ams, plate }))
+    if (choices.length) openSlicer(choices)
+  }
+
+  const downloadPlate = async () => {
+    setBusy('plate')
+    try {
+      await download(plateModel())
+    } catch (e) { flash(`Plate export failed: ${(e as Error).message}`) } finally { setBusy('') }
+  }
+
+  const downloadOne = async (fmt: '3mf' | 'stl') => {
+    if (!selectedId) return
+    setBusy(fmt)
+    try { await download({ type: 'label', id: selectedId, fmt, ams, plate }) }
+    catch (e) { flash(`Export failed: ${(e as Error).message}`) } finally { setBusy('') }
+  }
+
+  const importLibrary = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text())
+      const incoming: Label[] = Array.isArray(parsed) ? parsed : parsed.labels
+      if (!Array.isArray(incoming)) throw new Error('expected a labels array')
+      if (!confirm(`Replace the library with ${incoming.length} imported labels?`)) return
+      await api.importLibrary(incoming)
+      await refresh(true)
+      flash(`Imported ${incoming.length} labels.`)
+    } catch (e) { flash(`Import failed: ${(e as Error).message}`) }
+  }
+
+  return (
+    // Fixed-height app shell ONLY at lg, where the three columns fit side by side. Below
+    // that the columns stack and the page must be free to grow and scroll — pinning it to
+    // h-screen there left the editor laid out past the bottom edge with nothing scrollable,
+    // i.e. genuinely unreachable (CULL-RULE-10).
+    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100 lg:h-screen">
+      <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-800 px-4 py-2.5">
+        <svg width="35" height="35" viewBox="0 0 32 32" fill="none" stroke="#086651" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h15l12 12-13 13L3 16z"/><circle cx="10" cy="11" r="2.3"/><path d="m13 18 6-6m-3 9 6-6"/></svg>
+        <div><h1 className="font-semibold text-lg">Label planner</h1><div className="text-xs text-slate-400">Saved in this browser · Back up before switching devices</div></div>
+        <button className={btn} onClick={() => setAboutOpen(true)} title="How to size and print labels">Help</button>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button className={btnPrimary} onClick={() => setNewOpen(true)}>+ New label</button>
+          <button className={btn} onClick={() => setBulkOpen(true)}>Paste labels</button>
+          <button className={btn} onClick={() => setAccessoriesOpen(true)}>Socket models</button>
+          <button className={btn} onClick={backupLibrary} title="Save all labels as a JSON file">Back up library</button>
+          <button className={btn} onClick={() => fileRef.current?.click()} title="Replace the library from a JSON backup">Restore library</button>
+          <input ref={fileRef} type="file" accept="application/json" className="hidden"
+                 onChange={(e) => { const f = e.target.files?.[0]; if (f) importLibrary(f); e.target.value = '' }} />
+        </div>
+      </header>
+      {progress!==null && <progress className="w-full h-1 shrink-0" aria-label="Generating labels" value={progress} max={1} />}
+
+      {/* Two columns since editing moved into a dialog. Capped and centred: on an ultrawide
+          (3440px) a 1fr column otherwise absorbs every extra pixel and leaves a huge void. */}
+      <main className="planner grid w-full flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[24rem_1fr]">
+        {/* Stacked, the list is capped so it can't push the preview off-screen; as a grid
+            column it just fills the row. */}
+        <div className="library flex flex-col h-[42vh] border-r border-slate-800 p-4 lg:h-auto lg:min-h-0">
+          <p className="mb-2 text-xs text-slate-400">Select a label to preview it. Check labels to add them to the plate.</p>
+          <h2 className="mb-3 text-sm font-semibold">Label library <span className="text-slate-400">· {labels.length}</span></h2>
+          <LabelList
+            ams={ams}
+            labels={labels}
+            selectedId={selectedId}
+            dirtyId={null}
+            checked={checked}
+            onSelect={select}
+            onOpen={edit}
+            onToggle={toggle}
+            onToggleAll={(on) => setChecked(on ? new Set(labels.map((l) => l.id)) : new Set())}
+            onQty={setQty}
+            onDuplicate={(id) => { const l = labels.find((x) => x.id === id); if (l) addLabel(l) }}
+            onDelete={removeLabel}
+            onMove={move}
+            activeTags={activeTags}
+            onTagsChange={setActiveTags}
+          />
+        </div>
+
+        {/* min-w-0: a 1fr grid track defaults to min-width:auto, so it cannot shrink below
+            its content's min-content width. Anything wide in here (a canvas reporting an
+            intrinsic size, the plate controls) would otherwise widen the track and push the
+            editor column off the right edge of the page. */}
+        <div className="flex min-h-0 min-w-0 flex-col">
+          {selected && <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-800">
+            <strong className="truncate">{labelTitle(selected)}</strong>
+            <span className="text-xs text-slate-400">{selected.target==='hf'?'Storehouse':'Gridfinity'} · {ams ? 'flush' : selected.surface}</span>
+            <button className={btn+' ml-auto'} onClick={()=>edit(selected.id)}>Edit label</button>
+          </div>}
+          {/* A real minimum height so the preview stays legible when the layout stacks —
+              as a flex child of an auto-height column it otherwise collapsed to ~60px. */}
+          <div className="min-h-[20rem] flex-1 lg:min-h-0">
+            {selected ? <Preview label={ams ? {...selected, surface: 'flush'} : selected} /> : (
+              <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-700 text-slate-500">
+                Select or add a label to preview it.
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 shrink-0 border-t border-slate-800 p-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs mb-3">
+              <label className="font-semibold flex gap-2 items-center"><input type="checkbox" checked={ams} onChange={e=>setAms(e.target.checked)}/>Bambu AMS · Flush 3MF</label>
+              <span className="text-slate-400">{ams?'Face down · Slot 1 white, slots 2–4 markings. Select your printer and check prime tower placement in the slicer.':'Use saved surfaces. For STL, choose raised or recessed text. Flush labels require a separate AMS plate.'}</span>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <div className="text-[11px] uppercase tracking-wide text-slate-400">Build plate</div>
+                <div className="mt-1 flex items-center gap-1 text-sm">
+                  <input className="w-16 rounded border border-slate-700 bg-slate-800 px-1.5 py-1 text-center" type="number"
+                         aria-label="Bed width (mm)" value={plate.plate_x} onChange={(e) => setPlate({ ...plate, plate_x: Number(e.target.value) })} />
+                  <span className="text-slate-500">×</span>
+                  <input className="w-16 rounded border border-slate-700 bg-slate-800 px-1.5 py-1 text-center" type="number"
+                         aria-label="Bed depth (mm)" value={plate.plate_y} onChange={(e) => setPlate({ ...plate, plate_y: Number(e.target.value) })} />
+                  <span className="text-slate-500">mm · gap</span>
+                  <input className="w-14 rounded border border-slate-700 bg-slate-800 px-1.5 py-1 text-center" type="number" step="0.5"
+                         value={plate.gap} onChange={(e) => setPlate({ ...plate, gap: Number(e.target.value) })} />
+                </div>
+              </div>
+              <div className="text-sm text-slate-400">
+                {estimate ? (
+                  estimate.fits
+                    ? <>{estimate.parts} parts · {estimate.rows} rows · {estimate.used_y.toFixed(0)}mm deep</>
+                    : <span className="text-amber-400">{estimate.message}</span>
+                ) : <span className="text-slate-600">{estimating ? 'Checking plate…' : checked.size ? 'Plate unavailable' : 'Nothing selected'}</span>}
+              </div>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <button className={btn} title="Turn off AMS and choose a raised or recessed surface for STL." disabled={ams || !selectedId || selected?.surface === 'flush' || busy === 'stl'} onClick={() => downloadOne('stl')}>
+                  Download label STL
+                </button>
+                <button className={btn} disabled={!selectedId || busy === '3mf'} onClick={() => downloadOne('3mf')}>
+                  {busy === '3mf' ? 'Rendering…' : 'Download label 3MF'}
+                </button>
+                <button className={btn} disabled={!estimate?.fits} onClick={() => setPlatePreview(true)}>
+                  Preview checked labels
+                </button>
+                <button className={btn} disabled={estimating || (!selectedId && !estimate?.fits)} onClick={openProject}>Open in slicer</button>
+                <button className={btnPrimary} disabled={!estimate?.fits || busy === 'plate'} onClick={downloadPlate}>
+                  {busy === 'plate' ? 'Rendering…' : `Download plate 3MF (${estimate?.parts ?? 0})`}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+      {newOpen && (
+        <LabelDialog
+          mode="create"
+          meta={meta}
+          knownTags={knownTags}
+          onCancel={() => setNewOpen(false)}
+          onSubmit={async (l) => {
+            const created = await api.create(l)
+            setLabels((prev) => [...prev, created])
+            setChecked((prev) => new Set(prev).add(created.id))
+            setSelectedId(created.id)
+            setNewOpen(false)
+            flash(`Added "${labelTitle(created)}".`)
+          }}
+        />
+      )}
+
+      {bulkOpen && (
+        <BulkPasteDialog
+          meta={meta}
+          knownTags={knownTags}
+          onCancel={() => setBulkOpen(false)}
+          onDone={(created) => {
+            setLabels((prev) => [...prev, ...created])
+            setChecked((prev) => {
+              const next = new Set(prev)
+              created.forEach((l) => next.add(l.id))
+              return next
+            })
+            if (created.length) setSelectedId(created[0].id)
+            setBulkOpen(false)
+            flash(`Added ${created.length} label${created.length === 1 ? '' : 's'}.`)
+          }}
+        />
+      )}
+
+      {editing && (
+        <LabelDialog
+          mode="edit"
+          initial={editing}
+          meta={meta}
+          knownTags={knownTags}
+          onCancel={() => setEditing(null)}
+          onSubmit={saveEdited}
+          onDelete={async (l) => { await removeLabel(l.id) }}
+        />
+      )}
+
+      {platePreview && estimate?.fits && (
+        <PlatePreview estimate={estimate} onClose={() => setPlatePreview(false)} />
+      )}
+
+      {aboutOpen && (
+        <AboutDialog onClose={() => {
+          localStorage.setItem('cullenect.seen-intro', '1')
+          setAboutOpen(false)
+        }} />
+      )}
+      {accessoriesOpen && <AccessoriesDialog onClose={() => setAccessoriesOpen(false)} />}
+
+      {toast && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-100 shadow-lg ring-1 ring-slate-700">
+          {toast}
+        </div>
+      )}
+    </div>
+  )
+}

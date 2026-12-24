@@ -1,0 +1,82 @@
+import * as T from 'three';
+import { OrbitControls } from './lib/OrbitControls.js';
+import { STLLoader } from './lib/STLLoader.js';
+
+export function viewer(host, elevation = 0.93) {
+  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  host.append(renderer.domElement);
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 4000);
+  camera.up.set(0, 0, 1);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.minZoom = 0.35;
+  controls.maxZoom = 12;
+  const light = new T.DirectionalLight(0xfff8ea, 2.3);
+  light.position.set(-2, -3, 6);
+  const fill = new T.DirectionalLight(0xc4ebff, 1.45);
+  fill.position.set(4, 2, 3);
+  scene.add(light, fill, new T.HemisphereLight(0xf3ffff, 0xa7c2c7, 1.5));
+  const material = new T.MeshStandardMaterial({
+    color: 0x338a91,
+    roughness: 0.66,
+    side: T.DoubleSide,
+  });
+  let mesh,
+    edges,
+    mode = 'iso';
+  const draw = () => renderer.render(scene, camera);
+  function fit() {
+    const w = host.clientWidth,
+      h = host.clientHeight;
+    if (!w || !h || !mesh) return;
+    renderer.setSize(w, h);
+    camera.updateMatrixWorld();
+    const box = mesh.geometry.boundingBox.clone().applyMatrix4(camera.matrixWorldInverse);
+    const size = box.getSize(new T.Vector3());
+    const scale = Math.max(size.x / (w * 0.82), size.y / (h - Math.min(140, h * 0.42)));
+    Object.assign(camera, {
+      left: (-w * scale) / 2,
+      right: (w * scale) / 2,
+      top: (h * scale) / 2,
+      bottom: (-h * scale) / 2,
+    });
+    camera.updateProjectionMatrix();
+    draw();
+  }
+  function view(next) {
+    mode = next;
+    camera.position
+      .set(...{ iso: [0.65, -1, elevation], top: [0, -0.0001, 1], front: [0, -1, 0] }[mode])
+      .normalize()
+      .multiplyScalar(1100);
+    controls.target.set(0, 0, 0);
+    camera.zoom = 1;
+    controls.update();
+    fit();
+  }
+  controls.addEventListener('change', draw);
+  controls.addEventListener('start', () => {
+    document
+      .querySelectorAll('[data-view]')
+      .forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  });
+  new ResizeObserver(fit).observe(host);
+  const stroke = new T.LineBasicMaterial({ color: 0x114b52, transparent: true, opacity: 0.34 });
+  return {
+    view,
+    update(bytes) {
+      const geometry = new STLLoader().parse(bytes.buffer);
+      geometry.center();
+      if (mesh) {
+        scene.remove(mesh, edges);
+        mesh.geometry.dispose();
+        edges.geometry.dispose();
+      }
+      mesh = new T.Mesh(geometry, material);
+      edges = new T.LineSegments(new T.EdgesGeometry(geometry, 28), stroke);
+      scene.add(mesh, edges);
+      view(mode);
+    },
+  };
+}

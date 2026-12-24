@@ -1,0 +1,99 @@
+<form id="options" autocomplete="off">
+  <section>
+    <div class="row">
+      <h2>Storehouse case</h2>
+      <button type="button" class="link" id="restore">Reset bin</button>
+    </div>
+    <label class="case-field"
+      >Case and fit
+      <select name="profile">
+        <option value="short">93928 · Medium 20 · Old 46.25 mm</option>
+        <option value="high">93928 · Medium 20 · New 49.25 mm</option>
+        <option value="tall">93927 · Large 8 · Both 94 mm</option>
+      </select></label
+    >
+    <p id="fit-note"></p>
+  </section>
+  <section>
+    <h2>Footprint</h2>
+    <div class="pair" id="dimensions"></div>
+    <div id="presets" class="presets" role="group" aria-label="Footprint in grid units"></div>
+    <p id="span"></p>
+    <aside>
+      <strong id="base"></strong>
+      <p id="rim"></p>
+    </aside>
+  </section>
+  <section>
+    <h2>Dividers and scoops</h2>
+    <div class="pair" id="chambers"></div>
+    <p id="parts"></p>
+    <label class="field"
+      >Front scoop<select name="scoop">
+        <option value="0">None</option>
+        <option value="12">12 mm radius</option>
+        <option value="18">18 mm radius</option>
+        <option value="24">24 mm radius</option>
+        <option value="32">32 mm radius</option>
+        <option value="40">40 mm radius</option>
+      </select></label
+    >
+  </section>
+  <section>
+    <h2>Label</h2>
+    <label class="field"
+      >Type<select name="label">
+        <option value="adhesive">Adhesive labels</option>
+        <option value="v2">Snap labels</option>
+        <option value="none">None</option>
+      </select></label
+    >
+    <label class="field" id="tape">
+      Tape width<select name="ledge">
+        <option value="3.5">3.5 mm</option>
+        <option value="6">6 mm</option>
+        <option selected value="9">9 mm</option>
+        <option value="12">12 mm</option>
+        <option value="16">16 mm</option>
+        <option value="18">18 mm</option>
+        <option value="24">24 mm</option>
+        <option value="36">36 mm</option>
+        <option value="custom">Custom</option>
+      </select></label
+    >
+    <label id="custom-tape" class="field" hidden
+      >Width (mm)<input type="number" name="customTape" value="15" min="1" max="36" step="0.1"
+    /></label>
+    <label class="field" id="snap-width" hidden>Label width<select name="units"></select></label>
+    <label id="distribution" class="field" hidden
+      >Labels<select name="distribution">
+        <option value="one">One shared label</option>
+        <option value="columns">One per column</option>
+        <option value="rows">One per row</option>
+        <option value="each">One per compartment</option>
+      </select></label
+    >
+    <label id="slope" class="field"
+      >Shelf angle<select name="slope">
+        <option value="45">45° from bed</option>
+        <option value="50">50° from bed</option>
+        <option value="55">55° from bed</option>
+        <option value="60">60° from bed</option>
+      </select></label
+    >
+    <aside id="label-guide">
+      <strong id="pocket"></strong>
+      <p id="label-help"></p>
+      <a id="case-planner" hidden href="/#labels" target="_top">Open Label Planner →</a>
+    </aside>
+  </section>
+  <section>
+    <h2>Fit adjustments · mm</h2>
+    <div class="pair" id="tuning"></div>
+    <p>
+      The rim extends outward. Increasing its width narrows the body and keeps the outside rim
+      size fixed. Set it to 0 for plain walls. Measure the height from the case floor to the lid.
+      Check one footless bin before printing a batch.
+    </p>
+  </section>
+</form>

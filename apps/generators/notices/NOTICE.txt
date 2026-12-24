@@ -1,0 +1,66 @@
+Workshop source and acknowledgments
+
+This independent project uses the following software and model sources.
+No endorsement by the authors, printer manufacturers or case suppliers is implied.
+The GPL applies to the covered software. Each third-party component keeps
+its own license. This notice does not assign one license to all user designs.
+
+Workshop
+Copyright (c) 2026 EEParker
+GNU GPL version 3 or later. See LICENSE.txt. No warranty.
+The downloadable Workshop sources include the build scripts and Rust code.
+The 2026-12-24 revision introduces a procedural 42 mm grid seat, regenerates
+the sample projects and selects installed printer profiles by name.
+
+Gridfinity bins
+Gridfinity Extended by ostat, GNU GPL v3
+https://github.com/ostat/gridfinity_extended_openscad/tree/94d5a3e2d39e0b90894c042a255fc487cfcc9197
+The combined basic cup source is unmodified. It contains routines by
+Justin Lin, copyright 2020 and 2021, under GNU LGPL v3. See LGPL-3.0.txt.
+The replacement bin's retention profile follows the Gridfinity Extended
+Cullenect socket. Workshop changed placement, width and fit controls.
+
+GridClick model options
+GridFlock, copyright (c) 2026 Jonas Konrad
+https://github.com/yawkat/GridFlock/tree/21163a51220cceacceff592174063a10f13a89be
+Workshop uses the MIT option of the dual MIT / CC BY 4.0 grant.
+Modified for segmentation, stackable seats, peel sections and joint fit.
+Gridfinity Rebuilt, copyright (c) 2023 Kenneth Hodson, MIT
+https://github.com/kennetek/gridfinity-rebuilt-openscad/tree/910e22d8607fd7f5f51ad5e5cbc5287a76810bfd
+Threads by Ryan A. Colyer, 2016–2017, CC0 1.0
+https://www.thingiverse.com/thing:1686322
+Full license texts and the CC0 declaration accompany the SCAD model archive.
+
+Labels
+Cullenect Labels, copyright (c) 2024 Cullen J Webb, MIT
+https://github.com/CullenJWebb/Cullenect-Labels
+Cullenect Label Planner, copyright (c) 2026 Dave Finkelstein, MIT
+https://github.com/dwfinkelstein/cullenect-label-planner
+The Workshop edition adapts the interface, inlays and project export.
+The original projects do not sponsor or endorse this edition.
+
+Geometry engine
+SCADLite, copyright (c) 2026 Michael Young, GNU GPL v2
+https://github.com/myoung8223/scadlite/tree/6b2cb7851136398dec8bcce1bfdf5418c35e64c7
+SCADLite is the distribution source of the unchanged OpenSCAD engine and
+JavaScript glue. The SCADLite editor and fonts are excluded. MakerWorkbox
+supplies its own instance loader and reuses the compiled module.
+OpenSCAD, copyright (c) 2009–2026 Clifford Wolf, Marius Kintel and contributors.
+OpenSCAD source (src/openscad.cc) grants GPL v2 or later. See the CGAL
+exception in OpenSCAD-COPYING.txt and the upstream component licenses.
+The engine reports OpenSCAD 2026.06.04 (git d30e3e07), Emscripten 4.0.10.
+Manifold for GridClick, Apache License 2.0
+https://github.com/elalish/manifold
+
+Browser dependencies
+Three.js and fflate use MIT. See the versioned dependency licenses on Credits.
+The private cut optimizer uses React, React DOM and Scheduler (MIT)
+and Lucide (ISC, with Feather attribution). See React-MIT.txt and Lucide-ISC.txt.
+
+Inspiration
+The lightweight plate and stack concept was inspired by DJR Engineering LLC.
+https://makerworld.com/en/models/1927235
+https://makerworld.com/en/models/2019539
+The replacement bin concept was inspired by the small bin with a label ledge.
+https://makerworld.com/en/models/1840648
+The original MakerWorld meshes are not included.

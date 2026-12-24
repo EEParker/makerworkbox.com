@@ -1,0 +1,9 @@
+{
+  "SCADLite": "myoung8223/scadlite/6b2cb7851136398dec8bcce1bfdf5418c35e64c7",
+  "OpenSCAD": "openscad/openscad/d30e3e078b3ef011ad0fefbeacf6d95e52a322a9",
+  "WASM-build": "openscad/openscad-wasm/ac5cf9b129bdb243fef3862883bd5d64e54fffcb",
+  "Clipper2": "AngusJohnson/Clipper2/c7f820f6a03fa91f189b866d27bf40dfe47abaa6",
+  "Manifold": "elalish/manifold/31afd71d17c7a94cfaeada83f657d7b42628ead6",
+  "mimalloc": "microsoft/mimalloc/23b8cf6001e75457d8e07c8221516bb21e089d4c",
+  "sanitizers-cmake": "arsenm/sanitizers-cmake/bcb1fc68616e9645ca5acea2992412606373ab04"
+}

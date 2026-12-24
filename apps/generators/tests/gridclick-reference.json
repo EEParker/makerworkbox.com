@@ -1,0 +1,1713 @@
+[
+  {
+    "options": {
+      "plate_size": [
+        84,
+        84
+      ],
+      "bed_size": [
+        50,
+        100
+      ],
+      "original_part": "stack",
+      "body_material": "PETG",
+      "printer": "x2d"
+    },
+    "segments": [
+      {
+        "index": 0,
+        "cells": [
+          1,
+          2
+        ],
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 1,
+        "cells": [
+          1,
+          2
+        ],
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "borders": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "transforms": [
+      "1 0 0 0 1 0 0 0 1 28.50000 13.00000 0",
+      "1 0 0 0 1 0 0 0 1 336.70000 13.00000 0"
+    ],
+    "metadata": [
+      {
+        "key": "plater_id",
+        "value": "1"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "4"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "1"
+      },
+      {
+        "key": "plater_id",
+        "value": "2"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 2"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "7"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "2"
+      },
+      {
+        "key": "name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "PEEL"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "2"
+      },
+      {
+        "key": "top_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "bottom_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "wall_loops",
+        "value": "1"
+      },
+      {
+        "key": "infill_wall_overlap",
+        "value": "10%"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "Segment 2"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "PEEL"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "2"
+      },
+      {
+        "key": "top_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "bottom_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "wall_loops",
+        "value": "1"
+      },
+      {
+        "key": "infill_wall_overlap",
+        "value": "10%"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      }
+    ],
+    "profile": {
+      "filament_type": [
+        "PETG",
+        "PLA"
+      ],
+      "filament_settings_id": [
+        "Generic PETG",
+        "Generic PLA"
+      ],
+      "nozzle_diameter": [
+        "0.4",
+        "0.4"
+      ],
+      "wipe_tower_x": [
+        "25.5",
+        "25.5"
+      ],
+      "wipe_tower_y": [
+        "105.0",
+        "105.0"
+      ],
+      "layer_height": "0.2",
+      "flush_volumes_matrix": [
+        "0",
+        "900",
+        "90",
+        "0",
+        "0",
+        "900",
+        "90",
+        "0"
+      ],
+      "printable_area": [
+        "0x0",
+        "256x0",
+        "256x256",
+        "0x256"
+      ]
+    },
+    "meshes": [
+      {
+        "z": [
+          0,
+          4.2
+        ],
+        "role": "body",
+        "segment": 0,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 2464.74629,
+        "bounds": [
+          [
+            -47,
+            -42,
+            0
+          ],
+          [
+            -3,
+            42,
+            4
+          ]
+        ]
+      },
+      {
+        "z": [
+          4
+        ],
+        "role": "peel",
+        "segment": 0,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 175.16504,
+        "bounds": [
+          [
+            -46.70009994506836,
+            -41.70009994506836,
+            0
+          ],
+          [
+            -3,
+            41.70009994506836,
+            0.20000000298023224
+          ]
+        ]
+      },
+      {
+        "z": [
+          0,
+          4.2
+        ],
+        "role": "body",
+        "segment": 1,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 2415.47632,
+        "bounds": [
+          [
+            5,
+            -42,
+            0
+          ],
+          [
+            47,
+            42,
+            4
+          ]
+        ]
+      },
+      {
+        "z": [
+          4
+        ],
+        "role": "peel",
+        "segment": 1,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 172.69658,
+        "bounds": [
+          [
+            5,
+            -41.70009994506836,
+            0
+          ],
+          [
+            46.70009994506836,
+            41.70009994506836,
+            0.20000000298023224
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "options": {
+      "original_coupon": true,
+      "original_part": "stack",
+      "original_layer": 0.16,
+      "original_copies": 5,
+      "peel_material": "Support"
+    },
+    "segments": [
+      {
+        "index": 0,
+        "cells": [
+          1,
+          1
+        ],
+        "padding": [
+          4,
+          4,
+          4,
+          4
+        ]
+      }
+    ],
+    "borders": null,
+    "transforms": [
+      "1 0 0 0 1 0 0 0 1 139.00000 119.00000 0"
+    ],
+    "metadata": [
+      {
+        "key": "plater_id",
+        "value": "1"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "4"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "PEEL"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "2"
+      },
+      {
+        "key": "top_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "bottom_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "wall_loops",
+        "value": "1"
+      },
+      {
+        "key": "infill_wall_overlap",
+        "value": "10%"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      }
+    ],
+    "profile": {
+      "filament_type": [
+        "PLA",
+        "PLA"
+      ],
+      "filament_settings_id": [
+        "Bambu PLA Basic @BBL H3C",
+        "Bambu Support For PLA/PETG @BBL H3C"
+      ],
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "wipe_tower_x": [
+        "5.0"
+      ],
+      "wipe_tower_y": [
+        "290.0"
+      ],
+      "layer_height": "0.16",
+      "flush_volumes_matrix": [
+        "0",
+        "90",
+        "900",
+        "0"
+      ],
+      "printable_area": [
+        "0x0",
+        "330x0",
+        "330x320",
+        "0x320"
+      ]
+    },
+    "meshes": [
+      {
+        "z": [
+          0,
+          4.16,
+          8.32,
+          12.48,
+          16.64
+        ],
+        "role": "body",
+        "segment": 0,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 4106.46685,
+        "bounds": [
+          [
+            -25,
+            -25,
+            0
+          ],
+          [
+            27,
+            27,
+            4
+          ]
+        ]
+      },
+      {
+        "z": [
+          4,
+          8.16,
+          12.32,
+          16.48
+        ],
+        "role": "peel",
+        "segment": 0,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 181.03283,
+        "bounds": [
+          [
+            -25,
+            -25,
+            0
+          ],
+          [
+            27,
+            27,
+            0.1599999964237213
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "options": {
+      "plate_size": [
+        110,
+        110
+      ],
+      "alignment": [
+        0,
+        0
+      ],
+      "manual_border": [
+        30,
+        2
+      ],
+      "plate_corner_radius": 6,
+      "original_border_style": "half"
+    },
+    "segments": [
+      {
+        "index": 0,
+        "cells": [
+          1,
+          2
+        ],
+        "padding": [
+          24,
+          38,
+          2,
+          30
+        ]
+      }
+    ],
+    "borders": [
+      24,
+      38,
+      2,
+      30
+    ],
+    "transforms": [
+      "1 0 0 0 1 0 0 0 1 110.00000 90.00000 0"
+    ],
+    "metadata": [
+      {
+        "key": "plater_id",
+        "value": "1"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "3"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      }
+    ],
+    "profile": {
+      "filament_type": [
+        "PLA",
+        "PETG"
+      ],
+      "filament_settings_id": [
+        "Bambu PLA Basic @BBL H3C",
+        "Bambu PETG HF @BBL H3C"
+      ],
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "wipe_tower_x": [
+        "5.0"
+      ],
+      "wipe_tower_y": [
+        "290.0"
+      ],
+      "layer_height": "0.2",
+      "flush_volumes_matrix": [
+        "0",
+        "90",
+        "900",
+        "0"
+      ],
+      "printable_area": [
+        "0x0",
+        "330x0",
+        "330x320",
+        "0x320"
+      ]
+    },
+    "meshes": [
+      {
+        "z": [
+          0
+        ],
+        "role": "body",
+        "segment": 0,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 21235.48708,
+        "bounds": [
+          [
+            -55,
+            -55,
+            0
+          ],
+          [
+            55,
+            55,
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "options": {
+      "plate_size": [
+        84,
+        84
+      ],
+      "bed_size": [
+        50,
+        50
+      ],
+      "original_part": "stack",
+      "printer": "x1c",
+      "original_copies": 3
+    },
+    "segments": [
+      {
+        "index": 0,
+        "cells": [
+          1,
+          1
+        ],
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 1,
+        "cells": [
+          1,
+          1
+        ],
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 2,
+        "cells": [
+          1,
+          1
+        ],
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 3,
+        "cells": [
+          1,
+          1
+        ],
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "borders": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "transforms": [
+      "1 0 0 0 1 0 0 0 1 8.00000 9.00000 0",
+      "1 0 0 0 1 0 0 0 1 315.20000 9.00000 0",
+      "1 0 0 0 1 0 0 0 1 9.00000 -298.20000 0",
+      "1 0 0 0 1 0 0 0 1 316.20000 -298.20000 0"
+    ],
+    "metadata": [
+      {
+        "key": "plater_id",
+        "value": "1"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "4"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "1"
+      },
+      {
+        "key": "plater_id",
+        "value": "2"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 2"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "7"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "2"
+      },
+      {
+        "key": "plater_id",
+        "value": "3"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 3"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "10"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "3"
+      },
+      {
+        "key": "plater_id",
+        "value": "4"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 4"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "13"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "4"
+      },
+      {
+        "key": "name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "PEEL"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "2"
+      },
+      {
+        "key": "top_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "bottom_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "wall_loops",
+        "value": "1"
+      },
+      {
+        "key": "infill_wall_overlap",
+        "value": "10%"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "Segment 2"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "PEEL"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "2"
+      },
+      {
+        "key": "top_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "bottom_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "wall_loops",
+        "value": "1"
+      },
+      {
+        "key": "infill_wall_overlap",
+        "value": "10%"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "Segment 3"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "PEEL"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "2"
+      },
+      {
+        "key": "top_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "bottom_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "wall_loops",
+        "value": "1"
+      },
+      {
+        "key": "infill_wall_overlap",
+        "value": "10%"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "Segment 4"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "name",
+        "value": "PEEL"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "2"
+      },
+      {
+        "key": "top_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "bottom_surface_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "wall_loops",
+        "value": "1"
+      },
+      {
+        "key": "infill_wall_overlap",
+        "value": "10%"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      }
+    ],
+    "profile": {
+      "filament_type": [
+        "PLA",
+        "PETG"
+      ],
+      "filament_settings_id": [
+        "Generic PLA",
+        "Generic PETG"
+      ],
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "wipe_tower_x": [
+        "5.0",
+        "5.0",
+        "5.0",
+        "5.0"
+      ],
+      "wipe_tower_y": [
+        "55.0",
+        "55.0",
+        "55.0",
+        "55.0"
+      ],
+      "layer_height": "0.2",
+      "flush_volumes_matrix": [
+        "0",
+        "90",
+        "900",
+        "0"
+      ],
+      "printable_area": [
+        "0x0",
+        "256x0",
+        "256x256",
+        "0x256"
+      ]
+    },
+    "meshes": [
+      {
+        "z": [
+          0,
+          4.2,
+          8.4
+        ],
+        "role": "body",
+        "segment": 0,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 1232.37312,
+        "bounds": [
+          [
+            -47,
+            -47,
+            0
+          ],
+          [
+            -3,
+            -5,
+            4
+          ]
+        ]
+      },
+      {
+        "z": [
+          4,
+          8.2
+        ],
+        "role": "peel",
+        "segment": 0,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 87.58252,
+        "bounds": [
+          [
+            -46.70009994506836,
+            -46.70009994506836,
+            0
+          ],
+          [
+            -3,
+            -5,
+            0.20000000298023224
+          ]
+        ]
+      },
+      {
+        "z": [
+          0,
+          4.2,
+          8.4
+        ],
+        "role": "body",
+        "segment": 1,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 1232.37312,
+        "bounds": [
+          [
+            -47,
+            5,
+            0
+          ],
+          [
+            -3,
+            47,
+            4
+          ]
+        ]
+      },
+      {
+        "z": [
+          4,
+          8.2
+        ],
+        "role": "peel",
+        "segment": 1,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 87.58252,
+        "bounds": [
+          [
+            -46.70009994506836,
+            5,
+            0
+          ],
+          [
+            -3,
+            46.70009994506836,
+            0.20000000298023224
+          ]
+        ]
+      },
+      {
+        "z": [
+          0,
+          4.2,
+          8.4
+        ],
+        "role": "body",
+        "segment": 2,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 1207.73813,
+        "bounds": [
+          [
+            5,
+            -47,
+            0
+          ],
+          [
+            47,
+            -5,
+            4
+          ]
+        ]
+      },
+      {
+        "z": [
+          4,
+          8.2
+        ],
+        "role": "peel",
+        "segment": 2,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 86.34829,
+        "bounds": [
+          [
+            5,
+            -46.70009994506836,
+            0
+          ],
+          [
+            46.70009994506836,
+            -5,
+            0.20000000298023224
+          ]
+        ]
+      },
+      {
+        "z": [
+          0,
+          4.2,
+          8.4
+        ],
+        "role": "body",
+        "segment": 3,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 1207.73813,
+        "bounds": [
+          [
+            5,
+            5,
+            0
+          ],
+          [
+            47,
+            47,
+            4
+          ]
+        ]
+      },
+      {
+        "z": [
+          4,
+          8.2
+        ],
+        "role": "peel",
+        "segment": 3,
+        "nonmanifold_edges": 0,
+        "volume_mm3": 86.34829,
+        "bounds": [
+          [
+            5,
+            5,
+            0
+          ],
+          [
+            46.70009994506836,
+            46.70009994506836,
+            0.20000000298023224
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "options": {
+      "plate_size": [
+        84,
+        42
+      ],
+      "original_grid": false,
+      "magnets": true
+    },
+    "segments": [
+      {
+        "index": 0,
+        "cells": [
+          2,
+          1
+        ],
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "borders": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "transforms": [
+      "1 0 0 0 1 0 0 0 1 123.00000 124.00000 0"
+    ],
+    "metadata": [
+      {
+        "key": "plater_id",
+        "value": "1"
+      },
+      {
+        "key": "plater_name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "locked",
+        "value": "false"
+      },
+      {
+        "key": "object_id",
+        "value": "3"
+      },
+      {
+        "key": "instance_id",
+        "value": "0"
+      },
+      {
+        "key": "identify_id",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "Segment 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "name",
+        "value": "BODY"
+      },
+      {
+        "key": "matrix",
+        "value": "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+      },
+      {
+        "key": "extruder",
+        "value": "1"
+      },
+      {
+        "key": "top_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "bottom_shell_layers",
+        "value": "3"
+      },
+      {
+        "key": "sparse_infill_pattern",
+        "value": "concentric"
+      },
+      {
+        "key": "sparse_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skeleton_infill_density",
+        "value": "100%"
+      },
+      {
+        "key": "skin_infill_density",
+        "value": "100%"
+      }
+    ],
+    "profile": {
+      "filament_type": [
+        "PLA",
+        "PETG"
+      ],
+      "filament_settings_id": [
+        "Bambu PLA Basic @BBL H3C",
+        "Bambu PETG HF @BBL H3C"
+      ],
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "wipe_tower_x": [
+        "5.0"
+      ],
+      "wipe_tower_y": [
+        "290.0"
+      ],
+      "layer_height": "0.2",
+      "flush_volumes_matrix": [
+        "0",
+        "90",
+        "900",
+        "0"
+      ],
+      "printable_area": [
+        "0x0",
+        "330x0",
+        "330x320",
+        "0x320"
+      ]
+    },
+    "meshes": [
+      {
+        "z": [
+          0
+        ],
+        "role": "body",
+        "segment": 0,
+        "triangles": 3656,
+        "nonmanifold_edges": 28,
+        "inconsistent_edges": 0,
+        "positive_volume": true,
+        "volume_mm3": 7254.26502854421,
+        "bounds": [
+          [
+            -42,
+            -21,
+            -3.5
+          ],
+          [
+            42,
+            21,
+            4.650000095367432
+          ]
+        ]
+      }
+    ]
+  }
+]

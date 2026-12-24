@@ -1,0 +1,191 @@
+import { openSlicer } from './slicer.js';
+const $ = (s) => document.querySelector(s);
+const form = $('#options'),
+  fields = form.elements;
+export function designer({ steps, configure, describe, file, model = 'bins' }) {
+  for (const [container, key, title, value, max, min = 1] of steps) {
+    $('#' + container).insertAdjacentHTML(
+      'beforeend',
+      `<div>
+    <label for="${key}">${title}</label><div class="step">
+    <button type="button" aria-label="Decrease ${title}" data-step="-1">−</button>
+    <input id="${key}" name="${key}" type="number" required min="${min}" max="${max}" value="${value}">
+    <button type="button" aria-label="Increase ${title}" data-step="1">+</button></div></div>`,
+    );
+  }
+  const args = new URLSearchParams(location.search);
+  for (const field of form.querySelectorAll('input,select')) {
+    if (!args.has(field.name)) continue;
+    const value = args.get(field.name);
+    if (field.type === 'radio') field.checked = field.value === value;
+    else if (field.type === 'checkbox') field.checked = value === 'on';
+    else if (field.type === 'number' || [...field.options].some((o) => o.value === value))
+      field.value = value;
+  }
+  configure(form, fields, args);
+  const state = () =>
+    Object.fromEntries(
+      [...new FormData(form)].map(([k, v]) => [
+        k,
+        fields[k].type === 'number'
+          ? fields[k].valueAsNumber
+          : fields[k].type === 'checkbox'
+            ? true
+            : v,
+      ]),
+    );
+  let worker, timer, timeout, mesh, project, filename, scene, available;
+  const viewer = import('./viewer.js')
+    .then((m) => m.viewer($('#scene'), model === 'storehouse' ? 2.2 : undefined))
+    .catch((err) => {
+      console.warn(err);
+      return null;
+    });
+  function stop() {
+    clearTimeout(timer);
+    clearTimeout(timeout);
+    worker?.terminate();
+    worker = null;
+  }
+  function status(text, busy = false) {
+    $('#status').textContent = text;
+    $('#generation').hidden = !busy;
+    $('#viewport').classList.toggle('busy', busy);
+  }
+  function notice(message) {
+    $('#notice').textContent = message;
+    $('#notice').hidden = !message;
+  }
+  function fail(message) {
+    stop();
+    status('No export available');
+    notice(message);
+    $('#retry').hidden = false;
+  }
+  function update() {
+    stop();
+    mesh = project = null;
+    $('#stl').disabled = $('#slicer').disabled = $('#mf').disabled = true;
+    $('#retry').hidden = true;
+    notice('');
+    let s;
+    try {
+      s = describe(fields, state);
+    } catch (e) {
+      status('Check settings');
+      notice(e.message);
+      return;
+    } finally {
+      $('#measure').textContent = '';
+      $('#scene').style.visibility = 'hidden';
+      for (const b of form.querySelectorAll('[data-step]')) {
+        const f = b.parentNode.querySelector('input');
+        b.disabled =
+          Number(b.dataset.step) > 0 ? f.valueAsNumber >= +f.max : f.valueAsNumber <= +f.min;
+      }
+    }
+    history.replaceState(null, '', '?' + new URLSearchParams(new FormData(form)));
+    status('Updating preview…', true);
+    timer = setTimeout(() => start(s), 300);
+  }
+  function start(s) {
+    const begin = performance.now();
+    status('Loading OpenSCAD…', true);
+    const current =
+      available || new Worker('./worker.js?v=lite2&model=' + model, { type: 'module' });
+    available = null;
+    worker = current;
+    timeout = setTimeout(
+      () => fail('Rendering took over 90 seconds. Try fewer compartments.'),
+      90000,
+    );
+    current.onerror = () => fail('Unable to load the renderer. Check your connection and retry.');
+    current.onmessage = async ({ data }) => {
+      if (current !== worker) return;
+      if (data.stage) return status(data.stage, true);
+      if (data.error) return fail(data.error);
+      const display = await viewer;
+      if (current !== worker) return;
+      clearTimeout(timeout);
+      available = current;
+      worker = null;
+      mesh = data.mesh;
+      project = data.project;
+      if (data.packagingError) notice('3MF packaging failed. You can still download STL.');
+      else {
+        performance.clearMarks(model + ':complete');
+        performance.mark(model + ':complete', {
+          detail: { ...data.stats, totalMs: performance.now() - begin },
+        });
+      }
+      filename = file(s);
+      const view = new DataView(mesh.buffer);
+      const lo = [Infinity, Infinity, Infinity],
+        hi = lo.map((v) => -v);
+      for (let p = 96; p < mesh.length; p += 50) {
+        for (let j = 0; j < 9; j++) {
+          const n = view.getFloat32(p + 4 * j, true),
+            axis = j % 3;
+          lo[axis] = Math.min(lo[axis], n);
+          hi[axis] = Math.max(hi[axis], n);
+        }
+      }
+      $('#measure').textContent = hi.map((v, i) => +(v - lo[i]).toFixed(2)).join(' × ') + ' mm';
+      $('#stl').disabled = false;
+      $('#slicer').disabled = $('#mf').disabled = !project;
+      scene = display;
+      try {
+        if (!scene) throw Error('No WebGL');
+        scene.update(mesh);
+        $('#scene').style.visibility = 'visible';
+      } catch (e) {
+        notice('3D preview unavailable. You can still download the bin.');
+        console.warn(e);
+      }
+      status(
+        'Ready · ' +
+          view.getUint32(80, true).toLocaleString() +
+          ' triangles · ' +
+          ((performance.now() - begin) / 1000).toFixed(1) +
+          ' s',
+      );
+    };
+    current.postMessage(s);
+  }
+  form.addEventListener('input', update);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  $('#restore').onclick = () => {
+    form.reset();
+    $('[data-view=iso]').click();
+    update();
+  };
+  form.addEventListener('click', (e) => {
+    if (!e.target.dataset.step) return;
+    e.target.parentNode.querySelector('input').stepUp(+e.target.dataset.step);
+    update();
+  });
+  $('#retry').onclick = update;
+  for (const btn of document.querySelectorAll('[data-view]'))
+    btn.onclick = () => {
+      scene?.view(btn.dataset.view);
+      document
+        .querySelectorAll('[data-view]')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    };
+  function download(ext) {
+    if (!mesh) return;
+    const data = ext === 'stl' ? mesh : project;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'model/' + ext }));
+    a.download = filename + '.' + ext;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  $('#stl').onclick = () => download('stl');
+  $('#slicer').onclick = () => {
+    const blob = new Blob([project], { type: 'model/3mf' });
+    openSlicer([{ title: model === 'storehouse' ? 'HF bin' : 'Gridfinity bin', name: filename, get: () => blob }]);
+  };
+  $('#mf').onclick = () => download('3mf');
+  update();
+}

@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "name": "cabinet",
+  "mode": "sheet",
+  "units": "mm",
+  "settings": {
+    "kerf": 1.6,
+    "trim": 0,
+    "algorithm": "auto",
+    "objective": "offcut"
+  },
+  "parts": [
+    {
+      "id": "Top",
+      "label": "01 Top \u00e2\u20ac\u201d board",
+      "material": "Main plywood",
+      "thickness": 19.05,
+      "length": 596.9,
+      "width": 596.9,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "Base",
+      "label": "02 Base \u00e2\u20ac\u201d board",
+      "material": "Main plywood",
+      "thickness": 19.05,
+      "length": 596.9,
+      "width": 596.9,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "LeftSide",
+      "label": "03 Left side \u00e2\u20ac\u201d board",
+      "material": "Main plywood",
+      "thickness": 19.05,
+      "length": 596.9,
+      "width": 439.5,
+      "quantity": 1,
+      "grain": "width"
+    },
+    {
+      "id": "RightSide",
+      "label": "04 Right side \u00e2\u20ac\u201d board",
+      "material": "Main plywood",
+      "thickness": 19.05,
+      "length": 596.9,
+      "width": 439.5,
+      "quantity": 1,
+      "grain": "width"
+    },
+    {
+      "id": "Back",
+      "label": "05 Flush back \u00e2\u20ac\u201d board",
+      "material": "Main plywood",
+      "thickness": 19.05,
+      "length": 558.8,
+      "width": 439.5,
+      "quantity": 1,
+      "grain": "width"
+    },
+    {
+      "id": "CasterStretcher1",
+      "label": "Caster stretcher 1 \u00e2\u20ac\u201d front to back \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 555.6250000000001,
+      "width": 100.0,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "CasterStretcher2",
+      "label": "Caster stretcher 2 \u00e2\u20ac\u201d front to back \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 555.6250000000001,
+      "width": 100.0,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "UpperBottom",
+      "label": "Upper drawer bottom \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 533.4,
+      "width": 531.4,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "UpperLeft",
+      "label": "Upper drawer left wall \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 531.4,
+      "width": 127.0,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "UpperRight",
+      "label": "Upper drawer right wall \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 531.4,
+      "width": 127.0,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "UpperFront",
+      "label": "Upper drawer box front \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 508.0,
+      "width": 127.0,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "UpperBack",
+      "label": "Upper drawer box back \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 508.0,
+      "width": 127.0,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "UpperFace",
+      "label": "Upper separate inset drawer face \u00e2\u20ac\u201d board",
+      "material": "Main plywood",
+      "thickness": 19.05,
+      "length": 552.4499999999999,
+      "width": 152.39999999999998,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "LowerBottom",
+      "label": "Lower drawer bottom \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 533.4,
+      "width": 531.4,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "LowerLeft",
+      "label": "Lower drawer left wall \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 531.4,
+      "width": 239.47500000000005,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "LowerRight",
+      "label": "Lower drawer right wall \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 531.4,
+      "width": 239.47500000000005,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "LowerFront",
+      "label": "Lower drawer box front \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 508.0,
+      "width": 239.47500000000005,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "LowerBack",
+      "label": "Lower drawer box back \u00e2\u20ac\u201d board",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 508.0,
+      "width": 239.47500000000005,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "LowerFace",
+      "label": "Lower separate inset drawer face \u00e2\u20ac\u201d board",
+      "material": "Main plywood",
+      "thickness": 19.05,
+      "length": 552.4499999999999,
+      "width": 277.57500000000005,
+      "quantity": 1,
+      "grain": "length"
+    }
+  ],
+  "stock": [
+    {
+      "id": "stock-1",
+      "label": "4 \u00c3\u2014 8 sheet",
+      "material": "Main plywood",
+      "thickness": 19.05,
+      "length": 2438.4,
+      "width": 1219.2,
+      "quantity": 1,
+      "grain": "length"
+    },
+    {
+      "id": "stock-2",
+      "label": "4 \u00c3\u2014 8 sheet",
+      "material": "Drawer plywood",
+      "thickness": 12.7,
+      "length": 2438.4,
+      "width": 1219.2,
+      "quantity": 1,
+      "grain": "length"
+    }
+  ]
+}

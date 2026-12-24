@@ -1,0 +1,138 @@
+// Flat-base bodies. Factory measurements can include feet seated below the case floor.
+export const profiles = {
+  short: { sku: 93928, pitchX: 40.6, pitchY: 55.5, height: 46.25, draft: 2, gap: 1.77 },
+  high: { sku: 93928, pitchX: 40.6, pitchY: 55.5, height: 49.25, draft: 2, gap: 1.77 },
+  tall: { sku: 93927, pitchX: 40, pitchY: 55, height: 94, draft: 1, gap: 1.7 },
+};
+
+// Divider positions follow the base. End compartments gain the wall taper at the rim.
+export function labelSpans(s, count) {
+  if (!Number.isInteger(count) || count < 1 || count > 10) throw Error('Use 0–9 width dividers.');
+  const rim = s.width * s.pitchX - s.gap;
+  const tangent = Math.tan((s.draft * Math.PI) / 180);
+  const base = rim - 2 * (s.height * tangent + (s.reinforcement ?? 0.8));
+  const edges = Array.from({ length: count + 1 }, (_, i) =>
+    i === 0 ? -rim / 2 : i === count ? rim / 2 : (i / count - 0.5) * (base - s.wall),
+  );
+  const spans = edges.slice(1).map((x, i) => x - edges[i]);
+  const minSpan = Math.min(...spans);
+  const margin = Math.max(0.8 + 1.5 * tangent, count > 1 ? s.wall / 2 + 0.2 : 0);
+  return {
+    centers: spans.map((size, i) => edges[i] + size / 2),
+    minSpan,
+    maxSocket: minSpan - 2 * margin,
+  };
+}
+
+export function storehouse(s) {
+  if (!Object.hasOwn(profiles, s.profile)) throw Error('Select a case.');
+  s = { reinforcement: 0.8, scoop: 0, slope: 45, ...s };
+  if (s.label === 'none' || s.label === 'v2') s.ledge = 0;
+  const limits = {
+    width: [1, 10],
+    depth: [1, 10],
+    columns: [1, 10],
+    rows: [1, 10],
+    pitchX: [36, 44],
+    pitchY: [50, 60],
+    height: [20, 105],
+    draft: [0, 3],
+    wall: [1, 2.4],
+    slope: [45, 60],
+    scoop: [0, 40],
+    gap: [0.1, 8],
+    ledge: [0, 36],
+    reinforcement: [0, 1.2],
+  };
+  for (const [key, [min, max]] of Object.entries(limits)) {
+    if (
+      !Number.isFinite(s[key]) ||
+      s[key] < min ||
+      s[key] > max ||
+      (['width', 'depth', 'columns', 'rows'].includes(key) && !Number.isInteger(s[key]))
+    )
+      throw Error('Check ' + key + ' (' + min + '–' + max + ').');
+  }
+  // Reserve the outer bead inside the case pitch. Keep the interior draft continuous.
+  const flare = 2 * s.height * Math.tan((s.draft * Math.PI) / 180);
+  const rimW = s.width * s.pitchX - s.gap;
+  const rimD = s.depth * s.pitchY - s.gap;
+  const w = rimW - flare - 2 * s.reinforcement,
+    d = rimD - flare - 2 * s.reinforcement;
+  const frontDepth = (d - s.wall) / s.rows - s.wall;
+  if (s.scoop && (s.scoop < 5 || s.scoop + 3 > frontDepth || s.scoop + s.wall + 3 > s.height))
+    throw Error('Choose a smaller scoop, increase bin size or remove a length divider.');
+  const style = s.label ?? (s.ledge ? 'adhesive' : 'none');
+  if (!['none', 'adhesive', 'v2'].includes(style)) throw Error('Select a label type.');
+  const snap = style === 'v2';
+  const units = style === 'v2' ? (s.units ?? 1) : 1;
+  if (!Number.isInteger(units * 10) || units < 0.5 || units > 8)
+    throw Error('Use 0.5–8 U in 0.1 U steps.');
+  const recess = { none: 0, adhesive: 0.5, v2: 1.5 }[style];
+  const distribution = style === 'none' ? 'one' : (s.distribution ?? 'one');
+  if (!['one', 'each', 'columns', 'rows'].includes(distribution))
+    throw Error('Choose a label layout.');
+  const labelCols = ['each', 'columns'].includes(distribution) ? s.columns : 1;
+  const labelRows = ['each', 'rows'].includes(distribution) ? s.rows : 1;
+  const { centers, minSpan: spanX, maxSocket } = labelSpans(s, labelCols);
+  const pocketWidth = snap ? 42 * units - 5.7 : spanX - 2 * (s.wall + s.reinforcement + 2);
+  if (!snap && style !== 'none' && pocketWidth < 5) throw Error('Use fewer labels or a wider bin.');
+  const pocketDepth = snap ? 11.3 : s.ledge + 0.4;
+  const setback = snap ? 4 : s.wall + s.reinforcement + 1;
+  const shelfDepth = style === 'none' ? 0 : setback + pocketDepth + 1 - s.wall - s.reinforcement;
+  if (style === 'adhesive' && s.ledge < 1) throw Error('Select a tape width.');
+  if (snap && maxSocket < 15.3)
+    throw Error('No snap label fits. Share a label, remove dividers or widen the bin.');
+  if (snap && pocketWidth > maxSocket)
+    throw Error('Socket too wide. Choose a wider bin or a narrower snap label.');
+  for (const [span, count, shelf] of [
+    [w, s.columns, 0],
+    [d, s.rows, shelfDepth],
+  ]) {
+    const clear = (span - s.wall) / count - s.wall;
+    // At the underside of the shelf the opposite drafted wall can be tighter than at the rim.
+    const shrink =
+      shelf && count === 1
+        ? ((s.wall + recess) * flare) / (2 * s.height)
+        : 0;
+    const opening = clear + (count === 1 ? 2 : 1) * (flare / 2) - shelf - shrink;
+    if (Math.min(clear, opening) < 9)
+      throw Error('Allow at least 9 mm of clear space per compartment.');
+  }
+  // With two rows the front compartment also benefits from the outside draft.
+  const extraSpace = labelRows === 2 ? (flare / 2) * (1 - (s.wall + recess) / s.height) : 0;
+  if (labelRows > 1 && frontDepth - pocketDepth - 2 + extraSpace < 9)
+    throw Error('Use a shared label, narrower tape or fewer length dividers.');
+  if (
+    shelfDepth &&
+    Math.max(shelfDepth, labelRows > 1 ? pocketDepth + 2 : 0) *
+      Math.tan((s.slope * Math.PI) / 180) +
+      recess +
+      2 * s.wall >=
+      s.height
+  )
+    throw Error('Choose a shallower shelf angle, narrower tape or a taller bin.');
+  return {
+    w,
+    d,
+    rimW,
+    rimD,
+    reinforcement: s.reinforcement,
+    h: s.height,
+    wall: s.wall,
+    flare,
+    cols: s.columns,
+    rows: s.rows,
+    ledge: shelfDepth,
+    scoop: s.scoop,
+    label: style,
+    centers,
+    labelCols,
+    labelRows,
+    slope: s.slope,
+    pocketWidth,
+    pocketDepth,
+    recess,
+    setback,
+  };
+}

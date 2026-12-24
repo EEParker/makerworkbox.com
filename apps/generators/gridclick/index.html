@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GridClick customizer</title>
+  <link rel="stylesheet" href="./customizer.css">
+  <script type="importmap">{"imports":{"three":"../bins/lib/three.module.js"}}</script>
+  <script type="module" src="./customizer.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Drawer Workshop">
+      <a class="brand" href="./"><span aria-hidden="true">▦</span> GridClick</a>
+      <a class="nav-link" href="./model.zip" download>Model source</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-intro">
+      <div>
+        <h1>GridClick customizer</h1>
+        <p>Preview interlocking baseplates and build a multi-plate 3MF in your browser.</p>
+      </div>
+    </div>
+    <aside class="experimental" aria-label="Experimental model">
+      <strong>Experimental model</strong>
+      <span>Check joint fit and peel separation on a test print before printing the full drawer.</span>
+      <div class="sample-actions" id="joint-sample-actions" hidden>
+        <a class="button secondary" href="./gridclick-one-cell-test.3mf" download>Download one-cell stack test</a>
+        <a class="button secondary" href="./gridclick-joint-samples.3mf" download>Download joint samples</a>
+        <a class="button secondary" href="./gridclick-joint-samples.stl" aria-label="Download joint samples as STL" download>Joint samples STL</a>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <form id="settings" class="panel controls">
+        <fieldset>
+          <legend>Drawer</legend>
+          <div class="pair">
+            <label>Plate width <small>mm</small><input name="plate_size_0" type="number" min="42" max="900" step="any" value="575.5" required></label>
+            <label>Plate depth <small>mm</small><input name="plate_size_1" type="number" min="42" max="900" step="any" value="364.5" required></label>
+          </div>
+          <p class="hint">Enter the finished plate size, allowing room for the plate to fit inside your drawer.</p>
+          <div class="pair">
+            <label>Left–right alignment
+              <select name="alignment_0"><option value="0">Left</option><option value="0.5" selected>Center</option><option value="1">Right</option></select>
+            </label>
+            <label>Front–back alignment
+              <select name="alignment_1"><option value="0" selected>Front</option><option value="0.5">Center</option><option value="1">Back</option></select>
+            </label>
+          </div>
+          <div id="manual-border-controls" hidden>
+            <div class="pair">
+              <label><span id="border-label-0">Width border</span> <small>mm</small><input name="manual_border_0" type="number" min="0" max="858" step="any" placeholder="Auto" aria-describedby="border-hint"></label>
+              <label><span id="border-label-1">Front border</span> <small>mm</small><input name="manual_border_1" type="number" min="0" max="858" step="any" placeholder="Auto" aria-describedby="border-hint"></label>
+            </div>
+            <p class="hint" id="border-hint">Set a printed border on the aligned edge to clear screws. Center splits the extra space evenly. Leave a field blank for automatic spacing.</p>
+          </div>
+          <div class="pair">
+            <label>Border style<select name="original_border_style"><option value="solid">Solid border</option><option value="partial">Partial Gridfinity cells</option><option value="half">Half cells + solid remainder</option></select></label>
+          <p class="hint">Partial cells retain the full-cell slopes and corners for custom-size boxes. Borders narrower than 8 mm stay solid. Half-cell mode adds 21 mm cells next to the full grid and fills the remaining outer strip solid.</p>
+          <label>Outer corner radius <small>mm</small><input name="plate_corner_radius" type="number" min="0" max="10" step="any" value="4" required></label>
+            <label>Outer chamfer <small>mm</small><input name="original_chamfer" type="number" min="0" max="0.4" step="0.05" value="0.3" aria-describedby="chamfer-hint" required disabled></label>
+          </div>
+          <p class="hint" id="chamfer-hint" hidden>Chamfers the top and bottom outer edges and protects the joint roots. Set to 0 to turn off.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Printer</legend>
+          <label>Printer preset
+            <select name="printer"><option value="h3c">Bambu Lab H3C · 0.4 mm</option><option value="x2d">Bambu Lab X2D · 0.4 mm</option><option value="x1c">Bambu Lab X1C · 0.4 mm</option></select>
+          </label>
+          <div class="pair">
+            <label>Usable bed width <small>mm</small><input name="bed_size_0" type="number" min="46" max="500" step="any" value="320" required></label>
+            <label>Usable bed depth <small>mm</small><input name="bed_size_1" type="number" min="46" max="500" step="any" value="280" required></label>
+          </div>
+          <p class="hint" id="printer-help">Presets allow space for bed margins and a prime tower.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Model and export</legend>
+          <label>Model<select name="original_coupon"><option value="false">Drawer baseplate</option><option value="true">One-cell joint test</option></select></label>
+          <p class="hint">The one-cell test uses a 42 mm grid cell inside a 50 &times; 50 mm coupon with a 4 mm border, with full dovetails on all four sides; drawer dimensions and borders are ignored.</p>
+          <label>Grid profile
+            <select name="original_grid"><option value="true">Lightweight · 4 mm</option><option value="false">Upstream GridFlock · OpenSCAD</option></select>
+          </label>
+          <div class="pair">
+            <label>Segments
+              <select name="original_segment"><option value="-1">All segments</option></select>
+            </label>
+            <label>Output
+              <select name="original_part"><option value="body">Body</option><option value="peel">Peel interface</option><option value="stack">Stack</option></select>
+            </label>
+          </div>
+          <div class="pair">
+            <label>Copies per stack<input name="original_copies" type="number" min="1" max="8" step="1" value="2" required disabled></label>
+            <label>Layer height <small>mm</small><input name="original_layer" type="number" min="0.08" max="0.4" step="any" value="0.2" required></label>
+          </div>
+          <p class="hint" id="stack-hint" hidden>Identical segments stack with a contact-only release layer. Bodies use 100% concentric infill for solid peel contact surfaces. No brim.</p>
+          <div class="pair">
+            <label>Body material<select name="body_material"><option value="PLA">PLA</option><option value="PETG">PETG</option></select></label>
+            <label>Peel material<select name="peel_material"><option value="auto">Automatic (opposite material)</option><option value="PLA">PLA</option><option value="PETG">PETG</option><option value="Support">Bambu Support for PLA/PETG</option></select></label>
+          </div>
+          <p class="hint">Choose different body and peel materials. Support uses the Bambu Support for PLA/PETG preset.</p>
+        </fieldset>
+
+        <details>
+          <summary>Joints and segment splits</summary>
+          <div class="pair options">
+            <label class="check"><input name="connector_intersection_puzzle" type="checkbox" checked> Intersection joints</label>
+            <label id="upstream-joint-fit">Joint tightness <small>0 loose · 1 tight</small><input name="intersection_puzzle_fit" type="number" min="0" max="1" step="0.05" value="0" required></label>
+          </div>
+          <label id="joint-clearance-control">Socket deviation <small>mm from nominal</small><input name="original_joint_adjustment" type="number" min="-0.3" max="0.3" step="0.05" value="0.00" required></label>
+          <p class="hint" id="joint-fit-help">Dovetails follow the 42 mm grid. At seam junctions, adjoining half-dovetails form a complete joint. Outer-edge joints require more than 3 mm of printed border. Socket deviation ranges from -0.30 to +0.30 mm in 0.05 mm steps. Zero uses the nominal 0.15 mm socket offset, matching the joint samples. Positive is looser; negative is tighter.</p>
+          <label>Width split
+            <select name="x_segment_algorithm"><option value="0">Balanced segments</option><option value="1">Maximize segment size</option></select>
+          </label>
+          <label>Cells in first column <small>0 for automatic</small><input name="x_column_count_first" type="number" min="0" max="20" step="1" value="0" required></label>
+          <div class="pair">
+            <label>First row, odd columns <small>0 for automatic</small><input name="y_row_count_first_0" type="number" min="0" max="20" step="1" value="0" required></label>
+            <label>First row, even columns <small>0 for automatic</small><input name="y_row_count_first_1" type="number" min="0" max="20" step="1" value="0" required></label>
+          </div>
+          <label class="check"><input name="separate_edge_padding" type="checkbox"> Split off edge padding</label>
+        </details>
+
+        <details>
+          <summary>Fillers and edge padding</summary>
+          <p class="hint" id="filler-hint">The lightweight profile uses whole cells with solid edge padding. Choose Upstream GridFlock for partial-cell fillers.</p>
+          <div class="pair">
+            <label>Width filler
+              <select name="filler_x"><option value="0">Whole cells</option><option value="1">Fractional cells</option><option value="2">Dynamic cells</option></select>
+            </label>
+            <label>Depth filler
+              <select name="filler_y"><option value="0">Whole cells</option><option value="1">Fractional cells</option><option value="2">Dynamic cells</option></select>
+            </label>
+          </div>
+          <div class="pair">
+            <label>Width fraction <small>2 gives half cells</small><input name="filler_fraction_0" type="number" min="2" max="8" step="1" value="2" required></label>
+            <label>Depth fraction <small>2 gives half cells</small><input name="filler_fraction_1" type="number" min="2" max="8" step="1" value="2" required></label>
+          </div>
+          <div class="pair">
+            <label>Min. filler width <small>mm</small><input name="filler_minimum_size_0" type="number" min="1" max="41" step="any" value="15" required></label>
+            <label>Min. filler depth <small>mm</small><input name="filler_minimum_size_1" type="number" min="1" max="41" step="any" value="15" required></label>
+          </div>
+          <div class="pair">
+            <label>Back edge adjustment <small>mm</small><input name="edge_adjust_0" type="number" min="-20" max="20" step="any" value="0" required></label>
+            <label>Right edge adjustment <small>mm</small><input name="edge_adjust_1" type="number" min="-20" max="20" step="any" value="0" required></label>
+            <label>Front edge adjustment <small>mm</small><input name="edge_adjust_2" type="number" min="-20" max="20" step="any" value="0" required></label>
+            <label>Left edge adjustment <small>mm</small><input name="edge_adjust_3" type="number" min="-20" max="20" step="any" value="0" required></label>
+          </div>
+        </details>
+
+        <details id="upstream-options" hidden>
+          <summary>Upstream GridFlock features</summary>
+          <label class="check"><input name="connector_edge_puzzle" type="checkbox"> Edge puzzle joints</label>
+          <label>Edge puzzle clearance <small>mm</small><input name="edge_puzzle_gap" type="number" min="0" max="1" step="any" value="0.15" required></label>
+          <div class="pair">
+            <label class="check"><input name="magnets" type="checkbox"> Magnets</label>
+            <label class="check"><input name="click" type="checkbox"> Click latch</label>
+          </div>
+          <label class="check"><input name="hollow" type="checkbox"> Hollow profile</label>
+          <label>Solid base <small>mm</small><input name="solid_base" type="number" min="0" max="10" step="any" value="0" required></label>
+        </details>
+        <details id="diagnostics">
+          <summary>Advanced diagnostics</summary>
+          <label>Geometry engine
+            <select id="engine"><option value="rust">GridClick · Rust WASM</option><option value="scad">OpenSCAD WASM</option></select>
+          </label>
+          <p class="hint">Use OpenSCAD for comparison. Upstream GridFlock always uses OpenSCAD.</p>
+        </details>
+      </form>
+
+      <section class="panel preview" aria-labelledby="preview-title">
+        <div class="panel-title">
+          <div>
+            <h2 id="preview-title">Model preview</h2>
+            <p id="status" role="status">Loading settings…</p>
+          </div>
+          <div class="view-actions">
+            <button id="top" type="button" class="secondary">Top</button>
+            <button id="angle" type="button" class="secondary">3D</button>
+          </div>
+        </div>
+        <progress id="generation" aria-label="Model generation" aria-describedby="status" hidden></progress>
+        <div id="model" aria-label="3D model preview"></div>
+        <div class="preview-info">
+          <span id="summary">—</span>
+          <div class="legend" aria-label="Mesh colors"><span class="body">Body</span><span class="peel">Peel</span></div>
+        </div>
+        <p id="border-summary" class="hint" hidden></p>
+        <details id="segment-layout" hidden>
+          <summary>Segment dimensions</summary>
+          <ul id="segment-list"></ul>
+        </details>
+        <div class="actions">
+          <button type="button" id="cancel" hidden>Cancel</button>
+          <button form="settings" value="preview" type="submit" id="preview-button" class="secondary" disabled>Update preview</button>
+          <button form="settings" value="export" type="submit" id="export-button" disabled>Build 3MF project</button>
+        </div>
+        <details id="performance" hidden>
+          <summary id="timing"></summary>
+          <div id="breakdown"></div>
+          <a id="report" download="gridclick-performance.json">Download performance JSON</a>
+          <p class="hint">Includes settings and the last 12 completed runs in this tab. Nothing is uploaded.</p>
+        </details>
+        <div id="model-error" class="notice error" role="alert" hidden></div>
+        <div id="error" class="notice error" role="alert" hidden></div>
+        <div id="warnings" class="notice warning" hidden></div>
+        <div id="downloads" class="actions exports">
+          <button type="button" id="slicer" disabled>Open in slicer</button>
+          <a class="button secondary" id="project" role="link" aria-disabled="true" download="gridclick-project.3mf">Download 3MF</a>
+        </div>
+        <p class="hint" id="export-hint">Build the project to download all selected plates in one file.</p>
+        <p class="hint" id="orca-help" hidden>Open the downloaded project in OrcaSlicer or Bambu Studio. Check the printer and filament presets before slicing.</p>
+      </section>
+    </div>
+  </main>
+  <footer>Only preparing slicer links transfers a copy of the project.</footer>
+</body>
+</html>

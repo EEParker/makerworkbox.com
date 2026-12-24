@@ -1,0 +1,84 @@
+{
+  "fonts": [
+    "Open Sans",
+    "Open Sans Condensed",
+    "Ubuntu",
+    "Montserrat"
+  ],
+  "font_styles": [
+    "Regular",
+    "Black",
+    "Bold",
+    "ExtraBold",
+    "ExtraLight",
+    "Light",
+    "Medium",
+    "SemiBold",
+    "Thin",
+    "Italic",
+    "Black Italic",
+    "Bold Italic",
+    "ExtraBold Italic",
+    "ExtraLight Italic",
+    "Light Italic",
+    "Medium Italic",
+    "SemiBold Italic",
+    "Thin Italic"
+  ],
+  "fastener_heads": [
+    "none",
+    "socket",
+    "countersunk",
+    "roundh",
+    "pan"
+  ],
+  "fastener_shafts": [
+    "none",
+    "machine",
+    "tapping"
+  ],
+  "fastener_threads": [
+    "none",
+    "full",
+    "partial"
+  ],
+  "fastener_drivers": [
+    "none",
+    "slot",
+    "phillips",
+    "phillips_slot",
+    "phillips_square",
+    "torx",
+    "hex",
+    "square",
+    "triangle"
+  ],
+  "hardware": [
+    "none",
+    "washer",
+    "washer_locking",
+    "threaded_insert",
+    "nut",
+    "nut_square",
+    "nut_nylon",
+    "tnut_1",
+    "tnut_2",
+    "magnet",
+    "crimp_ring_open",
+    "crimp_ring_closed",
+    "crimp_fork_open",
+    "crimp_fork_closed",
+    "crimp_spade_open",
+    "crimp_spade_closed",
+    "crimp_receptacle_open",
+    "crimp_receptacle_closed",
+    "crimp_butt_splice"
+  ],
+  "accessories": [
+    "label-spacer",
+    "socket-test-fit",
+    "socket-negative",
+    "vertical-socket-test-fit",
+    "vertical-socket-negative"
+  ]
+}

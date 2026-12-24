@@ -1,0 +1,23 @@
+{
+  "name": "workshop-tools",
+  "version": "1.0.0",
+  "description": "Gridfinity Extended in Workshop",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && npm run test:built",
+    "benchmark": "npm run build && node tools/benchmark.mjs",
+    "test:built": "node --test tests/geometry.test.js tests/gridclick.test.js tests/distribution.test.js",
+    "test:browser": "playwright test"
+  },
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "dependencies": {
+    "fflate": "0.8.4",
+    "manifold-3d": "4.0.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  },
+  "private": true
+}

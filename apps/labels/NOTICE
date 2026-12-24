@@ -1,0 +1,33 @@
+Cullenect Label Planner
+Copyright (c) 2026 Dave Finkelstein — MIT (see LICENSE)
+
+This project is a companion tool for, and is NOT affiliated with or endorsed by,
+the Cullenect Labels project. It exists to make that label system easier to use.
+
+--------------------------------------------------------------------------------
+Workshop changes (2026-12-24)
+    Copyright (c) 2026 EEParker — MIT (see LICENSE)
+    The independent Workshop interface adds bin selection, multicolor
+    inlays, plate packaging and temporary desktop slicer transfers.
+    These changes do not imply endorsement by the original projects.
+
+Bundled third-party work
+--------------------------------------------------------------------------------
+
+scad/Cullenect.scad
+    Cullenect Labels — https://github.com/CullenJWebb/Cullenect-Labels
+    Copyright (c) 2024 Cullen J Webb
+    MIT License — full text in scad/LICENSE.upstream
+    Vendored VERBATIM at upstream commit bd451b6f73ca6d556bd3904994cbb1b66cfd461e
+    (2026-07-21). The stored file is unchanged. The Workshop edition adapts
+    its output stage in memory for flush, multipart AMS exports. The label
+    and socket design and the Cullenect standard are Cullenect's work.
+
+    Contributors to the vendored file also include ndevenish and ostat.
+
+MakerWorkbox browser edition
+    Browser storage, WASM rendering and multipart export replace the server API.
+    The suite supplies OpenSCAD WASM through SCADLite. See /bins/notices/NOTICE.txt
+    and /bins/sources/ for runtime licenses, source archives and build details.
+    The build decodes the bundled Latin font files from WOFF2 to TrueType.
+    The individual font licenses follow in the generated license download.

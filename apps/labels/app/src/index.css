@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  --color-slate-950: #fff;
+  --color-slate-900: #fff;
+  --color-slate-800: #f4f8f7;
+  --color-slate-700: #c3d4d1;
+  --color-slate-600: #617878;
+  --color-slate-500: #536969;
+  --color-slate-400: #496264;
+  --color-slate-300: #334e50;
+  --color-slate-200: #254044;
+  --color-slate-100: #173431;
+  --color-emerald-600: #086651;
+  --color-emerald-500: #08745d;
+  --color-emerald-400: #086651;
+  --color-emerald-300: #085e4b;
+  --color-amber-200: #743b0a;
+  --color-amber-400: #894a09;
+  --color-red-400: #ad253c;
+}
+body { font-family: system-ui,sans-serif; accent-color:#086651 }
+.border-slate-800 { border-color:#d3e1de }
+.fixed.inset-0 { background:rgb(10 38 35 / 52%) }
+.label-view {
+  background:radial-gradient(#cededb .85px,transparent 1px) center / 18px 18px,#edf4f2;
+  min-height:260px;
+}
+button:enabled { cursor:pointer }
+button.bg-slate-800 { background:white; font-weight:500 }
+button.bg-slate-800:enabled:hover { color:#085e4b; background:#edf7f2; border-color:#08745d }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid #08745d; outline-offset:2px }
+.library { min-width:0 }
+.library .group:focus-within button { opacity:1 }
+@media (pointer:coarse) { .library .group button { opacity:1 } }
+@media (max-width:1023px) { .planner > div { min-width:0 } .planner .label-view { height:20rem } }
+@media (min-width:1024px) { .planner { grid-template-columns: minmax(22rem,28rem) minmax(0,1fr) } .label-view { min-height:0 } }

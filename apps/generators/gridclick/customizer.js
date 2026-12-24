@@ -1,0 +1,461 @@
+import { openSlicer } from '../bins/slicer.js';
+import { CustomizerViewer } from './customizer-viewer.js';
+
+const byId = (id) => document.getElementById(id);
+const form = byId('settings');
+const field = (name) => form.elements.namedItem(name);
+const status = byId('status');
+const generation = byId('generation');
+const previewButton = byId('preview-button');
+const exportButton = byId('export-button');
+const STANDARD_ONLY = [
+  'filler_x',
+  'filler_y',
+  'filler_fraction_0',
+  'filler_fraction_1',
+  'filler_minimum_size_0',
+  'filler_minimum_size_1',
+  'connector_edge_puzzle',
+  'edge_puzzle_gap',
+  'magnets',
+  'click',
+  'hollow',
+  'solid_base',
+];
+const PLAN_FIELDS =
+  /^(printer|plate_size|bed_size|alignment|manual_border|filler|edge_adjust|original_grid|original_coupon|connector_.*_puzzle|x_segment_algorithm|x_column_count_first|y_row_count_first|separate_edge_padding)/;
+const cancel = byId('cancel');
+let renderer, rejectJob, projectUrl;
+
+let defaults;
+let printers;
+let viewer;
+let working = false;
+let hasPreview = false;
+let displayRequest;
+let revision = 0;
+
+function showNotice(id, message = '') {
+  const element = byId(id);
+  element.textContent = message;
+  element.hidden = !message;
+}
+
+const historyStats = [];
+let reportUrl;
+function showStats(stats) {
+  historyStats.push(stats);
+  if (historyStats.length > 12) historyStats.shift();
+  const totals = new Map();
+  for (const { stage, ms } of stats.steps) totals.set(stage, (totals.get(stage) || 0) + ms);
+  const hits = stats.steps.filter((s) => s.cacheHit).length;
+  const count = stats.meshes.reduce((sum, m) => sum + m.triangles * m.copies, 0);
+  byId('timing').textContent =
+    'Performance · ' +
+    (stats.totalMs / 1000).toFixed(2) +
+    ' s · ' +
+    count.toLocaleString() +
+    ' triangles' +
+    (hits ? ' · ' + hits + ' cached' : '');
+  byId('breakdown').replaceChildren(
+    ...[...totals]
+      .sort((a, b) => b[1] - a[1])
+      .map(([stage, ms]) => {
+        const row = document.createElement('div');
+        const value = document.createElement('strong');
+        value.textContent = ms.toFixed(1) + ' ms';
+        row.append(stage, value);
+        return row;
+      }),
+  );
+  const engineLine = document.createElement('div');
+  engineLine.textContent = 'Engine · ' + stats.engine;
+  byId('breakdown').prepend(engineLine);
+  if (reportUrl) URL.revokeObjectURL(reportUrl);
+  reportUrl = URL.createObjectURL(
+    new Blob([JSON.stringify({ version: 1, runs: historyStats }, null, 2)], {
+      type: 'application/json',
+    }),
+  );
+  byId('report').href = reportUrl;
+  byId('performance').hidden = false;
+  if (performance.getEntriesByName('gridclick:complete').length >= 12)
+    performance.clearMarks('gridclick:complete');
+  performance.mark('gridclick:complete', { detail: stats });
+}
+
+function render(action, settings) {
+  renderer ??= new Worker('./worker.js', { type: 'module' });
+  return new Promise((resolve, reject) => {
+    let timer;
+    const finish = (fn, value) => {
+      clearTimeout(timer);
+      rejectJob = null;
+      fn(value);
+    };
+    rejectJob = (message) => {
+      renderer.terminate();
+      renderer = null;
+      finish(reject, new Error(message));
+    };
+    function watchdog() {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => rejectJob('This step took over two minutes. Try a smaller split area.'),
+        120000,
+      );
+    }
+    renderer.onerror = () =>
+      rejectJob?.('Geometry generation stopped. Try one segment or a smaller split area.');
+    renderer.onmessage = ({ data }) => {
+      if (data.progress) {
+        watchdog();
+        status.textContent = data.progress;
+        if (data.total) {
+          generation.max = data.total;
+          generation.value = data.done;
+        }
+      } else if (data.error) {
+        if (data.segments) setSegments(data.segments, -1);
+        rejectJob(data.error);
+      } else finish(resolve, data.state);
+    };
+    watchdog();
+    renderer.postMessage({ action, settings, engine: byId('engine').value });
+  });
+}
+cancel.onclick = () => rejectJob?.('Rendering canceled.');
+
+function writeField(name, value) {
+  const input = field(name);
+  if (input.type === 'checkbox') {
+    input.checked = value;
+    return;
+  }
+  input.value = name.startsWith('manual_border_') && value === -1 ? '' : String(value);
+}
+
+function readField(name, example) {
+  const input = field(name);
+  if (input.disabled) return example;
+  if (input.type === 'checkbox') return input.checked;
+  if (typeof example === 'boolean') return input.value === 'true';
+  if (name.startsWith('manual_border_') && input.value === '') return example;
+  if (typeof example === 'number') return input.value === '' ? NaN : Number(input.value);
+  return input.value;
+}
+
+function readOptions() {
+  return Object.fromEntries(
+    Object.entries(defaults).map(([name, value]) => [
+      name,
+      Array.isArray(value)
+        ? value.map((item, i) => readField(`${name}_${i}`, item))
+        : readField(name, value),
+    ]),
+  );
+}
+
+function setSegments(segments, index) {
+  const select = field('original_segment');
+  const options = segments.map(
+    (segment) =>
+      new Option(`Segment ${segment.index + 1} · ${segment.cells.join(' × ')}`, segment.index),
+  );
+  if (index >= 0 && !segments.some((segment) => segment.index === index)) {
+    options.push(new Option(`Segment ${index + 1}`, index));
+  }
+  select.replaceChildren(new Option('All segments', -1), ...options);
+  select.value = String(index);
+}
+
+function applyOptions(settings) {
+  setSegments([], settings.original_segment);
+  for (const [name, value] of Object.entries(settings)) {
+    if (Array.isArray(value)) value.forEach((item, i) => writeField(`${name}_${i}`, item));
+    else writeField(name, value);
+  }
+  syncControls();
+}
+
+function readLocation() {
+  const params = new URLSearchParams(location.search);
+  function parse(value, type) {
+    if (typeof type === 'boolean') return value === 'true' || (value !== 'false' && type);
+    if (typeof type === 'number')
+      return value.trim() && Number.isFinite(Number(value)) ? Number(value) : type;
+    return value;
+  }
+  const settings = { ...defaults };
+  if (Object.hasOwn(printers, params.get('printer')))
+    settings.bed_size = printers[params.get('printer')].bed_size;
+  for (const [name, value] of Object.entries(settings)) {
+    const param = params.get(name);
+    if (param === null) continue;
+    if (Array.isArray(value)) {
+      const items = param.split(',');
+      if (items.length === value.length)
+        settings[name] = value.map((item, i) => parse(items[i], item));
+    } else {
+      settings[name] = parse(param, value);
+    }
+  }
+  if (!params.has('original_joint_adjustment')) {
+    if (params.has('original_joint_clearance')) {
+      settings.original_joint_adjustment = Number(
+        (parse(params.get('original_joint_clearance'), 0.25) - 0.15).toFixed(6),
+      );
+    } else if (params.has('intersection_puzzle_fit')) {
+      settings.original_joint_adjustment = Number(
+        (0.1 - 0.2 * settings.intersection_puzzle_fit).toFixed(6),
+      );
+    }
+  }
+  return settings;
+}
+
+function writeLocation(settings) {
+  const url = new URL(location.href);
+  url.search = new URLSearchParams(
+    Object.entries(settings).filter(
+      ([name, value]) =>
+        String(value) !== String(defaults[name]) ||
+        (name === 'bed_size' && settings.printer !== defaults.printer),
+    ),
+  );
+  if ((byId('engine').disabled ? byId('engine').dataset.previous : byId('engine').value) === 'scad')
+    url.searchParams.set('engine', 'scad');
+  history.replaceState(null, '', url);
+}
+
+function syncControls() {
+  const isOriginal = field('original_grid').value === 'true';
+  const engine = byId('engine');
+  if (!isOriginal && !engine.disabled) {
+    engine.dataset.previous = engine.value;
+    engine.value = 'scad';
+  } else if (isOriginal && engine.disabled) engine.value = engine.dataset.previous;
+  engine.disabled = !isOriginal;
+  const upstream = byId('upstream-options');
+  upstream.hidden = isOriginal;
+  byId('joint-fit-help').hidden = !isOriginal;
+  byId('upstream-joint-fit').hidden = isOriginal;
+  byId('joint-clearance-control').hidden = !isOriginal;
+  field('original_joint_adjustment').disabled =
+    !isOriginal || !field('connector_intersection_puzzle').checked;
+  for (const name of STANDARD_ONLY) field(name).disabled = isOriginal;
+  const hasChamfer = isOriginal && Object.hasOwn(defaults, 'original_chamfer');
+  field('original_chamfer').disabled = !hasChamfer;
+  field('original_border_style').disabled = !isOriginal;
+  field('original_coupon').disabled = !isOriginal;
+  byId('chamfer-hint').hidden = !hasChamfer;
+  for (let index = 0; index < 4; index++)
+    field(`edge_adjust_${index}`).min = isOriginal ? '0' : '-20';
+  for (const option of field('original_part').options)
+    option.disabled = !isOriginal && option.value !== 'body';
+  if (!isOriginal) field('original_part').value = 'body';
+  field('original_copies').disabled = field('original_part').value !== 'stack';
+  field('x_column_count_first').disabled = field('x_segment_algorithm').value === '0';
+  field('intersection_puzzle_fit').disabled =
+    isOriginal || !field('connector_intersection_puzzle').checked;
+  const hasManualBorder = Object.hasOwn(defaults, 'manual_border');
+  byId('manual-border-controls').hidden = !hasManualBorder;
+  const axisLabels = [
+    ['Left', 'Width', 'Right'],
+    ['Front', 'Depth', 'Back'],
+  ];
+  axisLabels.forEach(([start, center, end], index) => {
+    const alignment = field(`alignment_${index}`).value;
+    const input = field(`manual_border_${index}`);
+    const edge = alignment === '0' ? start : alignment === '1' ? end : center;
+    input.disabled = !hasManualBorder || alignment === '0.5';
+    input.placeholder = alignment === '0.5' ? 'Centered' : 'Auto';
+    byId(`border-label-${index}`).textContent = `${edge} border`;
+  });
+  byId('filler-hint').hidden = !isOriginal;
+  byId('stack-hint').hidden = field('original_part').value !== 'stack';
+  byId('printer-help').textContent =
+    field('printer').value === 'x2d'
+      ? 'Uses the area shared by both X2D nozzles, with space for a prime tower.'
+      : 'Presets allow space for bed margins and a prime tower.';
+}
+
+function disableExports() {
+  byId('export-hint').hidden = false;
+  if (projectUrl) URL.revokeObjectURL(projectUrl);
+  projectUrl = null;
+  byId('slicer').disabled = true;
+  byId('slicer').onclick = null;
+  byId('project').setAttribute('aria-disabled', 'true');
+  byId('orca-help').hidden = true;
+  byId('project').removeAttribute('href');
+}
+
+function invalidate() {
+  revision++;
+  rejectJob?.('Settings changed.');
+  displayRequest?.abort();
+  disableExports();
+  byId('performance').hidden = true;
+  byId('summary').textContent = '—';
+  showNotice('error');
+  showNotice('warnings');
+  byId('model').classList.toggle('stale', hasPreview);
+  byId('segment-layout').hidden = true;
+  byId('border-summary').hidden = true;
+  status.textContent = 'Settings changed. Update the preview.';
+}
+
+function showSegmentDimensions(state, descriptions) {
+  const selected = new Set(state.models.map((model) => model.segment));
+  const labels =
+    descriptions ||
+    state.segments
+      .filter((item) => selected.has(item.index))
+      .map((item) => `Segment ${item.index + 1} · ${item.cells.join(' × ')} cells`);
+  byId('segment-list').replaceChildren(
+    ...labels.map((label) => {
+      const item = document.createElement('li');
+      item.textContent = label;
+      return item;
+    }),
+  );
+  byId('segment-layout').hidden = false;
+}
+
+function showState(state) {
+  const segmentLabel = state.selected === 1 ? 'segment' : 'segments';
+  const plateLabel = state.plates === 1 ? 'plate' : 'plates';
+  status.textContent = state.project ? '3MF project ready' : 'Preview ready';
+  byId('summary').textContent = state.plates
+    ? `${state.selected} ${segmentLabel} · ${state.plates} build ${plateLabel}`
+    : `${state.selected} ${segmentLabel}`;
+  const borders = byId('border-summary');
+  if (Array.isArray(state.drawer_border)) {
+    const [back, right, front, left] = state.drawer_border.map((value) => Number(value.toFixed(3)));
+    borders.textContent = `Printed borders · Left ${left} mm · Right ${right} mm · Front ${front} mm · Back ${back} mm`;
+    borders.hidden = false;
+  }
+  showNotice('warnings', state.warnings.join('\n'));
+  if (state.project) {
+    const blob = state.project;
+    byId('slicer').disabled = false;
+    byId('slicer').onclick = () => openSlicer([{ title: 'GridClick', name: 'gridclick-project', get: () => blob }]);
+    projectUrl ??= URL.createObjectURL(state.project);
+    byId('project').href = projectUrl;
+    byId('project').removeAttribute('aria-disabled');
+    byId('export-hint').hidden = true;
+    byId('orca-help').hidden = false;
+  }
+}
+
+async function run(action) {
+  if (working || !form.reportValidity()) return;
+  const settings = readOptions();
+  writeLocation(settings);
+  const current = revision;
+  working = true;
+  previewButton.disabled = exportButton.disabled = true;
+  disableExports();
+  byId('performance').hidden = true;
+  byId('summary').textContent = '—';
+  showNotice('error');
+  showNotice('warnings');
+  generation.removeAttribute('value');
+  generation.hidden = false;
+  const start = performance.now();
+  status.textContent = 'Starting geometry engine…';
+  try {
+    cancel.hidden = false;
+    const state = await render(action, settings);
+    if (current !== revision) return;
+    cancel.hidden = true;
+    const arrived = performance.now();
+    setSegments(state.segments, settings.original_segment);
+    showState(state);
+    showSegmentDimensions(state);
+    if (viewer) {
+      generation.value = generation.max - 1;
+      status.textContent = 'Loading rendered meshes…';
+      displayRequest = new AbortController();
+      try {
+        const descriptions = await viewer.show(state.models, state.segments, displayRequest.signal);
+        if (current !== revision) return;
+        showSegmentDimensions(state, descriptions);
+        hasPreview = true;
+        byId('model').classList.remove('stale');
+        showNotice('model-error');
+      } catch (error) {
+        if (error.name === 'AbortError' || current !== revision) return;
+        showNotice('model-error', error.message);
+      }
+      showState(state);
+    }
+    const end = performance.now(),
+      stats = state.stats;
+    stats.steps.push(
+      { stage: 'Worker startup and transfer', ms: Math.max(0, arrived - start - stats.workerMs) },
+      { stage: 'Display preview', ms: end - arrived },
+    );
+    stats.totalMs = end - start;
+    stats.endTime = end;
+    showStats(stats);
+  } catch (error) {
+    if (current !== revision) return;
+    status.textContent = 'GridClick couldn’t finish this job';
+    showNotice('error', error.message);
+  } finally {
+    cancel.hidden = true;
+    generation.hidden = true;
+    working = false;
+    previewButton.disabled = exportButton.disabled = false;
+    if (current !== revision) status.textContent = 'Settings changed. Update the preview.';
+  }
+}
+
+async function initialize() {
+  try {
+    viewer = new CustomizerViewer(byId('model'));
+  } catch {
+    showNotice(
+      'model-error',
+      'WebGL isn’t available in this browser. You can still build and download a 3MF project.',
+    );
+  }
+  try {
+    const settings = await (await fetch('./settings.json')).json();
+    ({ defaults, printers } = settings);
+    byId('joint-sample-actions').hidden = false;
+    if (new URLSearchParams(location.search).get('engine') === 'scad')
+      byId('engine').value = 'scad';
+    applyOptions(readLocation());
+    previewButton.disabled = exportButton.disabled = false;
+    await run('preview');
+  } catch (error) {
+    status.textContent = 'Customizer settings unavailable';
+    showNotice('error', error.message);
+  }
+}
+
+form.addEventListener('input', invalidate);
+form.addEventListener('change', (event) => {
+  if (!defaults) return;
+  const name = event.target.name;
+  if (name === 'printer' && printers[event.target.value]) {
+    printers[event.target.value].bed_size.forEach((value, index) =>
+      writeField(`bed_size_${index}`, value),
+    );
+  }
+  if (PLAN_FIELDS.test(name) && name !== 'original_segment') setSegments([], -1);
+  syncControls();
+  invalidate();
+});
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  run(event.submitter?.value || 'preview');
+});
+
+byId('top').addEventListener('click', () => viewer?.setView('top'));
+byId('angle').addEventListener('click', () => viewer?.setView('angle'));
+initialize();

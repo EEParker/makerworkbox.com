@@ -1,0 +1,46 @@
+import { render } from './model.js';
+import createOpenSCAD from './lib/scadlite-v1/runtime.js';
+import { make3mf } from './three-mf.js';
+
+import { storehouse } from './storehouse.js';
+const isCase = new URL(location.href).searchParams.get('model') === 'storehouse';
+const cup = fetch(isCase ? './storehouse.scad' : './lib/bin.scad').then((response) => {
+  if (!response.ok) throw Error('Could not load the bin model.');
+  return response.text();
+});
+
+self.onmessage = async ({ data }) => {
+  const log = [];
+  try {
+    const start = performance.now();
+    const [scad, source] = await Promise.all([
+      createOpenSCAD({ print: (s) => log.push(s), printErr: (s) => log.push(s) }),
+      cup,
+    ]);
+    postMessage({ stage: 'Rendering bin…' });
+    const ready = performance.now();
+    const mesh = render(scad, source, data, isCase ? storehouse : undefined);
+    if (log.some((line) => /^ERROR:|Status:\s+(?!NoError)\w+/.test(line)))
+      throw Error('Geometry check failed.');
+    postMessage({ stage: 'Packaging 3MF…' });
+    const rendered = performance.now();
+    let project;
+    try {
+      project = make3mf(mesh);
+    } catch (error) {
+      console.warn(error);
+      postMessage({ mesh, packagingError: true }, [mesh.buffer]);
+      return;
+    }
+    const stats = {
+      setupMs: ready - start,
+      geometryMs: rendered - ready,
+      packagingMs: performance.now() - rendered,
+      projectBytes: project.length,
+    };
+    postMessage({ mesh, project, stats }, [mesh.buffer, project.buffer]);
+  } catch (e) {
+    console.error(e, log.slice(-12));
+    postMessage({ error: e.message || 'Render failed. Try a smaller bin.' });
+  }
+};

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+vendor/bin.scad -text
+vendor/gridclick/** -text
+*.stl binary
+*.3mf binary
+vendor/scadlite/** -text

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Gridfinity Extended · Bin designer</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      { "imports": { "three": "./lib/three.module.js" } }
+    </script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <svg
+        viewBox="0 0 32 32"
+        width="35"
+        height="35"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2 9 16 2l14 7-14 7zM2 9l2 15 12 6 12-6 2-15M16 16v14M6 11l10-5 10 5M9 13l14-7" />
+      </svg>
+      <div>
+        <h1>Bin designer</h1>
+        <small>Gridfinity Extended</small>
+      </div>
+      <div class="actions">
+        <button id="slicer" disabled>Open in slicer</button>
+        <button id="stl" aria-label="Download STL" title="Download a single mesh" disabled><span>Download </span>STL</button>
+        <button id="mf" class="primary" disabled>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4" /></svg
+          >Download 3MF
+        </button>
+      </div>
+    </header>
+    <main>
+      <form id="options" autocomplete="off">
+        <section>
+          <div class="row">
+            <h2>Dimensions</h2>
+            <button id="restore" type="button" class="link">Reset bin</button>
+          </div>
+          <div class="trio" id="dimensions"></div>
+          <p id="pitch"></p>
+        </section>
+        <section>
+          <h2>Interior</h2>
+          <div class="pair" id="chambers"></div>
+          <label class="check"><input type="checkbox" name="scoop" />Finger scoop</label>
+        </section>
+        <section>
+          <h2>Label socket</h2>
+          <label class="field"
+            >Style<select name="style">
+              <option value="cullenect">Cullenect V2</option>
+              <option value="cullenect_legacy">Cullenect V1</option>
+              <option value="disabled">No socket</option>
+            </select></label
+          >
+          <div id="socket">
+            <div class="pair">
+              <div id="labelWidth"></div>
+              <label
+                >Wall<select name="wall">
+                  <option value="back">Back</option>
+                  <option value="front">Front</option>
+                </select></label
+              >
+            </div>
+            <p id="shelf-title">Shelf width and position</p>
+            <div role="group" aria-labelledby="shelf-title" class="segments">
+              <label><input type="radio" name="position" value="left" />Left</label>
+              <label><input type="radio" name="position" value="center" />Center</label>
+              <label><input type="radio" name="position" value="right" />Right</label>
+              <label><input type="radio" name="position" value="fill" checked />Fill</label>
+            </div>
+            <aside>
+              <strong id="size"></strong>
+              <p id="hint"></p>
+              <a id="planner" hidden href="/#labels" target="_top">Open Label Planner →</a>
+            </aside>
+          </div>
+        </section>
+        <section>
+          <h2>Base and rim</h2>
+          <label class="field"
+            >Stacking lip<select name="lip">
+              <option value="normal">Standard</option>
+              <option value="reduced">Reduced</option>
+              <option value="reduced_double">Double reduced</option>
+              <option value="minimum">Minimum</option>
+              <option value="none">None</option>
+            </select></label
+          >
+          <details id="lip-fit">
+            <summary>Stacking fit</summary>
+            <label class="field">Clip slots
+              <select name="clip">
+                <option value="disabled">None</option>
+                <option value="intersection">Intersections</option>
+                <option value="center_wall">Wall centers</option>
+                <option value="both">Both</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" name="notches" />Anti-slide notches between cells</label>
+            <p>Relieve the inner lip below these bin dimensions.</p>
+            <div class="pair">
+              <label>Width below (U)<input type="number" name="sideX" min="0" max="9" step="0.1" value="1" /></label>
+              <label>Depth below (U)<input type="number" name="sideY" min="0" max="9" step="0.1" value="1" /></label>
+            </div>
+            <label class="check"><input type="checkbox" name="relief" />Lower the lip between corners</label>
+            <div id="top-fit" class="pair" hidden>
+              <label>Height left (mm)<input type="number" name="topHeight" min="0" max="3.9" step="0.1" value="2" /></label>
+              <label>Each end (mm)<input type="number" name="topWidth" min="1" max="20" step="0.1" value="10" /></label>
+            </div>
+          </details>
+          <label class="check"
+            ><input type="checkbox" name="magnets" />Magnet pockets
+            <small>6.5 × 2.4 mm</small></label
+          >
+          <label class="check"
+            ><input type="checkbox" name="screws" />Screw holes <small>3 × 6 mm</small></label
+          >
+        </section>
+      </form>
+      <div id="viewport">
+        <div id="scene"></div>
+        <div class="toolbar">
+          <div>
+            <b id="summary"></b>
+            <p id="measure"></p>
+          </div>
+          <div class="views">
+            <button data-view="iso" aria-pressed="true">3D</button>
+            <button data-view="top">Top</button>
+            <button data-view="front">Front</button>
+          </div>
+        </div>
+        <div id="notice" hidden></div>
+        <progress id="generation" aria-label="Bin generation" aria-describedby="status"></progress>
+        <div class="statusbar">
+          <span id="status" role="status">Loading OpenSCAD…</span
+          ><button id="retry" hidden>Retry</button
+          ><span class="help">Drag to orbit · Scroll to zoom</span>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

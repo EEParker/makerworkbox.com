@@ -1,0 +1,250 @@
+{
+  "defaults": {
+    "printer": "h3c",
+    "body_material": "PLA",
+    "peel_material": "auto",
+    "original_grid": true,
+    "original_coupon": false,
+    "plate_size": [
+      575.5,
+      364.5
+    ],
+    "bed_size": [
+      320.0,
+      280.0
+    ],
+    "alignment": [
+      0.5,
+      0
+    ],
+    "manual_border": [
+      -1,
+      -1
+    ],
+    "original_segment": -1,
+    "original_part": "body",
+    "original_copies": 2,
+    "original_layer": 0.2,
+    "original_chamfer": 0.3,
+    "original_border_style": "solid",
+    "filler_x": 0,
+    "filler_y": 0,
+    "filler_fraction": [
+      2,
+      2
+    ],
+    "filler_minimum_size": [
+      15,
+      15
+    ],
+    "connector_intersection_puzzle": true,
+    "intersection_puzzle_fit": 0,
+    "original_joint_adjustment": 0.0,
+    "connector_edge_puzzle": false,
+    "edge_puzzle_gap": 0.15,
+    "magnets": false,
+    "click": false,
+    "hollow": false,
+    "solid_base": 0,
+    "plate_corner_radius": 4,
+    "edge_adjust": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "x_segment_algorithm": 0,
+    "x_column_count_first": 0,
+    "y_row_count_first": [
+      0,
+      0
+    ],
+    "separate_edge_padding": false
+  },
+  "printers": {
+    "h3c": {
+      "bed_size": [
+        320.0,
+        280.0
+      ],
+      "volume": [
+        330.0,
+        320.0,
+        325.0
+      ]
+    },
+    "x2d": {
+      "bed_size": [
+        225.5,
+        216.0
+      ],
+      "volume": [
+        235.5,
+        256.0,
+        256.0
+      ]
+    },
+    "x1c": {
+      "bed_size": [
+        246.0,
+        216.0
+      ],
+      "volume": [
+        256.0,
+        256.0,
+        256.0
+      ]
+    }
+  },
+  "choices": {
+    "printer": [
+      "h3c",
+      "x2d",
+      "x1c"
+    ],
+    "body_material": [
+      "PLA",
+      "PETG"
+    ],
+    "peel_material": [
+      "auto",
+      "PLA",
+      "PETG",
+      "Support"
+    ],
+    "original_part": [
+      "body",
+      "peel",
+      "stack"
+    ],
+    "original_border_style": [
+      "solid",
+      "partial",
+      "half"
+    ]
+  },
+  "bounds": {
+    "plate_size": [
+      42,
+      900,
+      false
+    ],
+    "bed_size": [
+      46,
+      500,
+      false
+    ],
+    "alignment": [
+      0,
+      1,
+      false
+    ],
+    "manual_border": [
+      -1,
+      858,
+      false
+    ],
+    "original_segment": [
+      -1,
+      255,
+      true
+    ],
+    "original_copies": [
+      1,
+      8,
+      true
+    ],
+    "original_layer": [
+      0.08,
+      0.4,
+      false
+    ],
+    "original_chamfer": [
+      0,
+      0.4,
+      false
+    ],
+    "filler_x": [
+      0,
+      2,
+      true
+    ],
+    "filler_y": [
+      0,
+      2,
+      true
+    ],
+    "filler_fraction": [
+      2,
+      8,
+      true
+    ],
+    "filler_minimum_size": [
+      1,
+      41,
+      false
+    ],
+    "intersection_puzzle_fit": [
+      0,
+      1,
+      false
+    ],
+    "original_joint_clearance": [
+      -0.3,
+      0.3,
+      false
+    ],
+    "original_joint_adjustment": [
+      -0.3,
+      0.3,
+      false
+    ],
+    "edge_puzzle_gap": [
+      0,
+      1,
+      false
+    ],
+    "solid_base": [
+      0,
+      10,
+      false
+    ],
+    "plate_corner_radius": [
+      0,
+      10,
+      false
+    ],
+    "edge_adjust": [
+      -20,
+      20,
+      false
+    ],
+    "x_segment_algorithm": [
+      0,
+      1,
+      true
+    ],
+    "x_column_count_first": [
+      0,
+      20,
+      true
+    ],
+    "y_row_count_first": [
+      0,
+      20,
+      true
+    ]
+  },
+  "standardOnly": [
+    "click",
+    "connector_edge_puzzle",
+    "edge_puzzle_gap",
+    "filler_fraction",
+    "filler_minimum_size",
+    "filler_x",
+    "filler_y",
+    "hollow",
+    "magnets",
+    "solid_base"
+  ]
+}

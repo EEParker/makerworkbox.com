@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop tools</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#f5f6f2; color:#142e2b; font:16px system-ui,sans-serif }
+a { color:inherit; text-decoration:none }
+:focus-visible { outline:3px solid #e99c31; outline-offset:-3px }
+header { position:relative; z-index:2; background:#132f2d; color:white }
+header nav { display:flex; align-items:center; gap:4px; height:48px; padding:0 14px }
+header a, button {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  height:36px; padding:0 14px; border:0; border-radius:7px;
+  color:#d0dedc; background:none; font:600 14px system-ui; cursor:pointer;
+}
+header a:hover, button:hover { background:#294744; color:white }
+header a[aria-current] { background:#ccf3df; color:#10382d }
+header svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7 }
+.brand { margin-right:16px; font-weight:700; color:white }
+#direct { margin-left:auto }
+button, #direct { width:36px; padding:0 }
+[hidden] { display:none !important }
+main { max-width:1300px; margin:auto; padding:clamp(36px,10vh,112px) 5vw }
+.eyebrow { color:#207059; font:600 12px monospace; letter-spacing:.14em }
+h1 { font-size:clamp(36px,5vw,60px); letter-spacing:-.05em; font-weight:650; margin:8px 0 36px }
+main nav { display:grid; grid-template-columns:repeat(5,1fr); gap:18px }
+main a { background:white; border:1px solid #d5dcd7; border-radius:14px; padding:18px }
+main a:hover { border-color:#08715a; box-shadow:0 6px 20px #153e3110 }
+main svg { width:100%; height:154px; background:#e5f2ec; stroke:#155c50; stroke-width:2; fill:none; border-radius:8px }
+main a[href="#labels"] svg { background:#f8edd9; stroke:#924917 }
+main a[href="#kerfpath"] svg { background:#e7eef7; stroke:#355678 }
+h2 { font-size:20px; letter-spacing:-.03em; margin:16px 0 7px }
+h2 span { float:right; font-weight:400 }
+p { font-size:15px; line-height:1.5; margin:0; color:#516464 }
+iframe { position:fixed; inset:48px 0 0; width:100%; height:calc(100% - 48px); border:0; background:white }
+iframe[inert] { visibility:hidden }
+.compact iframe { top:0; height:100% }
+.compact header { position:fixed; top:25%; right:0; box-shadow:0 2px 8px #0003; border-radius:10px 0 0 10px }
+.compact nav { padding:0; height:auto }
+.compact header a, .compact #fold, body:not(.compact) #expand { display:none }
+#expand { height:44px; width:38px; color:#ccf3df }
+main a[href="#storehouse"] svg { background:#f5efce; stroke:#795720 }
+header nav { overflow-x:auto; scrollbar-width:thin }
+header a { flex-shrink:0 }
+main a[href="#bins"] svg { background:#e1f1f3; stroke:#155563 }
+@media(min-width:761px) and (max-width:1110px) { main nav { grid-template-columns:repeat(2,1fr) } }
+@media(max-width:760px) {
+  header nav { gap:1px; padding:0 3px }
+  header a { font-size:13px; padding:0 clamp(4px,1.8vw,12px) }
+  header a span, header a[data-app] svg { display:none }
+  .brand { margin:0 }
+  button, #direct { width:32px; flex-shrink:0 }
+  main nav { grid-template-columns:1fr; gap:12px }
+  main a { display:grid; grid-template-columns:28% 1fr; gap:4px 14px; padding:12px }
+  main svg { grid-row:span 2; height:100%; min-height:84px }
+  h2 { margin:0; font-size:18px }
+  p { font-size:14px }
+  h1 { margin-bottom:24px }
+}
+@media(max-width:410px) {
+  header a { font-size:12px; padding:0 4px }
+  button, #direct { width:27px }
+}
+@media(min-width:1190px) {
+  body:not(.compact) button, #direct { width:auto; padding:0 10px }
+}
+@media(max-width:1189px) { #direct span, #toggle span { display:none } header a { padding-inline:8px } }
+.compact #toggle span { display:none }
+</style>
+</head>
+<body>
+<header>
+<nav id="tools" aria-label="Workshop tools">
+<a class="brand" href="#home" aria-label="Workshop home">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Workshop</span></a>
+<a href="#gridclick" data-app="/gridclick/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l10-6 10 6-10 6zM2 14l10 6 10-6M7 7l10 6M17 7L7 13"/></svg>Baseplates</a>
+<a href="#bins" data-app="/bins/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 7l1 10 9 5 9-5 1-10M12 12v10M5 8.5 12 5l7 3.5"/></svg>Gridfinity bins</a>
+<a href="#storehouse" title="Bins compatible with Harbor Freight Storehouse organizers" data-app="/bins/storehouse.html">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 10v4h4v-4"/></svg>HF bins</a>
+<a href="#labels" data-app="/labels/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h11l8 8-10 10-9-9z"/><circle cx="8" cy="9" r="1.5"/></svg>Labels</a>
+<a href="#kerfpath" data-app="/cut-optimizer/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 10h20M14 10v10M8 4v6"/></svg>Cut optimizer</a>
+<a href="#credits" data-app="/bins/credits.html">Credits</a>
+<a id="direct" hidden target="_blank" rel="noopener" aria-label="Open standalone app in a new tab" title="Open standalone app in a new tab">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3L10 14M10 5H4v15h15v-6"/></svg><span>New tab</span></a>
+<button id="toggle" hidden aria-controls="tools" type="button">
+<svg id="fold" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>
+<svg id="expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Hide toolbar</span>
+</button>
+</nav>
+</header>
+<main>
+<div class="eyebrow">PRIVATE WORKSPACE</div>
+<h1>Workshop tools</h1>
+<nav aria-label="Choose a tool">
+<a href="#gridclick">
+<svg viewBox="0 0 200 130" aria-hidden="true"><g transform="matrix(.75 .36 -.75 .36 100 17)"><rect width="120" height="120" rx="6"/><path d="M40 0v120M80 0v120M0 40h120M0 80h120"/><rect x="46" y="46" width="28" height="28" rx="5" fill="#9bcdba"/></g><path d="M10 60v8l90 43 90-43v-8M100 103v8"/></svg>
+<h2>Baseplates <span>→</span></h2><p>Size and split Gridfinity baseplates for your drawers.</p></a>
+<a href="#bins">
+<svg viewBox="0 0 200 130" aria-hidden="true" stroke-linejoin="round"><path fill="#b9dfe3" d="M24 45l62-30 90 37-61 32z"/><path fill="#f0fbfc" d="M34 45l52-25 80 32-51 26z"/><path d="M86 20v37L59 69m27-12 44 17M34 45l81 33 51-26"/><path fill="#a9d7da" d="M24 45l91 39 61-32-5 34-56 30-86-38z"/><path d="M115 84v32M25 51l90 39 60-32"/><path fill="#a9d7da" d="M98 26l45 18-14 7-45-18z"/></svg>
+<h2>Gridfinity bins <span>→</span></h2><p>Build Gridfinity bins with dividers and Cullenect label sockets.</p></a>
+<a href="#storehouse">
+<svg viewBox="0 0 200 130" aria-hidden="true" stroke-linejoin="round"><path d="M18 46l55-29 108 33-56 34z" fill="#fff9df"/><path d="M73 17v38L46 69m27-14 83 24M70 62l54-29M42 34l111 33"/><path d="M18 46l107 38 56-34-5 36-53 30-99-35z" fill="#e4be50"/><path d="M125 84l-2 32M18 46l107 38 56-34"/><path d="M73 17l108 33-14 8L58 25z" fill="#f2d97e"/></svg>
+<h2>Bins for Harbor Freight organizers <span>→</span></h2><p>Compatible with Storehouse 93928 (20 bins) and 93927 (8 bins).</p></a>
+<a href="#labels">
+<svg viewBox="0 0 200 130" aria-hidden="true"><g transform="rotate(-10 100 65)"><rect x="25" y="39" width="150" height="52" rx="7"/><rect x="30" y="44" width="140" height="42" rx="4"/><path d="M45 54h9v22h-9zM54 60h23l5 5-5 5H54M61 60l-4 10m11-10-4 10m11-10-4 10"/><text x="93" y="72" font-family="monospace" font-size="19" fill="#924917" stroke="none">M3×12</text></g></svg>
+<h2>Labels <span>→</span></h2><p>Print flush, multicolor snap labels for both bin systems.</p></a>
+<a href="#kerfpath">
+<svg viewBox="0 0 200 130" aria-hidden="true"><rect x="36" y="21" width="128" height="88" rx="2"/><path d="M36 48h128M36 75h80M116 48v61M67 75v34M92 21v27"/><path fill="#b1c7e3" d="M116 48h48v61h-48z"/></svg>
+<h2>Cut optimizer <span>→</span></h2><p>Optimize cut lists and lay out parts on sheet stock.</p></a>
+</nav>
+</main>
+<script>
+const home = document.querySelector('main');
+const links = [...document.querySelectorAll('header a[href^="#"]')];
+const toggle = document.querySelector('#toggle');
+const direct = document.querySelector('#direct');
+const frames = new Map();
+function syncDirectLink() {
+  const frame = document.querySelector('iframe:not([inert])');
+  const url = frame?.contentDocument?.URL;
+  if (url && url !== 'about:blank') direct.href = url;
+}
+for (const event of ['pointerdown', 'focus', 'click', 'contextmenu']) {
+  direct.addEventListener(event, syncDirectLink);
+}
+
+function setCompact(compact) {
+  document.body.classList.toggle('compact', compact);
+  toggle.setAttribute('aria-expanded', String(!compact));
+  toggle.title = compact ? 'Show workshop tools' : 'Collapse tool switcher';
+  toggle.setAttribute('aria-label', toggle.title);
+}
+toggle.onclick = () => setCompact(!document.body.classList.contains('compact'));
+
+function switchTool() {
+  const active = links.find(link => link.hash === location.hash) || links[0];
+  const url = active.dataset.app;
+  for (const link of links) {
+    if (link === active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  home.hidden = Boolean(url);
+  direct.hidden = toggle.hidden = !url;
+  setCompact(false);
+  document.title = url ? active.innerText + ' · Workshop tools' : 'Workshop tools';
+  if (url) {
+    direct.href = url;
+    // Keep each app mounted so switching preserves unsaved inputs and previews.
+    if (!frames.has(url)) {
+      const frame = document.createElement('iframe');
+      frame.title = ({ '#bins': 'Bins', '#storehouse': 'Storehouse' })[active.hash] || active.innerText;
+      frame.src = url;
+      frame.allow = 'fullscreen; clipboard-write';
+      frames.set(url, frame);
+      document.body.append(frame);
+    }
+  }
+  for (const [src, frame] of frames) frame.inert = src !== url;
+}
+window.addEventListener('hashchange', switchTool);
+switchTool();
+</script>
+</body>
+</html>
