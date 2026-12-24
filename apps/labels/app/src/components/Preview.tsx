@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
@@ -52,13 +53,14 @@ export function Preview({ label }: { label: Label }) {
     renderer.domElement.style.height = '100%'
     mount.appendChild(renderer.domElement)
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.65))
-    const key = new THREE.DirectionalLight(0xffffff, 2.75)
-    key.position.set(40, -60, 90)
-    scene.add(key)
-    const fill = new THREE.DirectionalLight(0xffffff, 0.7)
-    fill.position.set(-60, 40, 40)
-    scene.add(fill)
+    const key = lightLabel(scene)
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFShadowMap
+    key.castShadow = true
+    key.shadow.mapSize.set(1024, 1024)
+    key.shadow.normalBias = 0.015
+    key.shadow.bias = -0.00005
+    key.shadow.autoUpdate = false
 
     // Orbit the way a slicer does. The hand-rolled version drove the camera from a single
     // azimuth with a fixed height, so a horizontal drag read as the model tumbling towards
@@ -88,11 +90,19 @@ export function Preview({ label }: { label: Label }) {
     // Frame the model, keeping whatever direction the user has orbited to. Distance is
     // fitted against the tighter field of view so a 3U label stays inside a narrow panel.
     const frame = (radius: number, reset: boolean) => {
+      // Only the model changes the shadow map. Orbiting reuses it.
+      const span = radius * 1.05
+      key.position.setLength(span * 2)
+      Object.assign(key.shadow.camera, {
+        left: -span, right: span, top: span, bottom: -span, near: span * 0.5, far: span * 3.5,
+      })
+      key.shadow.camera.updateProjectionMatrix()
+      key.shadow.needsUpdate = true
       const vFov = (camera.fov * Math.PI) / 180
       const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect)
-      const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.1
+      const distance = (radius / Math.sin(Math.min(hFov, vFov) / 2)) * 1.03
       const dir = reset
-        ? new THREE.Vector3(0.15, -0.52, 1.2).normalize()   // default 3/4 view
+        ? new THREE.Vector3(0.09, -0.68, 1.2).normalize()   // default 3/4 view
         : camera.position.clone().sub(controls.target).normalize()
       camera.position.copy(dir.multiplyScalar(distance)).add(controls.target)
       camera.updateProjectionMatrix()
@@ -113,6 +123,7 @@ export function Preview({ label }: { label: Label }) {
       cancelAnimationFrame(raf)
       ro.disconnect()
       controls.dispose()
+      key.shadow.dispose()
       renderer.dispose()
       mount.removeChild(renderer.domElement)
     }
@@ -127,18 +138,11 @@ export function Preview({ label }: { label: Label }) {
         const buffer = await api.preview(label, controller.signal)
         const group = new ThreeMFLoader().parse(buffer)
 
-        // OpenSCAD models are unlit-ish; give every mesh a material that shows depth.
         group.traverse((child) => {
           const mesh = child as THREE.Mesh
           if (!mesh.isMesh) return
-          const existing = mesh.material as THREE.Material & { color?: THREE.Color; vertexColors?: boolean }
-          mesh.material = new THREE.MeshStandardMaterial({
-            color: existing?.color ?? new THREE.Color('#c0c0c0'),
-            vertexColors: !!(mesh.geometry.attributes as Record<string, unknown>).color,
-            roughness: 0.55,
-            metalness: 0.1,
-            flatShading: false,
-          })
+          shadeLabel(mesh)
+          mesh.castShadow = mesh.receiveShadow = true
         })
 
         const box = new THREE.Box3().setFromObject(group)

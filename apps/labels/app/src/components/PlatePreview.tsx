@@ -1,6 +1,7 @@
 import { api } from '../api'
 import { useEffect, useRef, useState } from 'react'
 import { useDialog } from '../useDialog'
+import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
@@ -32,7 +33,7 @@ export function PlatePreview({ estimate, onClose }: {
   useEffect(() => {
     const mount = mountRef.current!
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color('#0f172a')
+    scene.background = new THREE.Color('#f2f6f6')
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 5000)
     camera.up.set(0, 0, 1)
 
@@ -47,17 +48,14 @@ export function PlatePreview({ estimate, onClose }: {
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
     mount.appendChild(renderer.domElement)
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.15))
-    const key = new THREE.DirectionalLight(0xffffff, 1.9)
-    key.position.set(120, -180, 260)
-    scene.add(key)
+    lightLabel(scene)
 
     const { plate_x: px, plate_y: py } = estimate
 
     // The build plate itself, so the packing is readable in context.
     const plate = new THREE.Mesh(
       new THREE.PlaneGeometry(px, py),
-      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ color: '#527574', roughness: 0.95 }),
     )
     plate.position.set(px / 2, py / 2, -0.6)
     scene.add(plate)
@@ -123,12 +121,7 @@ export function PlatePreview({ estimate, onClose }: {
           group.traverse((child) => {
             const mesh = child as THREE.Mesh
             if (!mesh.isMesh) return
-            const existing = mesh.material as THREE.Material & { color?: THREE.Color }
-            mesh.material = new THREE.MeshStandardMaterial({
-              color: existing?.color ?? new THREE.Color('#c0c0c0'),
-              vertexColors: !!(mesh.geometry.attributes as Record<string, unknown>).color,
-              roughness: 0.55, metalness: 0.1,
-            })
+            shadeLabel(mesh)
           })
           cache.set(p.label_id, group)
         } catch (err) {

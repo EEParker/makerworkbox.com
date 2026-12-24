@@ -1,5 +1,6 @@
 import { generate } from '../api'
 import { useEffect, useRef, useState } from 'react'
+import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
@@ -12,7 +13,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
   useEffect(() => {
     const mount = mountRef.current!
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color('#0f172a')
+    scene.background = new THREE.Color('#f2f6f6')
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 3000)
     camera.up.set(0, 0, 1)
 
@@ -28,10 +29,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
     mount.appendChild(renderer.domElement)
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.15))
-    const key = new THREE.DirectionalLight(0xffffff, 1.9)
-    key.position.set(40, -60, 90)
-    scene.add(key)
+    lightLabel(scene)
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
@@ -62,9 +60,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
         group.traverse((child) => {
           const mesh = child as THREE.Mesh
           if (!mesh.isMesh) return
-          mesh.material = new THREE.MeshStandardMaterial({
-            color: new THREE.Color('#c7c9cc'), roughness: 0.6, metalness: 0.1,
-          })
+          shadeLabel(mesh, '#c7c9cc')
         })
         const box = new THREE.Box3().setFromObject(group)
         const centre = box.getCenter(new THREE.Vector3())
