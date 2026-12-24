@@ -1,3 +1,4 @@
+import { colors, colorFields, showColors } from './colors.js';
 import { openSlicer } from './slicer.js';
 const $ = (s) => document.querySelector(s);
 const form = $('#options'),
@@ -13,12 +14,18 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
     <button type="button" aria-label="Increase ${title}" data-step="1">+</button></div></div>`,
     );
   }
+  const palette = document.createElement('section');
+  palette.className = 'palette';
+  palette.innerHTML = '<h2>Filament colors</h2>' + colorFields(model==='storehouse') +
+    '<p>3MF keeps filament assignments. STL contains only the shape.</p>';
+  form.firstElementChild.after(palette);
   const args = new URLSearchParams(location.search);
   for (const field of form.querySelectorAll('input,select')) {
     if (!args.has(field.name)) continue;
     const value = args.get(field.name);
     if (field.type === 'radio') field.checked = field.value === value;
     else if (field.type === 'checkbox') field.checked = value === 'on';
+    else if (field.type === 'color') field.value = value;
     else if (field.type === 'number' || [...field.options].some((o) => o.value === value))
       field.value = value;
   }
@@ -52,6 +59,33 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
             : v,
       ]),
     );
+  const edit = window.frameElement && parent.layoutEdit;
+  const back = document.createElement('button');
+  // Capture the original inputs before automatic width/compartment corrections.
+  const initial=state();
+  if (model==='storehouse') {
+    initial.columns=initial.across+1;
+    initial.rows=initial.along+1;
+    initial.ledge=initial.ledge==='custom'?initial.customTape:Number(initial.ledge);
+    initial.units=Number(initial.units);
+    initial.slope=Number(initial.slope);
+    initial.scoop=Number(initial.scoop);
+    if (!fields.tapeLength.value) delete initial.tapeLength;
+  }
+  let latest;
+  if (edit && edit.token === args.get('layoutEdit')) {
+    back.type = 'button';
+    back.textContent = '← Return to layout';
+    back.style.width = '100%';
+    form.prepend(back);
+    back.onclick = () => {
+      try {
+        if (parent.layoutEdit !== edit) throw Error('Reopen this bin from the planner.');
+        edit.apply(latest, initial);
+        back.remove();
+      } catch (e) { notice(e.message); }
+    };
+  }
   const enqueue = document.createElement('button');
   enqueue.textContent = '+ Queue';
   enqueue.title = 'Add bin to print queue';
@@ -64,7 +98,7 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
   heightWarning.hidden = true;
   $('#bed-warning').after(heightWarning);
   let heightCheck;
-  window.addEventListener('printerchange', () => heightCheck?.());
+  window.addEventListener('printerchange', () => fields.paint.value === 'plain' ? heightCheck?.() : update());
   let worker, timer, timeout, mesh, project, filename, scene, available;
   const viewer = import('./viewer.js')
     .then((m) => m.viewer($('#scene'), model === 'storehouse' ? 2.2 : undefined))
@@ -105,9 +139,14 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
       button.classList.toggle('covered', width <= w && depth <= d);
       button.setAttribute('aria-pressed', String(width === w && depth === d));
     }
+    back.disabled = true;
     let s;
     try {
+      showColors(palette);
       s = describe(fields, state);
+      colors(s,model==='storehouse');
+      latest = s;
+      back.disabled = false;
     } catch (e) {
       status('Check settings');
       notice(e.message);
@@ -182,7 +221,7 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
       scene = display;
       try {
         if (!scene) throw Error('No WebGL');
-        scene.update(mesh);
+        scene.update(mesh, colors(s,model==='storehouse'));
         $('#scene').style.visibility = 'visible';
       } catch (e) {
         notice('3D preview unavailable. You can still download the bin.');
@@ -196,7 +235,7 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
           ' s',
       );
     };
-    current.postMessage(s);
+    current.postMessage({...s,printer:window.currentPrinter?.()});
   }
   form.addEventListener('input', update);
   form.addEventListener('submit', (e) => e.preventDefault());

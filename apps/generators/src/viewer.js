@@ -65,8 +65,20 @@ export function viewer(host, elevation = 0.93) {
   const stroke = new T.LineBasicMaterial({ color: 0x114b52, transparent: true, opacity: 0.34 });
   return {
     view,
-    update(bytes) {
+    update(bytes, palette) {
       const geometry = new STLLoader().parse(bytes.buffer);
+      geometry.computeBoundingBox();
+      const centerZ=geometry.boundingBox.getCenter(new T.Vector3()).z;
+      material.color.set(palette?.body ?? 0x338a91);
+      material.onBeforeCompile = shader => {
+        if (!palette?.accent) return;
+        shader.uniforms.topColor = {value:new T.Color(palette.accent)};
+        shader.uniforms.cut = {value:palette.cut-centerZ};
+        shader.vertexShader = 'varying float heightZ;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nheightZ = position.z;');
+        shader.fragmentShader = 'varying float heightZ; uniform float cut; uniform vec3 topColor;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(heightZ > cut) diffuseColor.rgb = topColor;');
+      };
+      material.customProgramCacheKey=()=>JSON.stringify(palette);
+      material.needsUpdate=true;
       geometry.center();
       if (mesh) {
         scene.remove(mesh, edges);

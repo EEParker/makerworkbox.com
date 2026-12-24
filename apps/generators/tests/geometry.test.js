@@ -627,3 +627,32 @@ test('HF tape accepts an exact fit at a tenth of a millimeter', () => {
   const s = { ...profiles.tall, width: 1, wall: 1.6, reinforcement: 0.8 };
   assert.equal(labelSpans(s, 1).maxTape, 29);
 });
+import {colorDefaults,colors} from '../dist/bins/colors.js';
+import {colored3mf} from '../dist/bins/colored-3mf.js';
+for (const hf of [true,false]) {
+  test('Closed, aligned filament parts for '+(hf?'HF':'Gridfinity'),async()=>{
+    const s={...colorDefaults,...bin,...(hf?{...profiles.high,profile:'high',wall:1.2,scoop:18,label:'v2',ledge:9}:{})};
+    const mesh=render(await createOpenSCAD({print(){},printErr(){}}),hf?caseSource:source,s,hf?storehouse:parameters);
+    for(const paint of ['shelf','rim','band','single']){
+      const palette=colors({...s,paint},hf);
+      const files=unzipSync(await colored3mf(mesh,palette));
+      const xml=strFromU8(files['3D/3dmodel.model']);
+      const parts=[...xml.matchAll(/<mesh>([\s\S]*?)<\/mesh>/g)];
+      const profile=JSON.parse(strFromU8(files['Metadata/project_settings.config']));
+      assert.equal(parts.length,paint==='single'?1:2);
+      assert.deepEqual(profile.filament_colour,paint==='single'?['#FFFFFF']:['#FFFFFF','#2854BF']);
+      for (const [i,[,part]] of parts.entries()){
+        const zs=[...part.matchAll(/ z="([^"]+)"/g)].map(m=>+m[1]);
+        if (parts.length===2) assert(Math.abs((i?Math.min(...zs):Math.max(...zs))-palette.cut)<0.001);
+        const edges=new Map();
+        for (const [,a,b,c] of part.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"/g))
+          for(const [x,y] of [[a,b],[b,c],[c,a]]){
+            assert(!edges.has(x+','+y));
+            edges.set(x+','+y,y+','+x);
+          }
+        assert(edges.size>0);
+        for (const reverse of edges.values()) assert(edges.has(reverse));
+      }
+    }
+  });
+}

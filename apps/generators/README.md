@@ -6,6 +6,10 @@ In Gridfinity bins, select the opposite corner in the footprint grid to choose a
 
 Both bin designers run OpenSCAD WASM in a browser worker. GridClick uses Rust WASM and Manifold for lightweight baseplates. You can switch tools without losing the current preview. To bookmark a design, configure it on the standalone [baseplate](https://makerworkbox.com/gridclick/), [Gridfinity](https://makerworkbox.com/bins/) or [HF](https://makerworkbox.com/bins/storehouse.html) page.
 
+## Choose bin colors
+
+Under **Filament colors**, choose a single color, the stacking lip or rim, the area above the label shelf, or a top band of a specific height. Choose body and accent colors. Use 3MF to keep the separate parts and assign matching filaments in your slicer. The slicer rounds the color change to a printable layer. STL exports only the shape.
+
 ## Open a 3MF in a desktop slicer
 
 1. Generate the bin or build the baseplate project.
@@ -22,7 +26,7 @@ To compare geometry, open **Advanced diagnostics** and select **OpenSCAD WASM**.
 
 1. Open **Baseplates**. Enter the finished drawer dimensions and choose a printer. Use **Lightweight · 4 mm** for stacked printing.
 2. Set **Copies per stack** to 1 for a single plate or 2–8 for a stack. The preview updates automatically. Select different body and peel materials. For one copy the export omits the peel. Select a layer height that divides 4 mm evenly.
-3. Choose **All segments** for a single project with one build plate per split, or choose a segment to reprint. Use **Update preview** to inspect the stack. The progress bar tracks completed meshes and build plates. Large drawers can take over a minute. Cancel before changing designs if necessary.
+3. Choose **All segments** for a single project with one build plate per split, or choose a segment to reprint. The preview refreshes when you change a setting. Choose **Solid**, **Partial cells** or **Half cells** to fill the space outside the grid. The examples show the same 31 mm border. The progress bar tracks completed meshes and build plates. Large drawers can take over a minute. Cancel before changing designs if necessary.
 4. Choose **Build 3MF project**, then **Download 3MF**. Open the file as a project in OrcaSlicer or Bambu Studio. Check printer, filament slots and plate clearances before slicing. Test the one-cell coupon before a full print.
 
 The browser handles rendering and file assembly. The download exists in this tab until you change settings or leave the page. Save a standalone URL to restore settings.

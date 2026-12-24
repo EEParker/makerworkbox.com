@@ -1,3 +1,4 @@
+import { colors } from './colors.js';
 import { render } from './model.js';
 import createOpenSCAD from './lib/scadlite-v1/runtime.js';
 import { make3mf } from './three-mf.js';
@@ -25,9 +26,11 @@ self.onmessage = async ({ data }) => {
     postMessage({ stage: 'Packaging 3MF…' });
     const rendered = performance.now();
     let project;
+    const palette=colors(data,isCase);
     try {
-      project = make3mf(mesh);
+      project = palette ? await (await import('./colored-3mf.js')).colored3mf(mesh,palette,data.printer) : make3mf(mesh);
     } catch (error) {
+      if (palette) throw error;
       console.warn(error);
       postMessage({ mesh, packagingError: true }, [mesh.buffer]);
       return;

@@ -95,7 +95,7 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     };
     let objects = model.match(/<resources>([\s\S]*?)<\/resources>/)?.[1];
     if (!objects) throw Error('Missing model resources.');
-    if (job.kind === 'bin') {
+    if (job.kind === 'bin' && !settings) {
       const id = next++;
       const box = bounds(objects);
       if (printer && box.h > printer.height + 0.01)
@@ -157,6 +157,13 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     );
     const items = [...model.matchAll(/<item objectid="(\d+)"[^>]*transform="([^"]+)"/g)];
     if (!items.length) throw Error('No printable objects.');
+    if (job.kind==='bin') {
+      const id=ids.get(items[0][1]);
+      const box=bounds(objects);
+      if (printer && box.h>printer.height+0.01) throw Error('Bin exceeds the selected printer build height.');
+      for (let i=0;i<job.qty;i++) bins.push({id,...box});
+      continue;
+    }
     const isBase = job.kind === 'base';
     if (!isBase && (job.width > width || job.depth > depth))
       throw Error('Label plate exceeds this bed. Rebuild labels for the smaller printer.');
