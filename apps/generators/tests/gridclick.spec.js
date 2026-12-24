@@ -1,6 +1,32 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
+test('copies drive the preview without an extra click', async ({ page }) => {
+  await page.goto('/gridclick/?plate_size=84,84&original_copies=3');
+  await expect(page.locator('[name=original_chamfer]')).toBeEnabled();
+  const copies = page.getByLabel('Copies per stack');
+  const output = page.locator('[name=original_part]');
+  const models = page.locator('#model');
+  await expect(models).toHaveAttribute('data-model-count', '1', { timeout: 20000 });
+  await expect(copies).toBeEnabled();
+  await expect(copies).toHaveValue('1');
+  await expect(page.locator('[name=original_grid]')).toHaveCount(0);
+  await copies.fill('3');
+  await expect(output).toHaveValue('stack');
+  await expect(models).toHaveAttribute('data-model-count', '5');
+  await copies.blur();
+  await expect(page.locator('#status')).toHaveText('Preview ready');
+  await page.reload();
+  await expect(models).toHaveAttribute('data-model-count', '5', { timeout: 20000 });
+  await copies.fill('1');
+  await expect(models).toHaveAttribute('data-model-count', '1');
+  await expect(output).toHaveValue('body');
+  await output.selectOption('stack');
+  await expect(models).toHaveAttribute('data-model-count', '3');
+  await output.selectOption('peel');
+  await expect(models).toHaveAttribute('data-model-count', '1');
+});
+
 test('show generation progress and recover from cancellation and large splits', async ({
   page,
 }) => {

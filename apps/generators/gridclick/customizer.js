@@ -8,22 +8,12 @@ const status = byId('status');
 const generation = byId('generation');
 const previewButton = byId('preview-button');
 const exportButton = byId('export-button');
-const STANDARD_ONLY = [
-  'filler_x',
-  'filler_y',
-  'filler_fraction_0',
-  'filler_fraction_1',
-  'filler_minimum_size_0',
-  'filler_minimum_size_1',
-  'connector_edge_puzzle',
-  'edge_puzzle_gap',
-  'magnets',
-  'click',
-  'hollow',
-  'solid_base',
-];
+// The reference engine still expects the full schema for the 4 mm profile.
+const fixed = new Set(['original_grid', 'filler_x', 'filler_y', 'filler_fraction',
+  'filler_minimum_size', 'intersection_puzzle_fit', 'connector_edge_puzzle',
+  'edge_puzzle_gap', 'magnets', 'click', 'hollow', 'solid_base']);
 const PLAN_FIELDS =
-  /^(printer|plate_size|bed_size|alignment|manual_border|filler|edge_adjust|original_grid|original_coupon|connector_.*_puzzle|x_segment_algorithm|x_column_count_first|y_row_count_first|separate_edge_padding)/;
+  /^(printer|plate_size|bed_size|alignment|manual_border|edge_adjust|original_coupon|connector_.*_puzzle|x_segment_algorithm|x_column_count_first|y_row_count_first|separate_edge_padding)/;
 const cancel = byId('cancel');
 let renderer, rejectJob, projectUrl;
 
@@ -34,6 +24,7 @@ let working = false;
 let hasPreview = false;
 let displayRequest;
 let revision = 0;
+let stackTimer;
 
 function showNotice(id, message = '') {
   const element = byId(id);
@@ -149,7 +140,7 @@ function readOptions() {
   return Object.fromEntries(
     Object.entries(defaults).map(([name, value]) => [
       name,
-      Array.isArray(value)
+      fixed.has(name) ? value : Array.isArray(value)
         ? value.map((item, i) => readField(`${name}_${i}`, item))
         : readField(name, value),
     ]),
@@ -172,6 +163,7 @@ function setSegments(segments, index) {
 function applyOptions(settings) {
   setSegments([], settings.original_segment);
   for (const [name, value] of Object.entries(settings)) {
+    if (fixed.has(name)) continue;
     if (Array.isArray(value)) value.forEach((item, i) => writeField(`${name}_${i}`, item));
     else writeField(name, value);
   }
@@ -200,6 +192,9 @@ function readLocation() {
       settings[name] = parse(param, value);
     }
   }
+  byId('profile-change').hidden = settings.original_grid;
+  if (settings.original_part !== 'stack') settings.original_copies = 1;
+  else if (settings.original_copies === 1) settings.original_part = 'body';
   if (!params.has('original_joint_adjustment')) {
     if (params.has('original_joint_clearance')) {
       settings.original_joint_adjustment = Number(
@@ -219,45 +214,18 @@ function writeLocation(settings) {
   url.search = new URLSearchParams(
     Object.entries(settings).filter(
       ([name, value]) =>
-        String(value) !== String(defaults[name]) ||
+        (name === 'original_copies' ? settings.original_part === 'stack' : String(value) !== String(defaults[name])) ||
         (name === 'bed_size' && settings.printer !== defaults.printer),
     ),
   );
-  if ((byId('engine').disabled ? byId('engine').dataset.previous : byId('engine').value) === 'scad')
+  if (byId('engine').value === 'scad')
     url.searchParams.set('engine', 'scad');
   history.replaceState(null, '', url);
 }
 
 function syncControls() {
-  const isOriginal = field('original_grid').value === 'true';
-  const engine = byId('engine');
-  if (!isOriginal && !engine.disabled) {
-    engine.dataset.previous = engine.value;
-    engine.value = 'scad';
-  } else if (isOriginal && engine.disabled) engine.value = engine.dataset.previous;
-  engine.disabled = !isOriginal;
-  const upstream = byId('upstream-options');
-  upstream.hidden = isOriginal;
-  byId('joint-fit-help').hidden = !isOriginal;
-  byId('upstream-joint-fit').hidden = isOriginal;
-  byId('joint-clearance-control').hidden = !isOriginal;
-  field('original_joint_adjustment').disabled =
-    !isOriginal || !field('connector_intersection_puzzle').checked;
-  for (const name of STANDARD_ONLY) field(name).disabled = isOriginal;
-  const hasChamfer = isOriginal && Object.hasOwn(defaults, 'original_chamfer');
-  field('original_chamfer').disabled = !hasChamfer;
-  field('original_border_style').disabled = !isOriginal;
-  field('original_coupon').disabled = !isOriginal;
-  byId('chamfer-hint').hidden = !hasChamfer;
-  for (let index = 0; index < 4; index++)
-    field(`edge_adjust_${index}`).min = isOriginal ? '0' : '-20';
-  for (const option of field('original_part').options)
-    option.disabled = !isOriginal && option.value !== 'body';
-  if (!isOriginal) field('original_part').value = 'body';
-  field('original_copies').disabled = field('original_part').value !== 'stack';
+  field('original_joint_adjustment').disabled = !field('connector_intersection_puzzle').checked;
   field('x_column_count_first').disabled = field('x_segment_algorithm').value === '0';
-  field('intersection_puzzle_fit').disabled =
-    isOriginal || !field('connector_intersection_puzzle').checked;
   const hasManualBorder = Object.hasOwn(defaults, 'manual_border');
   byId('manual-border-controls').hidden = !hasManualBorder;
   const axisLabels = [
@@ -272,7 +240,6 @@ function syncControls() {
     input.placeholder = alignment === '0.5' ? 'Centered' : 'Auto';
     byId(`border-label-${index}`).textContent = `${edge} border`;
   });
-  byId('filler-hint').hidden = !isOriginal;
   byId('stack-hint').hidden = field('original_part').value !== 'stack';
   byId('printer-help').textContent =
     field('printer').value === 'x2d'
@@ -292,6 +259,7 @@ function disableExports() {
 }
 
 function invalidate() {
+  clearTimeout(stackTimer);
   revision++;
   rejectJob?.('Settings changed.');
   displayRequest?.abort();
@@ -350,6 +318,7 @@ function showState(state) {
 }
 
 async function run(action) {
+  clearTimeout(stackTimer);
   if (working || !form.reportValidity()) return;
   const settings = readOptions();
   writeLocation(settings);
@@ -437,9 +406,24 @@ async function initialize() {
   }
 }
 
-form.addEventListener('input', invalidate);
+const stackFields = new Set(['original_copies', 'original_part', 'original_layer']);
+form.addEventListener('input', ({ target }) => {
+  invalidate();
+  if (!defaults || !stackFields.has(target.name)) return;
+  const copies = field('original_copies');
+  const part = field('original_part');
+  if (target === copies && copies.validity.valid)
+    part.value = copies.valueAsNumber > 1 ? 'stack' : 'body';
+  if (target === part)
+    copies.value = part.value === 'stack' ? Math.max(2, copies.valueAsNumber || 2) : 1;
+  syncControls();
+  if (form.checkValidity()) {
+    status.textContent = 'Updating preview…';
+    stackTimer = setTimeout(() => run('preview'), 300);
+  }
+});
 form.addEventListener('change', (event) => {
-  if (!defaults) return;
+  if (!defaults || stackFields.has(event.target.name)) return;
   const name = event.target.name;
   if (name === 'printer' && printers[event.target.value]) {
     printers[event.target.value].bed_size.forEach((value, index) =>

@@ -18,10 +18,10 @@ Use **Download 3MF** for PrusaSlicer or Cura, or if a link fails. Open the file 
 
 GridClick runs locally in your browser. Rust plans the splits, builds procedural seats on a 42 mm grid and builds the chamfer envelope. Manifold cuts the joints and slices the peel from each finished body. All lightweight plate options work without OpenSCAD. Separately printed borders 3 mm or thinner use straight seams to keep the strip intact.
 
-To compare geometry, open **Advanced diagnostics** and select **OpenSCAD WASM**. Selecting **Upstream GridFlock** also loads OpenSCAD. The dedicated generator never switches engines after an error.
+To compare geometry, open **Advanced diagnostics** and select **OpenSCAD WASM**. The dedicated generator never switches engines after an error.
 
 1. Open **Baseplates**. Enter the finished drawer dimensions and choose a printer. Use **Lightweight · 4 mm** for stacked printing.
-2. Choose **Stack**, set the copies per stack and select different body and peel materials. For one copy the export omits the peel. Select a layer height that divides 4 mm evenly.
+2. Set **Copies per stack** to 1 for a single plate or 2–8 for a stack. The preview updates automatically. Select different body and peel materials. For one copy the export omits the peel. Select a layer height that divides 4 mm evenly.
 3. Choose **All segments** for a single project with one build plate per split, or choose a segment to reprint. Use **Update preview** to inspect the stack. The progress bar tracks completed meshes and build plates. Large drawers can take over a minute. Cancel before changing designs if necessary.
 4. Choose **Build 3MF project**, then **Download 3MF**. Open the file as a project in OrcaSlicer or Bambu Studio. Check printer, filament slots and plate clearances before slicing. Test the one-cell coupon before a full print.
 
@@ -99,7 +99,7 @@ From `apps/generators`, run `node tools/full-stack.mjs` after the build to gener
 
 ## Select a generator
 
-Review the benchmark results in `apps/generators/artifacts/routing.json`. Choose a dedicated generator when the representative SCADLite workload takes over 10 seconds through 3MF assembly. Otherwise use SCADLite. This is a release decision per model family. The browser runs one engine per job. GridClick defaults to dedicated generation for lightweight plates. Upstream GridFlock remains SCAD-only.
+Review the benchmark results in `apps/generators/artifacts/routing.json`. Choose a dedicated generator when the representative SCADLite workload takes over 10 seconds through 3MF assembly. Otherwise use SCADLite. This is a release decision per model family. The browser runs one engine per job. GridClick defaults to dedicated generation for lightweight plates.
 
 From `apps/generators`, run `node tools/scadlite.mjs` for cold bin timings alone. Inspect browser results using `performance.getEntriesByName('bins:complete').at(-1).detail`. Network and display times vary by device.
 
