@@ -89,8 +89,8 @@ input,select,textarea,.number-unit{background:var(--surface);border-color:var(--
 th{background:var(--table-head);color:var(--ink);font-weight:600;font-size:11px;border-color:var(--line);padding:12px 10px}th small{color:var(--muted);font-size:10px}
 td{border-bottom:1px solid var(--rule);padding:9px 10px;color:var(--ink);font-size:12px}
 tbody tr:nth-child(even){background:var(--row-alt)}tbody tr:hover{background:var(--hover)}
-td input,td select{background:transparent;color:var(--ink);font-size:12px;border:1px solid transparent;border-radius:5px;min-height:34px}
-td input:hover,td input:focus,td select:hover,td select:focus{background:var(--surface);color:var(--ink);border-color:var(--control-border)}
+td input,td select{background:var(--surface);color:var(--ink);font-size:13px;border:1px solid var(--control-border);border-radius:5px;min-height:34px}
+td input:hover,td input:focus,td select:hover,td select:focus{background:var(--surface);color:var(--ink);border-color:var(--selected-edge)}
 td input[aria-label$="length"],td input[aria-label$="width"],td input[aria-label$="thickness"],td input[type=number]{text-align:right}
 .table-footer{background:var(--surface-soft);color:var(--muted);border-top:1px solid var(--line);font-size:11px}
 .alternative-plans{padding:0;margin:10px 0 18px}.alternative-plans summary{padding:15px 18px;color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}.comparison-count{font-size:11px;font-weight:400;margin-left:9px;color:var(--muted)}.comparison-selected{float:right;color:var(--green);font-size:11px;font-weight:500;background:var(--selected);padding:3px 8px;border-radius:4px}
@@ -118,3 +118,39 @@ td input[aria-label$="length"],td input[aria-label$="width"],td input[aria-label
 .grain-button{width:36px;height:36px;border:1px solid var(--selected-edge);border-radius:6px;background:var(--selected);color:var(--ink)}
 .grain-button:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .grain-button[data-grain="none"]{background:transparent;border-color:var(--line);color:var(--muted)}
+
+.tabs button{display:inline-flex;align-items:center;gap:6px}
+.row-editor tbody tr:focus-within{background:var(--selected)}
+.section-heading .add-row{flex-shrink:0;white-space:nowrap;padding:10px 14px}
+.selection-bar .icon-button{margin-left:0}
+@media screen{.row-editor{container-type:inline-size}}
+@container (max-width:879px){
+  .row-editor table,.row-editor tbody{display:block;min-width:0}
+  .row-editor thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .row-editor tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px;border-top:1px solid var(--line)}
+  .row-editor td{display:block;border:0;padding:0}
+  .row-editor td[data-field]::before{content:attr(data-field);display:block;text-transform:capitalize;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .row-editor td:is([data-field="Name"],[data-field="Material"]){grid-column:span 2}
+  .row-editor .row-number{grid-column:1/4;align-self:center;font-size:12px}
+  .row-editor td:last-child{grid-column:4;grid-row:1;justify-self:end}
+  .row-editor td input{min-width:0;max-width:none;width:100%}
+}
+@media screen and (max-width:620px){
+  .row-editor tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row-editor .row-number{grid-column:1}
+  .row-editor td:last-child{grid-column:2}
+  .row-editor td:is([data-field="Name"],[data-field="Material"]){grid-column:span 1}
+  .section-heading{flex-wrap:wrap;gap:10px}
+  .tabs{gap:8px}
+}
+
+.page-heading .jump-parts{display:none}
+.row-editor{scroll-margin-top:70px}
+@media screen and (max-width:900px){
+  .page-heading .jump-parts{display:inline-flex;flex-shrink:0}
+}
+@media screen and (max-width:620px){
+  .page-heading{display:grid;grid-template-columns:auto 1fr}
+  .page-heading>div{grid-column:1/-1}
+  .page-heading .jump-parts{width:100%;justify-content:center;padding-inline:12px}
+}
