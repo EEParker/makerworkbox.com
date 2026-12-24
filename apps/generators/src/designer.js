@@ -3,7 +3,7 @@ import { openSlicer } from './slicer.js';
 const $ = (s) => document.querySelector(s);
 const form = $('#options'),
   fields = form.elements;
-export function designer({ steps, configure, describe, file, model = 'bins' }) {
+export function designer({ steps, configure, describe, file, source, model = 'bins' }) {
   for (const [container, key, title, value, max, min = 1] of steps) {
     $('#' + container).insertAdjacentHTML(
       'beforeend',
@@ -90,7 +90,19 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
   enqueue.textContent = '+ Queue';
   enqueue.title = 'Add bin to print queue';
   enqueue.disabled = true;
-  if (window.frameElement && parent.document.querySelector('#workbox')) $('#slicer').before(enqueue);
+  const cad = document.createElement('button');
+  cad.dataset.scad='';
+  cad.textContent = 'Edit in SCAD';
+  cad.title = 'Change this bin in the SCAD editor';
+  cad.disabled = true;
+  if (window.frameElement && parent.document.querySelector('#workbox')) $('#slicer').before(cad, enqueue);
+  cad.onclick = async () => {
+    try {
+      parent.editModel({ name: file(latest), template: {origin: window.frameElement, hash:model==='storehouse'?'#storehouse':'#bins',query:location.search}, ...(await source(latest)) });
+    } catch (e) {
+      notice(e.message);
+    }
+  };
   enqueue.onclick = () => parent.enqueuePrint({ name: filename, blob: new Blob([project]), kind: 'bin' });
   const heightWarning = document.createElement('aside');
   heightWarning.setAttribute('role', 'status');
@@ -131,7 +143,7 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
     stop();
     mesh = project = heightCheck = null;
     heightWarning.hidden = true;
-    enqueue.disabled = $('#stl').disabled = $('#slicer').disabled = $('#mf').disabled = true;
+    cad.disabled = enqueue.disabled = $('#stl').disabled = $('#slicer').disabled = $('#mf').disabled = true;
     $('#retry').hidden = true;
     notice('');
     const w = fields.width.valueAsNumber, d = fields.depth.valueAsNumber;
@@ -216,7 +228,7 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
       checkHeight();
       heightCheck = checkHeight;
       $('#measure').textContent = hi.map((v, i) => +(v - lo[i]).toFixed(2)).join(' × ') + ' mm';
-      $('#stl').disabled = false;
+      cad.disabled = $('#stl').disabled = false;
       enqueue.disabled = $('#slicer').disabled = $('#mf').disabled = !project;
       scene = display;
       try {

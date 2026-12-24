@@ -28,7 +28,8 @@ export interface Label {
   name: string
   qty: number
   tags: string[]
-  target: "gridfinity" | "hf"
+  target: "gridfinity" | "hf" | "case"
+  nameplate?: {width:number; height:number}
   width_u: number
   surface: Surface
   text_color: string
@@ -80,6 +81,7 @@ export interface PlatePlacement {
 }
 
 export interface PlateEstimate {
+  surface?:Label["surface"]
   ams?:boolean
   parts: number
   rows: number
@@ -110,4 +112,7 @@ export const emptyLabel = (): Label => ({
 export const labelTitle = (l: Label) => l.name || l.text1.text || l.text2.text || '(untitled)'
 
 /** Printed width in mm — matches label_size_mm() in the model. */
-export const labelWidthMm = (l: Label) => l.width_u * 42 - 6
+export const labelWidthMm = (l: Label) => l.target === "case" ? l.nameplate!.width : l.width_u * 42 - 6
+export const labelHeightMm = (l: Label) => l.target === "case" ? l.nameplate!.height : 11
+
+export const surfaceNames = {flush:"Flush", deboss:"Recessed", emboss:"Embossed"} as const

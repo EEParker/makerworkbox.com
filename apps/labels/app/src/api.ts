@@ -1,4 +1,4 @@
-import { emptyLabel, labelTitle, labelWidthMm } from './types'
+import { emptyLabel, labelTitle, labelWidthMm, labelHeightMm } from './types'
 import type { FitReport, Label, PlateEstimate, PlateSettings } from './types'
 import { defaultsFor, withDefaults, settings, type Defaults } from './defaults'
 import catalog from './catalog.json'
@@ -29,7 +29,9 @@ export function validate(item: Label): Label {
     l.width_u > 8 ||
     typeof l.name !== 'string' ||
     typeof l.id !== 'string' ||
-    !['gridfinity', 'hf'].includes(l.target) ||
+    !['gridfinity', 'hf', 'case'].includes(l.target) ||
+    (l.target === 'case' && (!l.nameplate || !Number.isFinite(l.nameplate.width) || !Number.isFinite(l.nameplate.height) ||
+      l.nameplate.width < 5 || l.nameplate.width > 600 || l.nameplate.height < 5 || l.nameplate.height > 30)) ||
     !['emboss', 'deboss', 'flush'].includes(l.surface) ||
     !Array.isArray(l.tags) ||
     l.tags.some((t) => typeof t !== 'string') ||
@@ -110,12 +112,12 @@ function find(id: string) {
   if (!label) throw Error('Label no longer exists.')
   return label
 }
-type Plate = PlateSettings & { label_ids: string[]; ams_flush: boolean }
-// Keep AMS labels clear of the front purge zone and leave room for a rear tower.
+type Plate = PlateSettings & { label_ids: string[]; ams_flush: boolean; surface?:Label["surface"] }
+// Keep Flush labels clear of the front purge zone and leave room for a rear tower.
 const amsFront = 30
 const amsRear = 40
 function layout(p: Plate) {
-  const labels = p.label_ids.map(find).sort((a, b) => b.width_u - a.width_u)
+  const labels = p.label_ids.map(find).map(l=>p.surface?{...l,surface:p.surface}:l).sort((a, b) => labelWidthMm(b) - labelWidthMm(a))
   const ams = p.ams_flush || labels.every((l) => l.surface === 'flush')
   const { plate_x, plate_y, gap } = p
   const placements: PlateEstimate['placements'] = []
@@ -139,7 +141,7 @@ function layout(p: Plate) {
   )
     return fail('Check the bed size, spacing and selection.')
   if (!ams && labels.some((l) => l.surface === 'flush'))
-    return fail('Choose AMS for the whole plate or separate flush labels.')
+    return fail('Choose Flush for the whole plate or separate flush labels.')
   if (
     ams &&
     new Set(
@@ -148,26 +150,28 @@ function layout(p: Plate) {
         .map((l) => l.text_color.toUpperCase()),
     ).size > 3
   )
-    return fail('Choose at most three marking colors per AMS plate.')
+    return fail('Choose at most three marking colors per multicolor plate.')
   const xmax = plate_x - 5,
     ymax = plate_y - (ams ? amsRear : 5)
-  let x = 5,
+  let rowHeight = 0, x = 5,
     y = ams ? amsFront : 5,
     rows = 1
   for (const l of labels)
     for (let i = 0; i < l.qty; i++) {
-      const w = labelWidthMm(l)
+      const w = labelWidthMm(l), h = labelHeightMm(l)
       if (w > xmax - 5) return fail('A label exceeds the printable width.')
       if (x + w > xmax) {
         x = 5
-        y += 11 + gap
+        y += rowHeight + gap
+        rowHeight = 0
         rows++
       }
-      if (y + 11 > ymax) return fail('Plate full. Reduce quantities or split the plate.')
-      placements.push({ label_id: l.id, title: labelTitle(l), x, y, w, h: 11 })
+      rowHeight = Math.max(rowHeight, h)
+      if (y + rowHeight > ymax) return fail('Plate full. Reduce quantities or split the plate.')
+      placements.push({ label_id: l.id, title: labelTitle(l), x, y, w, h })
       x += w + gap
     }
-  return { parts, plate_x, plate_y, placements, fits: true, rows, used_y: y + 11, message: '', ams, labels }
+  return { surface:p.surface, parts, plate_x, plate_y, placements, fits: true, rows, used_y: y + rowHeight, message: '', ams, labels }
 }
 
 let worker: Worker | undefined,
@@ -177,7 +181,7 @@ function render<T>(job: object, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted()
     if (!worker) {
-      worker = new Worker(new URL('engine/render.js', document.baseURI), { type: 'module' })
+      worker = new Worker(new URL('/labels/engine/render.js', document.baseURI), { type: 'module' })
       worker.onmessage = ({ data }) => {
         const task = pending.get(data.id)
         if (!task) return
@@ -231,6 +235,17 @@ function single(l: Label, ams: boolean, preview = false, fmt = '3mf') {
 }
 export const api = {
   defaults: getDefaults,
+  async nameplate(item:Label, plate:PlateSettings) {
+    const label=validate(item)
+    if (label.target!=='case') throw Error('Choose a case nameplate.')
+    const ams = label.surface==='flush'
+    if (labelWidthMm(label)+10>plate.plate_x || labelHeightMm(label)+(ams?amsFront+amsRear:10)>plate.plate_y)
+      throw Error('The nameplate exceeds this build plate.')
+    const project = await bytes({...single(label,ams),...plate,printer:window.currentPrinter?.()})
+    // Give flush text relief in the monochrome assembly preview only.
+    const mesh = await bytes(single(ams?{...label,surface:'emboss'}:label,false,false,'stl'))
+    return {label,mesh:new Uint8Array(mesh),project:new Uint8Array(project),plate}
+  },
   saveGrid: (list:Label[], defaults:Defaults, original:Label[], prior:Defaults) => {
     if (JSON.stringify(library()) !== JSON.stringify(original) || JSON.stringify(getDefaults()) !== JSON.stringify(prior))
       throw Error('The library changed in another tab. Reload before editing again.')
@@ -290,8 +305,8 @@ export const api = {
     save([...library(), ...items])
     return items
   },
-  plateModel: (id: string, ams = false) => {
-    const l = find(id)
+  plateModel: (id: string, ams = false, surface?:Label["surface"]) => {
+    const l = surface ? {...find(id),surface} : find(id)
     const job = single(l, ams || l.surface === 'flush')
     job.placements = [{ label_id: l.id, x: 0, y: 0 }]
     return bytes(job)
@@ -299,6 +314,9 @@ export const api = {
   preview: (l: Label, signal?: AbortSignal) => bytes(single(l, l.surface === 'flush', true), signal),
   fitCheck: (l: Label, signal?: AbortSignal) =>
     render<FitReport>({ ...single(l, l.surface === 'flush', true), fit: true }, signal),
+  /** What the CAD editor needs to change a label. */
+  edition: (label: Label) =>
+    render<{ files: Record<string, string | Uint8Array>; library: string; settings: object; call: string }>({ edit: label }),
   plateEstimate: async (p: Plate): Promise<PlateEstimate> => layout(p),
 }
 
@@ -318,7 +336,7 @@ type Format = 'stl' | '3mf'
 type Model =
   | { type: 'plate'; settings: Plate }
   | { type: 'accessory'; kind: string; width: number; fmt: Format }
-  | { type: 'label'; id: string; ams: boolean; fmt: Format; plate: PlateSettings }
+  | { type: 'label'; id: string; ams: boolean; surface?:Label["surface"]; fmt: Format; plate: PlateSettings }
 
 export async function generate(model: Model, signal?: AbortSignal) {
   const fmt = model.type === 'plate' ? '3mf' : model.fmt
@@ -335,12 +353,13 @@ export async function generate(model: Model, signal?: AbortSignal) {
       throw Error('Choose a width from 0.25 to 8 units.')
     job = { accessory, width, fmt }
   } else {
-    const l = find(model.id)
+    const original = find(model.id)
+    const l = model.surface ? {...original,surface:model.surface} : original
     const ams = fmt === '3mf' && (model.ams || l.surface === 'flush')
     if (ams) {
       const { plate_x, plate_y } = model.plate
-      if (!(labelWidthMm(l) + 10 <= plate_x && amsFront + 11 + amsRear <= plate_y && plate_x <= 2000 && plate_y <= 2000))
-        throw Error('Check the bed size. AMS labels need 5 mm on each side, 30 mm in front and 40 mm behind.')
+      if (!(labelWidthMm(l) + 10 <= plate_x && amsFront + labelHeightMm(l) + amsRear <= plate_y && plate_x <= 2000 && plate_y <= 2000))
+        throw Error('Check the bed size. Flush labels need 5 mm on each side, 30 mm in front and 40 mm behind.')
     }
     job = { ...single(l, ams, false, fmt), ...model.plate }
   }

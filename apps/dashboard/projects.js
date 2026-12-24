@@ -48,7 +48,7 @@ function capture(name, snapshot) {
   for (const hash of tools) {
     const path = document.querySelector('header a[href="' + hash + '"]').dataset.app;
     const frame = [...document.querySelectorAll('iframe')].find(
-      (f) => f.contentWindow.location.pathname === path,
+      (f) => f.id !== 'scad-draft' && f.contentWindow.location.pathname === path,
     );
     if (frame) {
       const app = frame.contentWindow;

@@ -3,7 +3,7 @@
 ## Runtime
 
 1. Build the dashboard, CAD tools, Label Planner and Cut Optimizer as static assets. Keep JavaScript, model data, fonts and WASM outside the Worker bundle.
-2. Run the Cullenect model in a browser worker using the generator suite's pinned OpenSCAD WASM runtime. Keep label settings, the library and ordinary exports on the device.
+2. Run the Cullenect model in a browser worker using the suite's OpenSCAD engine. Keep label settings, the library and ordinary exports on the device.
 3. Serve the suite at https://makerworkbox.com/ without sign-in. Limit same-origin 3MF uploads to 10 per minute per IP at each Cloudflare location. Each link permits up to eight downloads before expiry. The archive check restricts filenames and compression methods but does not authenticate model contents.
 4. Use one SQLite-backed Durable Object per transfer. Store 512 KiB chunks, limit projects to 96 MiB and verify the ZIP index without extracting its contents. Check the expiry on each request. An alarm removes the data after five minutes. A download already in progress gets up to two more minutes to finish.
 

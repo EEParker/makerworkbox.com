@@ -173,7 +173,7 @@ export function Preview({ label }: { label: Label }) {
     <div className="label-view relative h-full w-full min-w-0 overflow-hidden">
       <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
       <div className="pointer-events-none absolute left-3 top-3 rounded-md bg-slate-950/70 px-2 py-1 text-xs text-slate-300">
-        {+labelWidthMm(label).toFixed(1)} × 11 × 1.2 mm · {label.width_u}U
+        {+labelWidthMm(label).toFixed(1)} {label.target==='case' ? '× '+label.nameplate!.height+' × 2 mm' : '× 11 × 1.2 mm · '+label.width_u+'U'}
       </div>
       {status === 'rendering' && (
         <div className="pointer-events-none absolute right-3 top-3 rounded-md bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300">

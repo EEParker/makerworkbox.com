@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
-import createOpenSCAD from '../dist/bins/lib/scadlite-v1/runtime.js';
+import createOpenSCAD from '../dist/bins/lib/openscad/openscad.js';
 import { render, parameters } from '../dist/bins/model.js';
 import { make3mf } from '../dist/bins/three-mf.js';
 

@@ -1,5 +1,5 @@
 import { designer } from './designer.js';
-import { parameters } from './model.js';
+import { parameters, parts } from './model.js';
 import { bedWarning, labelButton } from './printer.js';
 const $ = (s) => document.querySelector(s);
 const steps = [
@@ -60,6 +60,7 @@ designer({
     }
     return s;
   },
+  source: (s) => parts('./lib/bin.scad', 'gridfinity-extended.scad', 'set_environment(', parameters(s)),
   file(s) {
     const name = 'bin-' + [s.width, s.depth, s.height].join('x');
     if (s.style === 'adhesive') {

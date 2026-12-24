@@ -1,4 +1,4 @@
-import create from '/bins/lib/scadlite-v1/runtime.js'
+import create from '/bins/lib/openscad/openscad.js'
 import { unzipSync, strFromU8 } from '/bins/lib/fflate.js'
 import { project } from './project.js'
 
@@ -12,6 +12,30 @@ let source, fonts, before, parts, ink
 async function initialize() {
   source = await (await read('./scad/Cullenect.scad')).text()
   fonts = await (await read('./fonts.json')).json()
+  // The slide-in case insert has rounded corners and 0.5 mm bevels on both faces.
+  // Leave 2 mm under the slide rails, including on shallow holders.
+  const iconScale = 'scale(gridfinity?[1,1,1]:[min(1,(labelY-4)/11),min(1,(labelY-4)/11),1])'
+  source = source.replace('translate(fastener_pos){', 'translate(fastener_pos) ' + iconScale + ' {')
+    .replace('cube([flangeX,labelY,layer]', 'cube([flangeX,gridfinity?labelY:11,layer]')
+    .replace('translate(hardware_pos){','translate(hardware_pos) ' + iconScale + ' {')
+    .replace('labelX-driverX/2', 'labelX-driverX/2-(gridfinity?0:2.5)')
+    .replace('labelX-(hardX/2)-marginRight','labelX-(hardX/2)-max(marginRight,gridfinity?marginRight:2.5)')
+  source = source.replace('module cullenect_base() {', `
+module case_insert() {
+  module section(z, inset) {
+    translate([2,2,z]) linear_extrude(height=0.001)
+      offset(r=2-inset,$fn=48) square([labelX-4,labelY-4]);
+  }
+  hull() {
+    section(0,0.5);
+    section(0.5,0);
+    section(labelZ-0.501,0);
+    section(labelZ-0.001,0.5);
+  }
+}
+module cullenect_base() {
+  if (!gridfinity) case_insert(); else
+`)
   before = source.split('// Emboss or Deboss everything')[0]
   if (!before.includes('module everything()') || before === source) throw Error('Check Cullenect revision')
   parts =
@@ -38,6 +62,16 @@ function face(font, style) {
     Math.abs(Number(name.match(/-(\d+)-/)[1]) - target) + (name.includes('italic') === italic ? 0 : 450)
   return [...fonts[family]].sort((a, b) => rank(a) - rank(b))[0]
 }
+async function loadFonts(defs) {
+  const loaded = {}
+  for (const k of ['Text1', 'Text2'])
+    if (defs[k + '_Font']) {
+      const name = face(defs[k + '_Font'], defs[k + '_Font_Style'])
+      if (!files.has(name)) files.set(name, new Uint8Array(await (await read('./' + name)).arrayBuffer()))
+      loaded[name] = files.get(name)
+    }
+  return loaded
+}
 async function run(code, defs, fmt = '3mf') {
   const key = JSON.stringify([code === source ? 0 : code === parts ? 1 : code === ink ? 2 : code, defs, fmt])
   if (cache.has(key)) return cache.get(key)
@@ -47,12 +81,7 @@ async function run(code, defs, fmt = '3mf') {
   fs.mkdir('/fonts')
   m.ENV.FONTCONFIG_FILE = '/fonts.conf'
   fs.writeFile('/fonts.conf', '<fontconfig><dir>/fonts</dir><cachedir>/tmp</cachedir></fontconfig>')
-  for (const k of ['Text1', 'Text2'])
-    if (defs[k + '_Font']) {
-      const name = face(defs[k + '_Font'], defs[k + '_Font_Style'])
-      if (!files.has(name)) files.set(name, new Uint8Array(await (await read('./' + name)).arrayBuffer()))
-      fs.writeFile('/fonts/' + name, files.get(name))
-    }
+  for (const [name, data] of Object.entries(await loadFonts(defs))) fs.writeFile('/fonts/' + name, data)
   fs.writeFile('/Cullenect.scad', source)
   fs.writeFile('/job.scad', code)
   const args = ['--backend', 'Manifold', '-o', '/result.' + fmt]
@@ -75,6 +104,7 @@ async function run(code, defs, fmt = '3mf') {
 function defines(l) {
   const f = l.fastener
   const d = {
+    ...(l.target === 'case' ? { gridfinity:false, labelXmm:l.nameplate.width, labelYmm:l.nameplate.height, labelZmm:2 } : {}),
     Select_Output: 0,
     label_width: l.width_u,
     backward_compatible: l.width_u === 1 && l.backward_compatible,
@@ -101,6 +131,17 @@ function defines(l) {
     })
   }
   return d
+}
+// The label as a library, its settings and the call after them, for the CAD editor.
+async function edition(l) {
+  // With text that is made smaller to fit beside the icon, as in the preview.
+  const { d: settings } = await prepare(l, l.surface === 'flush')
+  const library = 'Cullenect.scad'
+  const call = 'selected_model();'
+  const at = source.lastIndexOf('\n' + call)
+  if (at < 0) throw Error('Check Cullenect revision')
+  const notices = await (await read('/labels/licenses.txt')).text()
+  return { files: { 'licenses.txt': notices, ...(await loadFonts(settings)), [library]: source.slice(0, at + 1) }, library, settings, call }
 }
 const model = (b) => strFromU8(unzipSync(b)['3D/3dmodel.model'])
 const mesh = (b) =>
@@ -134,17 +175,18 @@ async function prepare(l, ams) {
         throw Error('Text and icon overlap. Shorten the text or use a wider label.')
     }
   }
-  const w = l.width_u * 42 - 6
-  const [x, X, y, Y] = marked ? bounds(await run(source, { ...d, label_surface: 0 })) : [0, w, 0, 11]
-  const over = Math.max(0, -x) + Math.max(0, X - w)
-  const fits = over <= 0.05 && Math.min(y, 11 - Y) >= -0.05
+  const w = d.labelXmm ?? (l.width_u * 42 - 6), h = d.labelYmm ?? 11
+  const [x, X, y, Y] = marked ? bounds(await run(l.target === "case" ? ink : source, { ...d, label_surface: 0 })) : [0, w, 0, h]
+  const margin = marked && l.target === "case" ? 2 : 0
+  const over = Math.max(0, margin-x) + Math.max(0, X + margin - w)
+  const fits = over <= 0.05 && Math.min(y, h - Y) >= margin-0.05
   const wider = Math.ceil(((w + over + 6) * 10) / 42) / 10
   const report = {
     fits,
     label_width_mm: w,
     content_width_mm: X - x,
     overflow_mm: over,
-    suggested_width_u: over > 0.05 && wider <= 8 ? wider : null,
+    suggested_width_u: !d.labelXmm && over > 0.05 && wider <= 8 ? wider : null,
     suggested_text1_size: null,
     suggested_text2_size: null,
     message: fits ? '' : 'Markings extend outside the label. Reduce the font size or adjust the position.',
@@ -158,11 +200,11 @@ async function image(job) {
       job.ams || job.label.surface === 'flush',
     )
     const body = before + 'projection() everything(); } cullenect_label_generate();'
-    const w = d.label_width * 42 - 6
+    const w = d.labelXmm ?? (d.label_width * 42 - 6), h = d.labelYmm ?? 11
     const svg = strFromU8(await run(body, d, 'svg'))
     const path = svg.match(/<path[\s\S]*?\/>/)?.[0] || ''
     return new TextEncoder().encode(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 11"><rect width="100%" height="100%" fill="#ddd" rx="1"/><g transform="translate(0 11)">${path.replace('fill="lightgray"', 'fill="' + d.Text_Color + '"')}</g></svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="#ddd" rx="1"/><g transform="translate(0 ${h})">${path.replace('fill="lightgray"', 'fill="' + d.Text_Color + '"')}</g></svg>`,
     )
   }
   const val = (k) => JSON.stringify(job[k])
@@ -178,6 +220,7 @@ async function image(job) {
 }
 async function generate(job, progress) {
   if (job.image) return image(job)
+  if (job.edit) return edition(job.edit)
   if (job.accessory)
     return run(
       source,
@@ -205,7 +248,7 @@ async function generate(job, progress) {
       }
       return report
     }
-    if (!report.fits && job.ams) throw Error(report.message)
+    if (!report.fits && (job.ams || l.target === "case")) throw Error(report.message)
     if (job.fmt === 'stl') return run(source, d, 'stl')
     if (!job.ams && !job.plate) return run(source, d)
     const meshes = []

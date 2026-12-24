@@ -6,7 +6,7 @@ test('public Worker, validation, chunked transfer and slicer download', async ({
   baseURL,
 }) => {
   const endpoint = baseURL + '/slicer/projects'
-  for (const path of ['/', '/labels/', '/bins/lib/scadlite-v1/runtime.js', '/slicer/status']) {
+  for (const path of ['/', '/labels/', '/bins/lib/openscad/openscad.js', '/slicer/status']) {
     expect((await fetch(baseURL + path)).status).toBe(200)
   }
   const headers = { 'Content-Type': 'model/3mf', Origin: baseURL, 'Sec-Fetch-Site': 'same-origin' }

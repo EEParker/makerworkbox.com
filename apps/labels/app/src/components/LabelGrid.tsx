@@ -9,7 +9,7 @@ const names = {target:'Bin system',font:'Font',surface:'Surface',text_color:'Tex
 const options = {
   target: {gridfinity:'Gridfinity',hf:'HF'},
   font: Object.fromEntries(catalog.fonts.map(f=>[f,f])),
-  surface: {flush:'Flush',emboss:'Raised',deboss:'Recessed'},
+  surface: {flush:'Flush',emboss:'Embossed',deboss:'Recessed'},
 }
 
 export function LabelGrid({ labels, drafts = [], close, save }: {
@@ -38,6 +38,7 @@ export function LabelGrid({ labels, drafts = [], close, save }: {
         setDefaults(next)
       }
     }
+    if (row?.target==='case' && (k==='target'||k==='backward_compatible')) return k==='target'?'Case':'—'
     if (k==='backward_compatible') return row && row.width_u!==1 ? '—' :
       <input type="checkbox" aria-label={name} checked={values[k]} onChange={e=>change(e.target.checked)}/>
     if (k==='text_color') return <input type="color" aria-label={name} value={values[k]} onChange={e=>change(e.target.value)}/>
@@ -79,11 +80,11 @@ export function LabelGrid({ labels, drafts = [], close, save }: {
                 </td>)}
                 <td><input type="number" aria-label={prefix+'quantity'} min="1" max="50" value={row.qty || ''}
                   onChange={e=>replace({...row,qty:Number(e.target.value)})}/></td>
-                <td><input type="number" aria-label={prefix+'width'} min={row.target==='hf'?0.5:1} max="8"
+                <td>{row.target==="case" ? row.nameplate!.width+" mm" : <input type="number" aria-label={prefix+'width'} min={row.target==='hf'?0.5:1} max="8"
                   step={row.target==='hf'?0.1:1} value={row.width_u || ''}
-                  onChange={e=>replace({...row,width_u:Number(e.target.value)})}/></td>
+                  onChange={e=>replace({...row,width_u:Number(e.target.value)})}/>}</td>
                 {settings.map(k=>{
-                  const custom = different(row,defaults,k)
+                  const custom = !(row.target==='case' && (k==='target'||k==='backward_compatible')) && different(row,defaults,k)
                   return <td key={k} data-custom={custom || undefined}><div className="flex items-center gap-1">
                     {control(k,row,i)}
                     {custom && <button title="Use library default" aria-label={prefix+'reset '+names[k]}

@@ -32,7 +32,7 @@ test('public build uses SQLite, only the apex domain and fits Workers Free asset
   assert.equal(config.env.UPLOAD_LIMIT.type, 'rate-limit')
   assert.deepEqual(config.env.UPLOAD_LIMIT.simple, { limit: 10, period: 60 })
   assert.equal(config.exports.Transfer.storage, 'sqlite')
-  assert.deepEqual(readdirSync(root + 'assets/bins/lib/scadlite-v1').sort(), ['LICENSE', 'pins.js', 'runtime.js'])
+  assert.deepEqual(readdirSync(root + 'assets/bins/lib/openscad').sort(), ['engine.js', 'engine.wasm', 'openscad.js'])
   const files = readdirSync(root + 'assets', { recursive: true })
     .map((f) => statSync(root + 'assets/' + f))
     .filter((s) => s.isFile())

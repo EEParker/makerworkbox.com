@@ -1,6 +1,6 @@
 import { colors } from './colors.js';
 import { render } from './model.js';
-import createOpenSCAD from './lib/scadlite-v1/runtime.js';
+import createOpenSCAD from './lib/openscad/openscad.js';
 import { make3mf } from './three-mf.js';
 
 import { storehouse } from './storehouse.js';

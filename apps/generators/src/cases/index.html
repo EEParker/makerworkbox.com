@@ -181,6 +181,8 @@
             ><input name="label" type="checkbox" checked />Slide-in label holder</label
           >
           <p id="label-help">Requires two front latches. Leave the text empty for a blank nameplate.</p>
+          <button type="button" id="design-label" hidden disabled>Design in Labels</button>
+          <p id="applied" hidden></p><button id="clear-label" type="button" hidden>Use basic nameplate</button>
           <div id="lettering">
             <label class="text">Label text<input name="text" maxlength="60" value="Tool kit" /></label>
             <label class="text"
@@ -200,6 +202,7 @@
           <h2>Parts and preview</h2>
           <div id="parts"></div>
           <div id="case-actions">
+            <button type="button" id="cad" hidden>Edit in SCAD</button>
             <button type="button" id="stl">STL</button><button type="button" id="mf">3MF</button
             ><button type="button" id="slicer">Open in slicer</button>
           </div>

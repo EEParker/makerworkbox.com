@@ -63,7 +63,7 @@
     dialog.innerHTML = `
       <form>
         <h2 id="workbox-printers-title">Printer</h2>
-        <p>Baseplates, bins and labels use this printer. It is saved in this browser.</p>
+        <p>Baseplates, bins, cases, labels and the print queue share these settings. It is saved in this browser.</p>
         <label>Saved printers<select name="saved"></select></label>
         <label data-new>Start from<select name="model"></select></label>
         <label>Name<input name="name" maxlength="60" required></label>
@@ -76,7 +76,7 @@
           <label>Nozzle (mm)<input name="nozzle" type="number" min="0.1" max="1.2" step="any" required></label>
           <label>Layer height (mm)<input name="layer" type="number" min="0.04" max="0.8" step="any" required></label>
         </div>
-        <label class="check"><input name="ams" type="checkbox"> AMS or other multicolor unit</label>
+        <label class="check"><input name="ams" type="checkbox"> Multicolor printing</label>
         <label>Preferred slicer<select name="slicer"></select></label>
         <p class="warning" role="status"></p>
         <div class="buttons">
@@ -179,6 +179,20 @@
     document.body.append(dialog);
     dialog.showModal();
   }
+  document.addEventListener('DOMContentLoaded', () => {
+    const button = document.getElementById('printer-profile');
+    if (!button) return;
+    function update() {
+      const p = currentPrinter();
+      const size = p ? p.width+' × '+p.depth+' mm' : 'Printer';
+      button.querySelector('span').textContent = size;
+      button.title = p ? p.name+' · '+size : 'Printer settings';
+      button.setAttribute('aria-label', 'Printer settings · '+button.title);
+    }
+    button.onclick = openPrinters;
+    window.addEventListener('printerchange', update);
+    update();
+  });
   // validatePrinter returns a clean stored profile, or null. Backup restore uses it.
   Object.assign(window, { currentPrinter, openPrinters, validatePrinter: clean });
 })();

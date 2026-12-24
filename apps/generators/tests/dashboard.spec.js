@@ -5,14 +5,25 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
   await expect(page.locator('main img')).toHaveCount(5);
   await expect.poll(() => page.locator('main img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
   await page.locator('main a[href="#storehouse"]').click();
-  await expect(page.locator('header button:not(#workbox), header [target=_blank]')).toHaveCount(0);
+  await expect(page.locator('header button:not(#workbox,#printer-profile), header [target=_blank]')).toHaveCount(0);
   await expect(page.locator('header nav')).toBeInViewport();
   const storage = page.frameLocator('iframe[title="Storehouse"]');
   await expect(storage.locator('#measure')).toContainText('49.25 mm', { timeout: 20000 });
+  // Hold worker startup so even a fast machine can exercise Cancel.
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route('**/gridclick/worker.js', async route => {
+    await pending;
+    await route.continue();
+  }, { times: 1 });
   await page.locator('header a[href="#gridclick"]').click();
   const grid = page.frameLocator('iframe[src="/gridclick/"]');
   await expect(grid.getByRole('progressbar')).toBeVisible();
-  await grid.locator('#cancel').click();
+  try {
+    await grid.locator('#cancel').click({timeout:5000});
+  } finally {
+    release();
+  }
   await expect(grid.getByRole('progressbar')).toBeHidden();
   await page.locator('header [href="#bins"]').click();
   const bin = page.frameLocator('iframe[title="Bins"]');
@@ -86,7 +97,7 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
   await light.dragTo(dark)
   await expect(dark).toBeChecked()
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
-  for(const width of [320,360,375,851,941,1101,1241,1440]){
+  for(const width of [320,360,375,851,941,1101,1181,1241,1341,1440]){
     await page.setViewportSize({width,height:740})
     await expect(group).toBeInViewport({ratio:1})
     expect(await page.evaluate(()=>{

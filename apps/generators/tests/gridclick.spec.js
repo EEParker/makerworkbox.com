@@ -46,7 +46,7 @@ test('show generation progress and recover from cancellation and large splits', 
 });
 test('build a local multicolor drawer project', async ({ page }, info) => {
   const bad = [];
-  const scad = /\/(openscad\.(?:js|wasm)|runtime\.js|model\.zip)(\?|$)/;
+  const scad = /\/(lib\/openscad\/.*|model\.zip)(\?|$)/;
   const blocked = [];
   await page.route(scad, (route) => {
     blocked.push(route.request().url());

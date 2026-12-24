@@ -1,3 +1,4 @@
+import {surfaceNames} from '../types'
 import { GeometryImage } from './GeometryImage'
 import { useState } from 'react'
 import type { Label } from '../types'
@@ -150,7 +151,7 @@ export function LabelList(props: Props) {
                     {dirtyId === l.id && <span className="text-[10px] text-amber-400" title="Unsaved changes">●</span>}
                   </div>
                   <div className="truncate text-[11px] text-slate-500">
-                    {l.target==='hf'?'HF':'Gridfinity'} · {l.width_u}U · {+labelWidthMm(l).toFixed(1)} mm · {l.surface}
+                    {l.target==='case'?'Case':(l.target==='hf'?'HF':'Gridfinity')+' · '+l.width_u+'U'} · {+labelWidthMm(l).toFixed(1)} mm · {surfaceNames[l.surface]}
                     {l.fastener.show ? ` · ${l.fastener.head}/${l.fastener.driver}` : ''}
                     {l.hardware !== 'none' ? ` · ${l.hardware.replace(/_/g, ' ')}` : ''}
                   </div>

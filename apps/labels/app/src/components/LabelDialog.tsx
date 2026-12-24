@@ -17,8 +17,9 @@ const cap = 'block text-[11px] font-medium uppercase tracking-wide text-slate-40
  * single editing surface means one place to keep correct, and nothing that can be pushed
  * off-screen at an awkward viewport — which is how the editor became unreachable twice.
  */
-export function LabelDialog({ mode, initial, meta, knownTags = [], onCancel, onSubmit, onDelete }: {
+export function LabelDialog({ mode, submitLabel, initial, meta, knownTags = [], onCancel, onSubmit, onDelete }: {
   mode: 'create' | 'edit'
+  submitLabel?: string
   initial?: Label
   meta: Meta | null
   knownTags?: string[]
@@ -80,12 +81,12 @@ export function LabelDialog({ mode, initial, meta, knownTags = [], onCancel, onS
               </div>
               <BinTarget label={label} onChange={setLabel} />
               <div className="grid gap-2 sm:grid-cols-3">
-                <div>
+                {label.target !== "case" && <div>
                   <label className={cap} htmlFor="nl-w">Label width (U)</label>
                   <input id="nl-w" className={field} type="number" step={label.target === 'hf' ? 0.1 : 1} min={label.target === 'hf' ? 0.5 : 1} max="8"
                          value={label.width_u}
                          onChange={(e) => set('width_u', Number(e.target.value))} />
-                </div>
+                </div>}
                 <div>
                   <label className={cap} htmlFor="nl-qty">Qty on plate</label>
                   <input id="nl-qty" className={field} type="number" min="1" max="50"
@@ -146,9 +147,9 @@ export function LabelDialog({ mode, initial, meta, knownTags = [], onCancel, onS
                 <label className={cap} htmlFor="nl-surface">Surface</label>
                 <select id="nl-surface" className={field} value={label.surface}
                         onChange={(e) => set('surface', e.target.value as Label['surface'])}>
-                  <option value="emboss">Emboss (raised)</option>
-                  <option value="deboss">Deboss (recessed)</option>
-                  <option value="flush">Flush AMS inlay</option>
+                  <option value="emboss">Embossed</option>
+                  <option value="deboss">Recessed</option>
+                  <option value="flush">Flush</option>
                 </select>
               </div>
               <div>
@@ -184,7 +185,7 @@ export function LabelDialog({ mode, initial, meta, knownTags = [], onCancel, onS
                     onClick={onCancel}>Cancel</button>
             <button className="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-40"
                     disabled={busy || (mode === 'edit' && !dirty)} onClick={submit}>
-              {busy ? 'Saving…' : mode === 'create' ? 'Add label' : 'Save changes'}
+              {busy ? 'Saving…' : submitLabel ?? (mode === 'create' ? 'Add label' : 'Save changes')}
             </button>
           </div>
         </footer>

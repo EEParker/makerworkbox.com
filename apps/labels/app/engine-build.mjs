@@ -19,3 +19,7 @@ for (const font of JSON.parse(readFileSync('src/catalog.json', 'utf8')).fonts) {
   if (!fonts[family].length) throw Error('Missing ' + family)
 }
 writeFileSync('dist/engine/fonts.json', JSON.stringify(fonts))
+
+// Case links regenerate the saved label without opening or modifying the library.
+const { build } = await import('vite')
+await build({configFile:false,build:{emptyOutDir:false,lib:{entry:'src/nameplate.ts',formats:['es'],fileName:()=> 'nameplate.js'}}})

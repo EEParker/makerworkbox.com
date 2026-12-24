@@ -1,0 +1,3 @@
+[submodule "apps/cad/source"]
+	path = apps/cad/source
+	url = https://github.com/EEParker/makerworkbox-scad.git

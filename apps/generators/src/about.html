@@ -26,7 +26,7 @@ main { margin-top:18px }
 <section>
 <h2>Your browser does the work</h2>
 <p>Design bins and labels, split a baseplate or optimize a cut list on your device. Your browser calculates the geometry, draws the previews and creates the files you download. No account is required.</p>
-<p>The site loads its tools from Cloudflare and downloads the OpenSCAD engine from jsDelivr when needed. Your designs stay on your device during these downloads. Use <strong>Projects → Back up workbox</strong> before switching browsers or clearing site data. Save your designs first. The print queue survives reloads. Saved projects include a queue snapshot in this browser only. Backups and shared links exclude print queues. Anyone with a shared design link can read the included project name, layout labels and generator settings.</p>
+<p>The site loads its tools from Cloudflare. Your designs stay on your device. Use <strong>Projects → Back up workbox</strong> before switching browsers or clearing site data. Save your designs first. The print queue survives reloads. Saved projects include a queue snapshot in this browser only. Backups and shared links exclude print queues. Anyone with a shared design link can read the included project name, layout labels and generator settings.</p>
 <h2>Sending a project to a slicer</h2>
 <p>Choose <strong>Download 3MF</strong> to keep the file local. If you select <strong>Prepare slicer links</strong>, the browser uploads that 3MF to Cloudflare so your desktop slicer can fetch it. Anyone with the link can download it for five minutes, up to eight times in total.</p>
 </section>
@@ -51,8 +51,11 @@ main { margin-top:18px }
 <p>Inspired by the <a href="https://makerworld.com/en/models/1840648-small-bin-with-label-ledge-storehouse-hft-med#profileId-1966274">Storehouse bin with a label ledge</a>.</p>
 <a href="./storehouse.scad">Bin source</a> · <a href="https://www.reddit.com/r/harborfreight/comments/1nam6cb/psa_check_your_harbor_freight_20bin_organizers/">Case variants</a> · <a href="https://3dgo.app/models/makerworld/2046598">Measurements</a></section>
 <section><h2>Geometry engines</h2>
-<p><a href="https://github.com/openscad/openscad">OpenSCAD</a> runs in the browser through <a href="https://github.com/myoung8223/scadlite/tree/6b2cb7851136398dec8bcce1bfdf5418c35e64c7">SCADLite</a> by myoung8223. <a href="./lib/scadlite-v1/LICENSE">GPL v2</a> · <a href="./notices/OpenSCAD-COPYING.txt">OpenSCAD terms</a></p>
+<p>Models in the <a href="https://openscad.org">OpenSCAD</a> language run in <a href="https://github.com/EEParker/makerworkbox-scad">makerworkbox-scad</a>, the engine of the SCAD editor. <a href="/cad/source.zip" download>Source</a> · <a href="/bins/LICENSE.txt">GPL v3</a> · <a href="/cad/licenses.txt">Libraries</a></p>
 <p>GridClick uses Rust and <a href="https://github.com/elalish/manifold">Manifold</a>. <a href="../gridclick/manifold-LICENSE.txt">License</a></p></section>
+<section><h2>SCAD editor</h2>
+<p>An OpenSCAD editor with a 3D view, written in Rust. Your projects stay in this browser. Backups and saved projects of the workbox don't include them.</p>
+<p><a href="/cad/source.zip" download>Source</a> · <a href="/cad/licenses.txt">GPL v3 and library notices</a> · <a href="https://github.com/EEParker/makerworkbox-scad">GitHub</a></p></section>
 <section><h2>Workshop</h2>
 <p><a href="./app.js">Bin designer</a> · <a href="./model.js">Model settings</a> · <a href="./LICENSE.txt">GPL v3</a></p>
 <p><a href="https://github.com/mrdoob/three.js">Three.js</a> for previews · <a href="./lib/three-LICENSE.txt">License</a></p>

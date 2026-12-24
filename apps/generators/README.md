@@ -105,8 +105,6 @@ npm run check
 
 The root build combines the generators, [Label Planner](../labels/README.md), [Cut Optimizer](../cut-optimizer/README.md) and dashboard. GridClick and Label Planner load shared files from `/bins/lib/`. Keep these paths together behind the [Worker](../../docs/plans/cloudflare.md).
 
-To include local copies of the pinned engine sources, run `pwsh -File apps/generators/tools/sources.ps1` before rebuilding. Check the downloads in `dist/bins/sources/`. The generator test suite checks the source archive and license notices.
-
 ## GridClick source and comparisons
 
 The GridClick customizer and SCAD integration build on GridClick revision `acb58af99acc90cd6a7c88718ed5a11b47b468da`. The model archive includes the GridFlock and Gridfinity Rebuilt licenses. The plate opening uses four stations in rust/src/lib.rs and scad/seat.scad. Check the fit with a small coupon. The build creates calibration files from scratch. No original MakerWorld mesh or vendor printer profile is bundled.
@@ -117,15 +115,15 @@ From `apps/generators`, run `node tools/full-stack.mjs` after the build to gener
 
 ## Select a generator
 
-Review the benchmark results in `apps/generators/artifacts/routing.json`. Choose a dedicated generator when the representative SCADLite workload takes over 10 seconds through 3MF assembly. Otherwise use SCADLite. This is a release decision per model family. The browser runs one engine per job. GridClick defaults to dedicated generation for lightweight plates.
+Review the benchmark results in `apps/generators/artifacts/routing.json`. Choose a dedicated generator when the representative OpenSCAD workload takes over 10 seconds through 3MF assembly. Otherwise use the OpenSCAD model. This is a release decision per model family. The browser runs one engine per job. GridClick defaults to dedicated generation for lightweight plates.
 
-From `apps/generators`, run `node tools/scadlite.mjs` for cold bin timings alone. Inspect browser results using `performance.getEntriesByName('bins:complete').at(-1).detail`. Network and display times vary by device.
+From `apps/generators`, run `node tools/bins.mjs` for cold bin timings alone. Inspect browser results using `performance.getEntriesByName('bins:complete').at(-1).detail`. Network and display times vary by device.
 
-The [engine installer](tools/engine.mjs) checks the JavaScript glue and WASM against SHA-256 digests. To update the engine, verify the upstream license, review the [source revisions](tools/source-pins.json), update both digests and change the runtime cache path. Run setup with an empty artifacts/engine directory.
+The engine comes from [apps/cad](../cad/README.md). After an update, run the tests here and compare the bins of `node tools/bins.mjs`.
 
 ## Model and runtime
 
 - [Gridfinity Extended basic cup](https://github.com/ostat/gridfinity_extended_openscad/blob/94d5a3e2d39e0b90894c042a255fc487cfcc9197/combined/gridfinity_basic_cup.scad) by ostat, GPL v3. Keep vendor/bin.scad byte-identical. Review model changes and update the pinned blob ID in build.mjs together.
 - [Cullenect label geometry](https://github.com/CullenJWebb/Cullenect-Labels) by Cullen J Webb. Socket placement uses the upstream cup parameters.
-- The SCADLite OpenSCAD build runs Manifold in a module worker. Reuse the loaded module and create a fresh OpenSCAD instance per render. Cancel stale work when parameters change.
+- The OpenSCAD engine runs in a module worker. Reuse the loaded module and create a fresh OpenSCAD instance per render. Cancel stale work when parameters change.
 - Three.js displays the exported binary STL. The 3MF writer indexes the same vertices and packages them with fflate. Dependency notices ship under /bins/lib/.

@@ -68,7 +68,7 @@ if (name) {
   const logs = [],
     print = (line) => logs.push(line);
   const start = performance.now();
-  const { default: create } = await import('../dist/bins/lib/scadlite-v1/runtime.js');
+  const { default: create } = await import('../dist/bins/lib/openscad/openscad.js');
   const source = readFileSync(
     name === 'storehouse' ? 'dist/bins/storehouse.scad' : 'dist/bins/lib/bin.scad',
   );

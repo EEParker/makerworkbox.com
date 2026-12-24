@@ -1,3 +1,4 @@
+import {surfaceNames} from './types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import meta from './catalog.json'
 import { api, backupLibrary, download, generate, slicerChoice } from './api'
@@ -20,6 +21,20 @@ const btn = 'rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm
 const btnPrimary = 'rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-40'
 
 export default function App() {
+  if (window.frameElement?.id==='scad-draft') return <TemplateLabel />
+  return <Planner />
+}
+
+function TemplateLabel() {
+  const host=parent as Window & {cancelTemplate:()=>void;editModel:(model:object)=>void}
+  const label=(window.frameElement as HTMLIFrameElement & {scadLabel?:Label}).scadLabel
+  return <LabelDialog mode="create" submitLabel="Open copy in SCAD" initial={label ?? withDefaults(api.defaults())}
+    meta={meta} onCancel={()=>host.cancelTemplate()} onSubmit={async draft=>{
+      host.editModel({ template: {origin: window.frameElement, hash:'#labels',label:draft}, name:labelTitle(draft).replace(/[^\w.-]+/g,'-'), ...await api.edition(draft) })
+    }} />
+}
+
+function Planner() {
   const [progress,setProgress]=useState<number|null>(null)
   useEffect(()=>{
     const update=(e:Event)=>setProgress((e as CustomEvent).detail)
@@ -46,8 +61,9 @@ export default function App() {
   const [newOpen, setNewOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const [ams, setAms] = useState(printer?.ams ?? true)
-  useEffect(() => { if (printer) setAms(printer.ams) }, [printer])
+  const [surface, setSurface] = useState<Label['surface'] | undefined>(printer?.ams === false ? undefined : 'flush')
+  const ams = surface === 'flush'
+  useEffect(() => { if (printer) setSurface(printer.ams ? 'flush' : undefined) }, [printer])
   const [drafts, setDrafts] = useState<Label[]>([])
   const [requests, setRequests] = useState<Handoff[]>([])
   const [accessoriesOpen, setAccessoriesOpen] = useState(false)
@@ -125,12 +141,12 @@ export default function App() {
     let current = true
     setEstimate(null)
     const timer = setTimeout(() => {
-      api.plateEstimate({ label_ids: ids, ...plate, ams_flush: ams }).then(result => { if (current) setEstimate(result) })
+      api.plateEstimate({ label_ids: ids, ...plate, ams_flush: ams, surface }).then(result => { if (current) setEstimate(result) })
         .catch(() => {})
         .finally(() => { if (current) setEstimating(false) })
     }, 200)
     return () => { current = false; clearTimeout(timer) }
-  }, [checked, plate, labels, ams])
+  }, [checked, plate, labels, surface])
 
   const select = (id: string) => { setShowAll(false); setSelectedId(id) }
   const edit = (id: string) => {
@@ -183,7 +199,7 @@ export default function App() {
 
   const plateModel = (all = false) => ({
     type: 'plate' as const,
-    settings: { label_ids: all ? labels.map(l => l.id) : [...checked], ...plate, ams_flush: ams },
+    settings: { label_ids: all ? labels.map(l => l.id) : [...checked], ...plate, ams_flush: ams, surface },
   })
 
   useEffect(() => {
@@ -191,21 +207,43 @@ export default function App() {
     let active = true
     setAllEstimate(null)
     const timer = setTimeout(() => {
-      api.plateEstimate({label_ids: labels.map(l => l.id), ...plate, ams_flush: ams})
+      api.plateEstimate({label_ids: labels.map(l => l.id), ...plate, ams_flush: ams, surface})
         .then(plan => { if (active) setAllEstimate(plan) })
     }, 200)
     return () => { active = false; clearTimeout(timer) }
-  }, [showAll, labels, plate, ams])
+  }, [showAll, labels, plate, surface])
 
   const openProject = () => {
     const choices = []
     if (estimate?.fits && checked.size) choices.push(slicerChoice(
       'Checked plate (' + estimate.parts + ')', 'label-plate', plateModel()))
     if (selectedId) choices.push(slicerChoice('Selected label', 'label',
-      { type: 'label', id: selectedId, fmt: '3mf', ams, plate }))
+      { type: 'label', id: selectedId, fmt: '3mf', ams, surface, plate }))
     if (choices.length) openSlicer(choices)
   }
 
+  // A plate override leaves the library's individual surfaces intact.
+  const shown = selected && (surface ? { ...selected, surface } : selected)
+  const editModel = window.frameElement && (parent as Window & {editModel?: (model: object)=>void}).editModel
+  const applyCaseLabel = async () => {
+    if (!shown || shown.target !== 'case') return
+    setBusy('case')
+    try {
+      const {mesh,project} = await api.nameplate(shown,plate)
+      const frame = parent.document.querySelector<HTMLIFrameElement>('iframe[src*="/bins/cases/"]:not(#scad-draft)')
+      const host = frame?.contentWindow as (Window & {applyNameplate?:(l:Label,mesh:Uint8Array,project:Uint8Array,plate:PlateSettings)=>void}) | null
+      if (!host?.applyNameplate) throw Error('Open the matching case first.')
+      host.applyNameplate(shown,mesh,project,plate)
+      parent.location.hash = '#cases'
+    } catch(e) { flash((e as Error).message) } finally { setBusy('') }
+  }
+  const editLabel = async () => {
+    if (!editModel || !selected || !shown) return
+    setBusy('edit')
+    try {
+      editModel({ template: {origin: window.frameElement, hash:'#labels',label:shown}, name: labelTitle(selected).replace(/[^\w.-]+/g, '-'), ...await api.edition(shown) })
+    } catch(e) { flash((e as Error).message) } finally { setBusy('') }
+  }
   const enqueue = window.frameElement && (parent as Window & {enqueuePrint?: (job: object)=>void}).enqueuePrint
   const queuePlate = async () => {
     if (!enqueue || !estimate?.fits) return
@@ -225,7 +263,7 @@ export default function App() {
   const downloadOne = async (fmt: '3mf' | 'stl') => {
     if (!selectedId) return
     setBusy(fmt)
-    try { await download({ type: 'label', id: selectedId, fmt, ams, plate }) }
+    try { await download({ type: 'label', id: selectedId, fmt, ams, surface, plate }) }
     catch (e) { flash(`Export failed: ${(e as Error).message}`) } finally { setBusy('') }
   }
 
@@ -269,10 +307,11 @@ export default function App() {
           </button>
           <hr/>
           <button disabled={!selectedId || !!busy} onClick={() => downloadOne('3mf')}>Download label 3MF</button>
-          <button title="Turn off AMS and choose a raised or recessed surface for STL."
-            disabled={ams || !selectedId || selected?.surface === 'flush' || !!busy}
+          {editModel && <button disabled={!selectedId || !!busy} onClick={editLabel}>Edit label in SCAD</button>}
+          <button title="Choose an embossed or recessed surface for STL."
+            disabled={ams || !selectedId || shown?.surface === 'flush' || !!busy}
             onClick={() => downloadOne('stl')}>Download label STL</button>
-          {(ams || selected?.surface === 'flush') && <small className="block px-3">For STL, turn off AMS and choose raised or recessed text.</small>}
+          {(ams || shown?.surface === 'flush') && <small className="block px-3">For STL, choose embossed or recessed text.</small>}
           <hr/>
           <button onClick={() => setAboutOpen(true)}>Help</button>
         </MoreActions>
@@ -335,13 +374,14 @@ export default function App() {
             </div>
             {showAll ? <strong>All labels · {labels.reduce((n,l)=>n+l.qty,0)} copies</strong> : <>
             <strong className="truncate">{labelTitle(selected)}</strong>
-            <span className="text-xs text-slate-400">{selected.target==='hf'?'Storehouse':'Gridfinity'} · {ams ? 'flush' : selected.surface}</span>
+            <span className="text-xs text-slate-400">{selected.target==='case'?'Rugged case':selected.target==='hf'?'Storehouse':'Gridfinity'} · {surfaceNames[surface ?? selected.surface]}</span>
+            {selected.target==='case' && window.frameElement && <button className={btn} disabled={!!busy} onClick={applyCaseLabel}>Apply to case</button>}
             <button className={btn+' ml-auto'} onClick={()=>edit(selected.id)}>Edit label</button></>}
           </div>}
           {/* A real minimum height so the preview stays legible when the layout stacks —
               as a flex child of an auto-height column it otherwise collapsed to ~60px. */}
           <div className="min-h-[20rem] flex-1 lg:min-h-0">
-            {showAll && labels.length ? allEstimate?.fits ? <PlateView estimate={allEstimate}/> : <p className="p-4">{allEstimate?.message || "Checking layout…"}</p> : selected ? <Preview label={ams ? {...selected, surface: 'flush'} : selected} /> : (
+            {showAll && labels.length ? allEstimate?.fits ? <PlateView estimate={allEstimate}/> : <p className="p-4">{allEstimate?.message || "Checking layout…"}</p> : shown ? <Preview label={shown} /> : (
               <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-700 text-slate-500">
                 Select or add a label to preview it.
               </div>
@@ -350,10 +390,15 @@ export default function App() {
 
           <div className="min-w-0 shrink-0 border-t border-slate-800 p-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs mb-3">
-              <label className="font-semibold flex gap-2 items-center"><input type="checkbox" checked={ams} onChange={e=>setAms(e.target.checked)}/>Bambu AMS · Flush 3MF</label>
-              <span className="text-slate-400">{ams?'Face down · Slot 1 white, slots 2–4 markings. Select your printer and check prime tower placement in the slicer.':'Use saved surfaces. For STL, choose raised or recessed text. Flush labels require a separate AMS plate.'}</span>
+              <label className="font-semibold flex gap-2 items-center">Print surface
+                <select value={surface ?? ''} onChange={e=>setSurface((e.target.value || undefined) as Label['surface'] | undefined)}>
+                  <option value="">Saved surfaces</option>
+                  {Object.entries(surfaceNames).map(([value,name])=><option key={value} value={value}>{name}</option>)}
+                </select>
+              </label>
+              <span className="text-slate-400">{ams?'Face down · Slot 1 white, slots 2–4 markings. Select your printer and check prime tower placement in the slicer.':'Embossed and recessed labels support STL and 3MF. Print flush labels on a separate plate.'}</span>
             </div>
-            {printerNotes(printer, ams).map(note => <p key={note} role="status" className="mb-2 text-xs text-amber-400">{note}</p>)}
+            {printerNotes(printer, ams || !!estimate?.ams || shown?.surface==='flush').map(note => <p key={note} role="status" className="mb-2 text-xs text-amber-400">{note}</p>)}
             <div className="flex flex-wrap items-end gap-3">
               <div>
                 <div className="text-[11px] uppercase tracking-wide text-slate-400">Build plate</div>

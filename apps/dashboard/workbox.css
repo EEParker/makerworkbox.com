@@ -183,7 +183,7 @@
 .rail [href='#planner'] {
   --tint: #d6cef9;
 }
-@media (min-width: 851px) and (max-width: 1340px) {
+@media (min-width: 851px) and (max-width: 1439px) {
   .rail a {
     padding: 0 5px;
     gap: 4px;
@@ -200,10 +200,8 @@
     gap: 4px;
   }
 }
-@media (max-width: 359px) {
-  .rail a {
-    font-size: 9px;
-  }
+@media (max-width: 850px) {
+  header .rail a { padding: 0; min-width: 0 }
 }
 #case-grid {
   margin: 14px auto;
@@ -298,7 +296,7 @@
   width: 100%;
   accent-color: #14785c;
 }
-@media (max-width: 1240px) {
+@media (max-width: 1439px) {
   #workbox span {
     display: none;
   }
@@ -399,3 +397,39 @@
     font-size: 12px;
   }
 }
+
+#scad-templates:not([hidden]) {
+  display:flex; align-items:center; gap:10px; height:40px; padding:3px 10px;
+  background:#e7efeb; color:#214b41; font-size:13px;
+}
+#scad-templates:not([hidden]) ~ iframe:not([inert]) {
+  top:calc(var(--bar) + 40px);height:calc(100% - var(--bar) - var(--dock) - 40px);
+}
+#scad-templates button, #scad-picker button {
+  cursor:pointer; font:600 13px system-ui; color:inherit; padding:6px 10px;
+  border:1px solid #8ca79e; border-radius:8px; background:transparent;
+}
+#scad-templates button {flex:none}
+#scad-templates button:hover, #scad-picker button:hover {border-color:currentColor}
+#scad-picker { width:min(440px,94vw); padding:20px; border:1px solid #78958c; border-radius:14px; color:#142e2b }
+#scad-picker::backdrop { background:#071b2080 }
+#scad-picker form {display:flex; align-items:center; justify-content:space-between}
+#scad-picker p {font-size:14px; margin:12px 0}
+#scad-picker div,#scad-picker section {display:grid;gap:6px}
+#scad-picker h3 {font-size:14px;margin-bottom:4px}
+#scad-picker button {text-align:left; overflow-wrap:anywhere}
+[data-theme=dark] :is(#scad-templates:not([hidden]),#scad-picker) {background:#223532;color:#e6eeeb}
+[data-theme=dark] #scad-picker p {color:#c6dcd8}
+@media(max-width:490px){#scad-templates span {font-size:11px} #scad-templates button {padding-inline:6px;font-size:12px}}
+
+#printer-profile {
+  flex:none; display:flex; align-items:center; gap:7px; min-height:38px;
+  border:1px solid #54746d; border-radius:9px; background:#234440;
+  color:white; font:600 13px system-ui; padding:6px 9px; cursor:pointer;
+}
+#printer-profile:hover { background:#335450 }
+@media(max-width:1650px){#printer-profile span{display:none}}
+@media(max-width:1450px){#workbox span{display:none}}
+@media(max-width:1180px) and (min-width:851px){.brand span{display:none}.rail svg{display:none}}
+@media(max-width:410px){.brand span{display:none}}
+@media(max-width:359px){.appearance{--slot:31px}#workbox,#printer-profile{padding:5px}}

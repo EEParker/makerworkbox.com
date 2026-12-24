@@ -108,7 +108,7 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   await more(page,'Open all in slicer')
   await expect(page.locator('#slicer-title')).toContainText('All labels')
   await button('Close').click()
-  await page.getByLabel(/Bambu AMS/).uncheck()
+  await page.getByLabel("Print surface").selectOption("")
   for (const name of ['Download label STL', 'STL']) {
     if (name === 'STL') await more(page,'Socket models')
     const stl = await download(name)
@@ -249,7 +249,7 @@ test('More supports keyboard navigation and selection affects only visible label
   await expect(trigger).toBeFocused()
   const all = page.getByLabel('Select all visible labels')
   await expect(all).toHaveCSS('appearance','auto')
-  await expect(page.getByLabel(/Bambu AMS/)).toHaveCSS('appearance','none')
+  await expect(page.getByLabel("Print surface")).toHaveValue("flush")
   await page.getByPlaceholder(/Search.*labels/).fill('Ferrules')
   await all.uncheck()
   await page.getByPlaceholder(/Search.*labels/).clear()

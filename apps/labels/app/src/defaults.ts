@@ -11,6 +11,7 @@ export function different(l:Label, d:Defaults, k:Setting) {
   return l.overrides?.includes(k) || defaultsFor(l)[k] !== d[k] || (k === 'font' && l.text2.font !== d.font)
 }
 export function applySetting(l:Label, d:Defaults, k:Setting):Label {
+  if (l.target==='case' && k==='target') return l
   const overrides = l.overrides?.filter(key => key !== k)
   if (k === 'font') return {...l, overrides, text1:{...l.text1,font:d.font},text2:{...l.text2,font:d.font}}
   return {...l, overrides, [k]:d[k]}

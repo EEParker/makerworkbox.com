@@ -1,4 +1,5 @@
 import { designer } from './designer.js';
+import { parts } from './model.js';
 import { profiles, storehouse, labelSpans } from './storehouse.js';
 import { bedWarning, labelButton } from './printer.js';
 const $ = (s) => document.querySelector(s);
@@ -168,6 +169,7 @@ designer({
     $('#rim').textContent = 'Rim and height · ' + dims(rimW, rimD, h);
     return s;
   },
+  source: (s) => parts('./storehouse.scad', 'storehouse.scad', 'difference() {', storehouse(s)),
   file: (s) =>
     [
       'storehouse',

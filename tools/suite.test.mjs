@@ -1,17 +1,31 @@
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 
-test('all six dashboard destinations and bundled assets resolve locally', () => {
+test('all dashboard destinations and bundled assets resolve locally', () => {
   const home = readFileSync('dist/index.html', 'utf8');
   const routes = Array.from(home.matchAll(/data-app="([^"]+)"/g), m => m[1]);
-  assert.deepEqual(routes.sort(), ['/bins/', '/bins/about.html', '/bins/storehouse.html',
-    '/cut-optimizer/', '/gridclick/', '/labels/']);
+  assert.deepEqual(routes.sort(), ['/bins/', '/bins/about.html', '/bins/cases/', '/bins/storehouse.html',
+    '/cad/?embed=site', '/cut-optimizer/', '/gridclick/', '/labels/']);
   const manifest = JSON.parse(readFileSync('dist/site.webmanifest'));
   const icons = ['/favicon.ico','/favicon-32.png','/favicon.svg','/apple-touch-icon.png','/site.webmanifest'];
   for (const asset of [...icons, ...manifest.icons.map(icon => icon.src)])
     assert.ok(statSync('dist' + asset).size > 0, asset);
-  for (const route of ['/', ...routes]) {
+  // The SCAD editor ships with relative assets and a local theme override.
+  const editor = readFileSync('dist/cad/index.html', 'utf8');
+  for (const [, asset] of editor.matchAll(/(?:src|href)="(\.\/[^"]+)"/g))
+    assert.ok(statSync('dist/cad/' + asset).isFile(), asset);
+  const link = execFileSync('git', ['ls-files', '--stage', 'apps/cad/source'], { encoding: 'utf8' });
+  const pin = link.match(/^160000 ([a-f0-9]{40}) /)?.[1];
+  assert.ok(pin, 'SCAD must be a pinned Git submodule');
+  assert.equal(JSON.parse(readFileSync('apps/cad/dist/version.json')).commit, pin);
+  // git archive records the originating commit in the ZIP comment.
+  assert.equal(readFileSync('dist/cad/source.zip').subarray(-40).toString(), pin);
+  assert.ok(readFileSync('dist/bins/lib/openscad/engine.wasm').equals(
+    readFileSync('apps/cad/source/wasm/dist/engine.wasm')));
+
+  for (const route of ['/', ...routes].filter(route => !route.startsWith('/cad/'))) {
     const path = 'dist' + route + (route.endsWith('/') ? 'index.html' : '');
     const html = readFileSync(path, 'utf8');
     for (const icon of icons) assert.ok(html.includes('href="' + icon + '"'), path + ' ' + icon);

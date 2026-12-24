@@ -123,9 +123,16 @@ export function measure(data) {
     }
   return hi.map((n, i) => +(n - lo[i]).toFixed(2));
 }
-export function generate(engine, files, font, s, part, log) {
+export function generate(engine, files, font, s, part, log, insert) {
   const defs = parameters(s, part),
     fs = engine.FS;
+  files = prepareCaseFiles({ ...files });
+  if (insert && previewOnly(part)) fs.writeFile('/insert.stl', insert);
+  if (insert && previewOnly(part))
+    files['rugged-box-library.scad'] = files['rugged-box-library.scad'].replace(
+      '_box_label_placement(label=true)\n        rotate([0,0,180]) _box_label_assembly();',
+      '_box_label_placement(label=true) rotate([0,0,180]) translate([-(_label_size()[0]-1)/2,-_label_size()[1]/2,0]) import("/insert.stl");',
+    );
   fs.mkdir('/gridfinity-rebuilt-openscad');
   for (const name of sources) fs.writeFile('/' + name, files[name]);
   if (font) {
@@ -134,14 +141,7 @@ export function generate(engine, files, font, s, part, log) {
     fs.writeFile('/fonts.conf', '<fontconfig><dir>/fonts</dir><cachedir>/tmp</cachedir></fontconfig>');
     fs.writeFile('/fonts/condensed.ttf', font);
   }
-  const scad = files['rugged-box-gridfinity.scad'];
-  const src = (
-    s.window
-      ? scad.replace('            custom_top();', '            window_lid();') +
-        '\n' +
-        files['window.scad']
-      : scad
-  ).replace(
+  const src = caseSource(files, s).replace(
     '        gridfinity_box_part()',
     '        rbox_for_bottom() echo("FEATURES", _label_enabled(), _handle_enabled(), _label_size());\n        gridfinity_box_part()',
   );
@@ -161,5 +161,38 @@ export function generate(engine, files, font, s, part, log) {
   mesh.set(
     new TextEncoder().encode('smkent / Maker Workbox CC BY-SA 4.0 https://makerworkbox.com/#about'),
   );
-  return { mesh, dims, hardware, sheet: s.window ? previewPanel(log, part, s, defs) : undefined };
+  return {
+    mesh,
+    dims,
+    hardware,
+    nameplate: defs.Label ? { width: Number(feature[3]) - 1, height: Number(feature[4]) } : null,
+    sheet: s.window ? previewPanel(log, part, s, defs) : undefined,
+  };
+}
+
+// Exact contact at these seams can leave coincident edges after float32 STL
+// conversion. Overlap the mating solids by 1 µm in both the worker and editor.
+export function prepareCaseFiles(files) {
+  const lib = 'rugged-box-library.scad';
+  files[lib] = files[lib]
+    .replace(
+      /_box_label_placement\(label=true\)\s+_box_label_assembly\(\);/,
+      '_box_label_placement(label=true)\n        rotate([0,0,180]) _box_label_assembly();',
+    )
+    .replace('translate([0, 0, -delta])', 'translate([0, 0, -delta - 0.001])');
+  const main = 'rugged-box-gridfinity.scad';
+  files[main] = files[main].replace(
+    /mirror\(\[0, 0, 1\]\)\s+gridfinity_bottom_base\(/,
+    'translate([0, 0, 0.001]) mirror([0, 0, 1]) gridfinity_bottom_base(',
+  );
+  return files;
+}
+
+export function caseSource(files, s) {
+  const scad = files['rugged-box-gridfinity.scad'];
+  return s.window
+    ? scad.replace('            custom_top();', '            window_lid();') +
+        '\n' +
+        files['window.scad']
+    : scad;
 }

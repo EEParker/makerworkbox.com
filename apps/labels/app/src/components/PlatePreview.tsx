@@ -132,7 +132,7 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
         if (cancelled) return
         setCurrent(p.title)
         try {
-          const group = new ThreeMFLoader().parse(await api.plateModel(p.label_id,estimate.ams))
+          const group = new ThreeMFLoader().parse(await api.plateModel(p.label_id,estimate.ams,estimate.surface))
           group.traverse((child) => {
             const mesh = child as THREE.Mesh
             if (!mesh.isMesh) return

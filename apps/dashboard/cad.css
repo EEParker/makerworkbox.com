@@ -1,0 +1,83 @@
+/* Use literal colors for the renderer, which reads computed properties. */
+:root {
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  --surface: #f5f6f2;
+  --raised: #ffffff;
+  --sunken: #e7efeb;
+  --line: #cfdbd6;
+  --text: #142e2b;
+  --muted: #526863;
+  --accent: #08644e;
+  --accent-soft: #d9f3e7;
+  --viewport: #f0f6f5;
+  --grid: #b8c9c5;
+  --readout: #112e2c;
+  --readout-text: #a5ebd1;
+  --code-keyword: #08644e;
+  --code-comment: #59716b;
+  --selection: #c5e8dc;
+  --shadow: 0 8px 28px #123e3226, 0 1px 4px #153e311a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --surface: #1c2024;
+    --raised: #252b2f;
+    --sunken: #161c20;
+    --line: #455156;
+    --text: #e6eeeb;
+    --muted: #b6c6c4;
+    --accent: #91e0c8;
+    --accent-soft: #185443;
+    --on-accent: #112e2c;
+    --viewport: #20292d;
+    --grid: #465759;
+    --readout: #102322;
+    --code-keyword: #91e0c8;
+    --selection: #235548;
+  }
+}
+:root[data-theme='dark'] {
+  --surface: #1c2024;
+  --raised: #252b2f;
+  --sunken: #161c20;
+  --line: #455156;
+  --text: #e6eeeb;
+  --muted: #b6c6c4;
+  --accent: #91e0c8;
+  --accent-soft: #185443;
+  --on-accent: #112e2c;
+  --viewport: #20292d;
+  --grid: #465759;
+  --readout: #102322;
+  --code-keyword: #91e0c8;
+  --selection: #235548;
+}
+.toolbar { height: 48px; padding-inline: 10px }
+.toolbar :is(.quiet,.run,.icon-button,.project-button) { height: 32px }
+.toolbar .icon-button { width: 32px }
+.toolbar .quiet { font-weight: 600 }
+.icon-button, .quiet, .primary, .run, .choice, .project-button,
+input:not([type='range'],[type='checkbox'],[type='color']), select { border-radius: 7px }
+.menu-list, dialog { border: 1px solid var(--line); border-radius: 12px }
+.menu-list button { border-radius: 6px; height: 32px }
+.panel-title h2 { letter-spacing: -.015em }
+:focus-visible { outline-color: #e99c31 }
+@media (max-width: 850px) {
+  .toolbar { padding-inline: 4px; gap: 2px }
+  .toolbar .icon-button { width: 28px }
+  .menu-list button { height: 38px }
+}
+
+.toolbar .run { flex-shrink: 0 }
+.toolbar .menu:first-child { min-width: 0 }
+.toolbar .project-button { min-width: 0; max-width: min(230px,22vw) }
+@media (max-width: 850px) {
+  .toolbar .project-button { max-width: min(35vw, 180px); font-size: 14px; gap: 4px }
+  .toolbar .run { padding-inline: 8px }
+}
+@media (max-width: 400px) {
+  .project-button img { display: none }
+  .toolbar .project-button { max-width: 28vw }
+  .toolbar .quiet { padding-inline: 4px }
+}

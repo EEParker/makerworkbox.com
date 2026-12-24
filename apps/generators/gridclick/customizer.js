@@ -13,7 +13,50 @@ queueBase.id = 'queue-base';
 queueBase.className = 'secondary';
 queueBase.textContent = '+ Queue';
 queueBase.disabled = true;
-if (window.frameElement && parent.document.querySelector('#workbox')) byId('slicer').before(queueBase);
+const editBase = document.createElement('button');
+editBase.type = 'button';
+editBase.id = 'edit-base';
+editBase.className = 'secondary';
+editBase.textContent = 'Edit in SCAD';
+editBase.title = 'Change the selected segments in the SCAD editor';
+if (window.frameElement && parent.document.querySelector('#workbox')) byId('slicer').before(editBase, queueBase);
+editBase.onclick = async () => {
+  showNotice('error', '');
+  try {
+    const load = async (path) => {
+      const response = await fetch(path);
+      if (!response.ok) throw Error('Unable to load ' + path + '.');
+      return response;
+    };
+    const [{ definitions, validate }, { unzipSync, strFromU8 }, schema, archive] = await Promise.all([
+      import('./render.js'),
+      import('../bins/lib/fflate.js'),
+      load('./settings.json').then((response) => response.json()),
+      load('./model.zip').then((response) => response.arrayBuffer()),
+    ]);
+    const s = validate('preview', readOptions(), schema);
+    const files = unzipSync(new Uint8Array(archive));
+    const library = 'gridflock.scad';
+    const source = strFromU8(files[library]);
+    const at = source.lastIndexOf('\nif (original_coupon) {');
+    if (at < 0) throw Error('Check the GridFlock revision.');
+    parent.editModel({
+      template: {origin: window.frameElement, hash:'#gridclick',query:window.captureBaseplate()},
+      name: 'baseplate-' + s.plate_size.join('x'),
+      files: { ...files, [library]: source.slice(0, at + 1) },
+      library,
+      settings: {
+        ...definitions(s, schema),
+        original_segment: s.original_segment,
+        original_part: s.original_part,
+        original_copies: s.original_copies,
+      },
+      call: s.original_coupon ? source.slice(at) : 'main();',
+    });
+  } catch (error) {
+    showNotice('error', error.message);
+  }
+};
 // The reference engine still expects the full schema for the 4 mm profile.
 const fixed = new Set(['original_grid', 'filler_x', 'filler_y', 'filler_fraction',
   'filler_minimum_size', 'intersection_puzzle_fit', 'connector_edge_puzzle',

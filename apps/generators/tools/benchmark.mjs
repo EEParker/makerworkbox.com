@@ -158,7 +158,7 @@ if (mode && mode !== 'compare') {
     });
   }
   if (!mode) {
-    const result = spawnSync(process.execPath, ['tools/scadlite.mjs'], {
+    const result = spawnSync(process.execPath, ['tools/bins.mjs'], {
       stdio: 'inherit',
       timeout: 120000,
     });
@@ -173,16 +173,16 @@ if (mode && mode !== 'compare') {
   const routes = [
     {
       generator: 'Storehouse',
-      scadliteMs: bins.find((b) => b.name === 'storehouse').totalMs,
-      defaultEngine: 'SCADLite',
+      openscadMs: bins.find((b) => b.name === 'storehouse').totalMs,
+      defaultEngine: 'OpenSCAD',
     },
-    { generator: 'GridClick', scadliteMs: reports[1].totalMs, defaultEngine: 'dedicated' },
+    { generator: 'GridClick', openscadMs: reports[1].totalMs, defaultEngine: 'dedicated' },
     {
       generator: 'Bins',
-      scadliteMs: Math.max(...bins.filter((b) => b.name !== 'storehouse').map((b) => b.totalMs)),
-      defaultEngine: 'SCADLite',
+      openscadMs: Math.max(...bins.filter((b) => b.name !== 'storehouse').map((b) => b.totalMs)),
+      defaultEngine: 'OpenSCAD',
     },
-  ].map((row) => ({ ...row, recommended: row.scadliteMs > budgetMs ? 'dedicated' : 'SCADLite' }));
+  ].map((row) => ({ ...row, recommended: row.openscadMs > budgetMs ? 'dedicated' : 'OpenSCAD' }));
   console.table(routes);
   fs.writeFileSync(out + 'routing.json', JSON.stringify({ budgetMs, routes }, null, 2));
   console.table(

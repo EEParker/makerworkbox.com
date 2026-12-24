@@ -1,6 +1,7 @@
 import { labelWidthMm, type Label } from '../types'
 
 export function BinTarget({ label, onChange }: { label: Label; onChange: (value: Label) => void }) {
+  if (label.target === 'case') return <p>Rugged case · Slide-in nameplate · {label.nameplate!.width} × {label.nameplate!.height} × 2 mm</p>
   return <fieldset className="space-y-2">
     <legend className="text-xs font-semibold">Bin system</legend>
     <div className="flex gap-2">

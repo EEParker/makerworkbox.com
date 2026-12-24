@@ -1,4 +1,4 @@
-import create from '../lib/scadlite-v1/runtime.js';
+import create from '../lib/openscad/openscad.js';
 import { generate, previewOnly, sources, attribution } from './case-model.js';
 import { make3mf } from '../three-mf.js';
 
@@ -11,7 +11,7 @@ const files = Promise.all(sources.map(async (n) => [n, await get('./models/' + n
   Object.fromEntries,
 );
 let font;
-self.onmessage = async ({ data: { s, part } }) => {
+self.onmessage = async ({ data: { s, part, insert } }) => {
   try {
     const log = [],
       print = (line) => log.push(line);
@@ -22,7 +22,7 @@ self.onmessage = async ({ data: { s, part } }) => {
       text ? (font ??= get('/labels/engine/roboto-condensed-latin-700-normal.ttf', true)) : null,
     ]);
     postMessage({ stage: 'Rendering' });
-    const result = generate(engine, models, typeface, s, part, log);
+    const result = generate(engine, models, typeface, s, part, log, insert);
     if (!previewOnly(part)) {
       postMessage({ stage: 'Packaging' });
       result.project = make3mf(result.mesh, attribution);

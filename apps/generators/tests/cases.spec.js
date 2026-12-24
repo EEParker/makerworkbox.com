@@ -87,3 +87,46 @@ test('side clips, handle and case label can be previewed individually', async ({
   await page.getByRole('button', { name: 'Closed case', exact: true }).click();
   await ready(page);
 });
+
+test('case nameplate goes through Labels and returns to the assembly', async ({ page }, info) => {
+  await page.goto('/#cases');
+  const tool = page.frameLocator('iframe[title=Cases]');
+  await ready(tool);
+  await tool.locator('#design-label').click();
+  const labels = page.frameLocator('iframe[title=Labels]');
+  const dialog = labels.getByRole('dialog');
+  await expect(dialog).toContainText('Slide-in nameplate');
+  const [w, h] = (await dialog.innerText())
+    .match(/([\d.]+) × ([\d.]+) × 2 mm/)
+    .slice(1)
+    .map(Number);
+  await dialog.getByLabel('Include a fastener icon').check();
+  await dialog.getByRole('button', { name: 'Add label' }).click();
+  await labels.getByRole('button', { name: 'Apply to case' }).click();
+  await expect(page).toHaveURL(/#cases$/, { timeout: 15000 });
+  await ready(tool);
+  await expect(tool.locator('#applied')).toContainText('Tool kit');
+  await page.screenshot({ path: info.outputPath('insert.png') });
+  const frame = page.frames().find((f) => f.url().includes('/bins/cases/'));
+  expect(new URL(frame.url()).searchParams.has('nameplate')).toBe(true);
+  await Promise.all([
+    page.waitForEvent('framenavigated', (f) => f === frame),
+    frame.evaluate(() => location.reload()),
+  ]);
+  await expect(tool.locator('#applied')).toContainText('Tool kit', { timeout: 25000 });
+  await ready(tool);
+  await tool.getByRole('button', { name: 'Nameplate', exact: true }).click();
+  const event = page.waitForEvent('download');
+  await tool.locator('#mf').click();
+  const xml = strFromU8(unzipSync(readFileSync(await (await event).path()))['3D/3dmodel.model']);
+  for (const [i, key] of ['x', 'y', 'z'].entries()) {
+    const values = [...xml.matchAll(new RegExp(' ' + key + '="([^"]+)"', 'g'))].map((m) => Number(m[1]));
+    expect(Math.min(...values)).toBeCloseTo(0, 3);
+    expect(Math.max(...values)).toBeCloseTo([w, h, 2][i], 3);
+  }
+  expect(xml.match(/<mesh>/g)).toHaveLength(2);
+
+  await tool.locator('[name=base]').selectOption('thick');
+  await expect(tool.locator('#applied')).toBeHidden();
+  await expect(tool.locator('#label-help')).toContainText('Case changed');
+});

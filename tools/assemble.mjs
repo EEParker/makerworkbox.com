@@ -1,16 +1,18 @@
+import { prepareExamples } from './scad-examples.mjs';
 import { build } from '../apps/labels/app/node_modules/vite/dist/node/index.js';
 import { cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 
 rmSync('dist', { recursive: true, force: true });
 cpSync('apps/generators/dist', 'dist', { recursive: true });
-// These upstream binaries are only used by local Node tests and benchmarks.
-for (const file of ['openscad.js', 'openscad.wasm']) rmSync('dist/bins/lib/scadlite-v1/' + file);
 cpSync('apps/dashboard/index.html', 'dist/index.html');
 for (const file of ['workbox.js','workbox.css','layout.js','queue.js','queue-store.js','pack.js','projects.js'])
   cpSync('apps/dashboard/' + file, 'dist/' + file);
 for (const name of ['gridclick', 'bins', 'storehouse', 'labels']) cpSync('apps/dashboard/' + name + '.webp', 'dist/' + name + '.webp');
 cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });
+cpSync('apps/cad/dist/app', 'dist/cad', { recursive: true });
+prepareExamples('dist/cad/assets');
+cpSync('apps/cad/dist/source.zip', 'dist/cad/source.zip');
 
 await build({
   configFile: false,
@@ -18,7 +20,7 @@ await build({
   logLevel: 'error',
   build: { emptyOutDir: false, lib: { entry: 'apps/dashboard/validate.js', formats: ['es'], fileName: () => 'validate.js' } }
 });
-cpSync('apps/dashboard/handoff.js', 'dist/handoff.js');
+for (const file of ['handoff.js', 'cad.js','templates.js']) cpSync('apps/dashboard/' + file, 'dist/' + file);
 cpSync('apps/dashboard/icons', 'dist', { recursive: true });
 const icons = `
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -37,6 +39,13 @@ for (const page of ['index', 'gridclick/index', 'bins/index', 'bins/cases/index'
   const file = 'dist/' + page + '.html';
   writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', () => icons + shared + '</head>'));
 }
+
+// Apply the suite theme after the editor's own styles. Keep the upstream build intact.
+const cad = 'dist/cad/index.html';
+cpSync('apps/dashboard/cad.css','dist/cad/workbox.css');
+writeFileSync(cad, readFileSync(cad,'utf8')
+  .replace('<title>makerworkbox-scad</title>', '<title>SCAD editor · Maker Workbox</title>')
+  .replace('</head>', '<link rel="stylesheet" href="./workbox.css"></head>'));
 
 const about = 'dist/bins/about.html';
 writeFileSync(about, readFileSync(about, 'utf8').replace(

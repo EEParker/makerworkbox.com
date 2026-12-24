@@ -27,7 +27,7 @@ scad/Cullenect.scad
 
 MakerWorkbox browser edition
     Browser storage, WASM rendering and multipart export replace the server API.
-    The suite supplies OpenSCAD WASM through SCADLite. See /bins/notices/NOTICE.txt
-    and /bins/sources/ for runtime licenses, source archives and build details.
+    The suite supplies the OpenSCAD engine. See /bins/notices/NOTICE.txt and
+    /bins/sources/ for its license and source.
     The build decodes the bundled Latin font files from WOFF2 to TrueType.
     The individual font licenses follow in the generated license download.

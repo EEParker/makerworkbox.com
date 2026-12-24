@@ -72,6 +72,20 @@ export function parameters(s) {
   };
 }
 
+// A model as a library, its settings and the call after them, for the CAD editor. The call starts at
+// the first line that is `start`.
+export async function parts(url, library, start, settings) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error('Could not load the bin model.');
+  const source = (await response.text()).replaceAll('\r\n', '\n');
+  const at = source.indexOf('\n' + start + '\n');
+  if (at < 0) throw Error('The bin model has no line ' + start);
+  // Sizes that were calculated have more digits than anyone wants to read or edit.
+  const round = (_, value) => (typeof value === 'number' ? +value.toFixed(4) : value);
+  settings = JSON.parse(JSON.stringify(settings, round));
+  return { files: { [library]: source.slice(0, at + 1) }, library, settings, call: source.slice(at) };
+}
+
 export function render(engine, source, settings, define = parameters) {
   const defs = Object.entries(define(settings)).flatMap(([name, value]) => [
     '-D',

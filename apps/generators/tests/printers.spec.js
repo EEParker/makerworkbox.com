@@ -1,11 +1,25 @@
 import { test, expect } from '@playwright/test';
 
 const printer = {
-  id: 'a', name: 'Garage mini', width: 180, depth: 180, nozzle: 0.4, layer: 0.16,
-  ams: false, slicer: 'bambu', preset: '',
+  id: 'a',
+  name: 'Garage mini',
+  width: 180,
+  depth: 180,
+  nozzle: 0.4,
+  layer: 0.16,
+  ams: false,
+  slicer: 'bambu',
+  preset: '',
 };
-const use = (page, ...profiles) => page.evaluate((profiles) =>
-  localStorage.setItem('makerworkbox.printers.v1', JSON.stringify({ version: 1, active: profiles[0].id, profiles })), profiles);
+const use = (page, ...profiles) =>
+  page.evaluate(
+    (profiles) =>
+      localStorage.setItem(
+        'makerworkbox.printers.v1',
+        JSON.stringify({ version: 1, active: profiles[0].id, profiles }),
+      ),
+    profiles,
+  );
 
 test('saved printers are chosen, edited and removed with the keyboard', async ({ page }) => {
   await page.goto('/');
@@ -28,7 +42,15 @@ test('saved printers are chosen, edited and removed with the keyboard', async ({
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('header a[href="#about"]')).toBeFocused();
   expect(await page.evaluate(() => currentPrinter())).toEqual({
-    name: '<b>Shop</b>', width: 256, depth: 256, height: 256, nozzle: 0.4, layer: 0.2, ams: true, slicer: 'orca', preset: 'x1c',
+    name: '<b>Shop</b>',
+    width: 256,
+    depth: 256,
+    height: 256,
+    nozzle: 0.4,
+    layer: 0.2,
+    ams: true,
+    slicer: 'orca',
+    preset: 'x1c',
   });
   await page.reload();
   await page.evaluate(() => openPrinters());
@@ -43,7 +65,12 @@ test('saved printers are chosen, edited and removed with the keyboard', async ({
 
 test('damaged printer data is ignored', async ({ page }) => {
   await page.goto('/');
-  for (const value of ['{', 'null', '{"active":"a","profiles":[{"id":"a","name":"x","width":"9"}]}', '{"profiles":5}']) {
+  for (const value of [
+    '{',
+    'null',
+    '{"active":"a","profiles":[{"id":"a","name":"x","width":"9"}]}',
+    '{"profiles":5}',
+  ]) {
     await page.evaluate((v) => localStorage.setItem('makerworkbox.printers.v1', v), value);
     expect(await page.evaluate(() => currentPrinter())).toBeNull();
   }
@@ -53,10 +80,14 @@ test('open tools follow the shared printer', async ({ page }) => {
   await page.goto('/#gridclick');
   const grid = page.frameLocator('iframe[src="/gridclick/"]');
   await expect(grid.locator('[name=printer]')).toHaveValue('h3c');
-  await page.evaluate(() => { location.hash = '#labels'; });
+  await page.evaluate(() => {
+    location.hash = '#labels';
+  });
   const labels = page.frameLocator('iframe[src="/labels/"]');
   await expect(labels.getByLabel('Bed width (mm)')).toHaveValue('250');
-  await page.evaluate(() => { location.hash = '#bins'; });
+  await page.evaluate(() => {
+    location.hash = '#bins';
+  });
   const bins = page.frameLocator('iframe[src="/bins/"]');
   await bins.locator('#width').fill('5');
   await expect(bins.locator('#bed-warning')).toBeHidden();
@@ -67,11 +98,19 @@ test('open tools follow the shared printer', async ({ page }) => {
   await expect(grid.locator('[name=original_layer]')).toHaveValue('0.16');
   await expect(labels.getByLabel('Bed width (mm)')).toHaveCount(0);
   await expect(labels.getByText('Garage mini · 180 × 180')).toHaveCount(1);
-  await expect(labels.getByLabel(/Bambu AMS/)).not.toBeChecked();
-  await use(page, { ...printer, name: 'X1C', width: 256, depth: 256, layer: 0.2, ams: true, preset: 'x1c' });
+  await expect(labels.getByLabel('Print surface')).toHaveValue('');
+  await use(page, {
+    ...printer,
+    name: 'X1C',
+    width: 256,
+    depth: 256,
+    layer: 0.2,
+    ams: true,
+    preset: 'x1c',
+  });
   await expect(grid.locator('[name=printer]')).toHaveValue('x1c');
   await expect(bins.locator('#bed-warning')).toBeHidden();
-  await expect(labels.getByLabel(/Bambu AMS/)).toBeChecked();
+  await expect(labels.getByLabel('Print surface')).toHaveValue('flush');
 });
 
 test('a shared printer never overrides settings in a link', async ({ page }) => {
@@ -104,16 +143,24 @@ test('bins open a matching label draft without losing an unfinished one', async 
   await bin.getByRole('button', { name: /Make matching label/ }).click();
   const labels = page.frameLocator('iframe[src="/labels/"]');
   const dialog = labels.getByRole('dialog', { name: 'New label' });
-  await expect(dialog.getByRole('button', { name: 'Harbor Freight' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('button', { name: 'Harbor Freight' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(dialog.getByText('27.6 × 11 mm')).toHaveCount(1);
   await dialog.locator('#nl-t1').fill('M5');
-  await page.evaluate(() => { location.hash = '#bins'; });
+  await page.evaluate(() => {
+    location.hash = '#bins';
+  });
   const gf = page.frameLocator('iframe[src="/bins/"]');
   await gf.locator('#units').fill('2');
   await gf.getByRole('button', { name: /Make matching label/ }).click();
   await expect(dialog.locator('#nl-t1')).toHaveValue('M5');
   await dialog.getByRole('button', { name: 'Add label' }).click();
-  await expect(dialog.getByRole('button', { name: 'Gridfinity' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('button', { name: 'Gridfinity' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(dialog.getByText('78.0 × 11 mm')).toHaveCount(1);
   await expect(dialog.locator('#nl-t1')).toHaveValue('');
   await page.reload();
@@ -131,11 +178,27 @@ test('makeLabels adds a batch once, whether the planner is open or not', async (
   await expect(labels.locator('.library li')).toHaveCount(9);
   await page.reload();
   await expect(labels.locator('.library li')).toHaveCount(9);
-  const added = await page.evaluate(() => JSON.parse(localStorage.getItem('makerworkbox.labels.v1')).labels.slice(-3));
+  const added = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('makerworkbox.labels.v1')).labels.slice(-3),
+  );
   expect(added.map((l) => [l.text1.text, l.target, l.width_u, l.surface])).toEqual([
-    ['M3', 'hf', 1, 'emboss'], ['M4', 'hf', 1, 'emboss'], ['M3', 'gridfinity', 2, 'emboss']]);
-  for (const bad of [{ system: 'x', units: 1 }, { system: 'gf', units: 99 }])
-    expect(await page.evaluate((v) => { try { makeLabels(v); } catch (e) { return e.message; } }, bad)).toMatch(/Choose/);
+    ['M3', 'hf', 1, 'emboss'],
+    ['M4', 'hf', 1, 'emboss'],
+    ['M3', 'gridfinity', 2, 'emboss'],
+  ]);
+  for (const bad of [
+    { system: 'x', units: 1 },
+    { system: 'gf', units: 99 },
+  ])
+    expect(
+      await page.evaluate((v) => {
+        try {
+          makeLabels(v);
+        } catch (e) {
+          return e.message;
+        }
+      }, bad),
+    ).toMatch(/Choose/);
 });
 
 test('a bin with several sockets opens that many drafts, and cancel discards them', async ({ page }) => {
@@ -153,7 +216,9 @@ test('a bin with several sockets opens that many drafts, and cancel discards the
   await expect(grid.locator('tbody tr')).toHaveCount(9);
   await grid.getByRole('button', { name: 'Cancel' }).click();
   await expect(labels.locator('.library li')).toHaveCount(6);
-  await page.evaluate(() => { location.hash = '#storehouse'; });
+  await page.evaluate(() => {
+    location.hash = '#storehouse';
+  });
   await send.click();
   await grid.getByLabel('Row 7 text1').fill('M3');
   await grid.getByLabel('Row 8 text1').fill('M4');
@@ -163,8 +228,15 @@ test('a bin with several sockets opens that many drafts, and cancel discards the
   await grid.getByRole('button', { name: 'Save changes' }).click();
   await expect(grid).toHaveCount(0);
   await expect(labels.locator('.library li')).toHaveCount(10);
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('makerworkbox.labels.v1')).labels.slice(-4));
-  expect(saved.map((l) => [l.text1.text, l.target])).toEqual([['M3', 'hf'], ['M4', 'hf'], ['', 'hf'], ['Later', 'gridfinity']]);
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('makerworkbox.labels.v1')).labels.slice(-4),
+  );
+  expect(saved.map((l) => [l.text1.text, l.target])).toEqual([
+    ['M3', 'hf'],
+    ['M4', 'hf'],
+    ['', 'hf'],
+    ['Later', 'gridfinity'],
+  ]);
   await expect(labels.getByRole('button', { name: 'Download plate 3MF (10)' })).toBeVisible();
 });
 
@@ -191,4 +263,27 @@ test('a low build height warns on the actual mesh and prevents queue export', as
   await page.click('#dismiss');
   await use(page, { ...printer, height: 100 });
   await expect(bin.locator('#height-warning')).toBeHidden();
+});
+
+test('case layer follows the shared profile until edited locally', async ({ page }) => {
+  await page.goto('/');
+  await use(page, printer);
+  await page.goto('/#cases');
+  const tool = page.frameLocator('iframe[title=Cases]');
+  await expect(tool.locator('[name=layer]')).toHaveValue('0.16');
+  await tool.locator('[name=window]').check();
+  await tool.locator('[name=layer]').fill('0.18');
+  await use(page, { ...printer, layer: 0.24 });
+  await expect(tool.locator('[name=layer]')).toHaveValue('0.18');
+  await page.evaluate(() =>
+    window.makeLabels({
+      system: 'case',
+      units: 1,
+      nameplate: { width: 80, height: 14 },
+      size: 6,
+      title: 'Bits',
+    }),
+  );
+  const labels = page.frameLocator('iframe[title=Labels]');
+  await expect(labels.locator('#nl-surface')).toHaveValue('emboss');
 });

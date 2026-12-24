@@ -144,9 +144,9 @@ export function BulkPasteDialog({ meta, knownTags = [], onCancel, onDone }: {
                 <label className={cap} htmlFor="bulk-surface">Surface</label>
                 <select id="bulk-surface" className={field} value={template.surface}
                         onChange={(e) => set('surface', e.target.value as Label['surface'])}>
-                  <option value="emboss">Emboss (raised)</option>
-                  <option value="deboss">Deboss (recessed)</option>
-                  <option value="flush">Flush AMS inlay</option>
+                  <option value="emboss">Embossed</option>
+                  <option value="deboss">Recessed</option>
+                  <option value="flush">Flush</option>
                 </select>
               </div>
               <div className="col-span-2">

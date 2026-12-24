@@ -59,6 +59,13 @@ export function validate(action, input, schema) {
   return s;
 }
 
+// The settings that the OpenSCAD model has.
+export function definitions(s, schema) {
+  const own = new Set(['printer', 'printer_bed', 'body_material', 'peel_material', 'original_segment',
+    'original_part', 'original_copies']);
+  return Object.fromEntries(Object.keys(schema.defaults).filter((k) => !own.has(k)).map((k) => [k, s[k]]));
+}
+
 export function offsets(s) {
   if (s.original_part !== 'stack') return { [s.original_part]: [0] };
   const body = Array.from({ length: s.original_copies }, (_, i) => i * (4 + s.original_layer));
@@ -66,7 +73,7 @@ export function offsets(s) {
 }
 
 async function openScad(options) {
-  const { default: createOpenSCAD } = await import('../bins/lib/scadlite-v1/runtime.js');
+  const { default: createOpenSCAD } = await import('../bins/lib/openscad/openscad.js');
   return createOpenSCAD(options);
 }
 async function execute(files, defs, plan, factory) {
@@ -142,22 +149,7 @@ export function renderer(archive, schema, loadRust, factory = openScad) {
     function record(stage, t, segment, cacheHit = false) {
       steps.push({ stage, segment, ms: performance.now() - t, cacheHit });
     }
-    const defs = Object.fromEntries(
-      Object.keys(schema.defaults)
-        .filter(
-          (k) =>
-            ![
-              'printer',
-              'printer_bed',
-              'body_material',
-              'peel_material',
-              'original_segment',
-              'original_part',
-              'original_copies',
-            ].includes(k),
-        )
-        .map((k) => [k, s[k]]),
-    );
+    const defs = definitions(s, schema);
     const key = requested + JSON.stringify(defs);
     if (key !== lastKey) {
       cache.clear();

@@ -24,6 +24,7 @@ header svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1
 .rail [href="#storehouse"]{--tint:#f0dfaa}
 .rail [href="#labels"]{--tint:#ffc897}
 .rail [href="#kerfpath"]{--tint:#bbd8ff}
+.rail [href="#cad"]{--tint:#e7ccf4}
 .rail svg{color:var(--tint)}
 .rail a[aria-current]{background:var(--tint);color:#102a2a;box-shadow:inset 0 -3px #0002}
 .rail a[aria-current] svg{color:inherit}
@@ -32,19 +33,16 @@ header svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1
 [hidden] { display:none !important }
 main { max-width:1300px; margin:auto; padding:clamp(24px,5vh,64px) 5vw }
 h1 { font-size:clamp(36px,5vw,60px); letter-spacing:-.05em; font-weight:650; margin:0 }
-main nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px }
+main nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px }
 main a { background:white; border:1px solid #d5dcd7; border-radius:14px; padding:18px }
 main a:hover { border-color:#08715a; box-shadow:0 6px 20px #153e3110 }
 main svg, main img { width:100%; height:154px; background:#e5f2ec; stroke:#155c50; stroke-width:2; fill:none; border-radius:8px }
 .intro { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-bottom:24px }
 main a[href="#planner"] svg { background:#eee9fa; stroke:#665290; stroke-linejoin:round }
-@media(min-width:761px) {
-  main a[href="#planner"] { grid-column:1/-1; display:grid; grid-template-columns:156px 1fr; gap:5px 20px; padding:12px }
-  main a[href="#planner"] svg { grid-row:span 2; height:92px }
-  main a[href="#planner"] h2 { align-self:end; margin:0 }
-}
+
 main a[href="#labels"] img { background:#f8edd9; stroke:#924917 }
 main a[href="#kerfpath"] svg { background:#e7eef7; stroke:#355678 }
+main a[href="#cad"] svg { background:#f3eaf7; stroke:#67407c }
 h2 { font-size:20px; letter-spacing:-.03em; margin:16px 0 7px }
 h2 span { float:right; font-weight:400 }
 p { font-size:15px; line-height:1.5; margin:0; color:#516464 }
@@ -52,7 +50,7 @@ iframe { position:fixed; inset:var(--bar) 0 var(--dock); width:100%; height:calc
 iframe[inert] { visibility:hidden }
 main a[href="#storehouse"] img { background:#f5efce }
 main a[href="#bins"] img { background:#e1f1f3 }
-main img { display:block; object-fit:contain; min-width:0 }
+main svg, main img { display:block; object-fit:contain; min-width:0 }
 @media(min-width:761px) and (max-width:1110px) { main nav { grid-template-columns:repeat(2,1fr) } }
 @media(max-width:760px) {
   main nav { grid-template-columns:1fr; gap:12px }
@@ -66,7 +64,7 @@ main img { display:block; object-fit:contain; min-width:0 }
 @media(max-width:850px){
   :root{--bar:46px;--dock:calc(60px + env(safe-area-inset-bottom))}
   .brand span{display:inline}
-  .rail{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:var(--dock);padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:2px}
+  .rail{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));height:var(--dock);padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:2px}
   .rail a{flex-direction:column;gap:3px;font-size:clamp(10px,2.85vw,12px);height:52px;padding:0}
   .rail a span{display:none}
   .rail a::after{content:attr(data-short)}
@@ -117,9 +115,12 @@ header nav{flex:1;min-width:0}
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h11l8 8-10 10-9-9z"/><circle cx="8" cy="9" r="1.5"/></svg><span>Labels</span></a>
 <a aria-label="Cut optimizer" data-short="Cuts" href="#kerfpath" data-app="/cut-optimizer/">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 10h20M14 10v10M8 4v6"/></svg><span>Cut optimizer</span></a>
+<a aria-label="SCAD editor" data-short="SCAD" href="#cad" data-app="/cad/?embed=site">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg><span>SCAD</span></a>
 </div>
 <a class="info" href="#about" data-app="/bins/about.html" aria-label="About" title="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg></a>
 </nav>
+<button id="printer-profile" type="button" aria-label="Printer settings" title="Printer settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM16 12h2"/></svg><span></span></button>
 <button disabled id="workbox" data-panel="projects" aria-label="Projects, layout, print queue and printers" title="Projects, layout, print queue and printers"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v12H3z M3 12h18"/></svg><span>Projects</span><b hidden></b></button>
 <div id="workbox-theme" class="appearance" role="radiogroup" aria-label="Color theme">
   <label title="Light"><input type="radio" name="theme" value="light" aria-label="Light">
@@ -156,18 +157,23 @@ header nav{flex:1;min-width:0}
 <h2>Gridfinity bins <span>→</span></h2><p>Build Gridfinity bins with dividers and Cullenect label sockets.</p></a>
 <a href="#storehouse">
 <img src="/storehouse.webp" alt="" />
-<h2>Bins for Harbor Freight organizers <span>→</span></h2><p>Compatible with Storehouse 93928 (20 bins) and 93927 (8 bins).</p></a>
+<h2>HF bins <span>→</span></h2><p>Fit Harbor Freight Storehouse organizers 93928 and 93927.</p></a>
 <a href="#cases">
 <img src="/bins/cases/case.webp" alt="" />
 <h2>Cases <span>→</span></h2><p>Design a rugged Gridfinity case with a solid or clear lid.</p></a>
 <a href="#labels">
 <img src="/labels.webp" alt="" />
-<h2>Labels <span>→</span></h2><p>Print flush, multicolor snap labels for both bin systems.</p></a>
+<h2>Labels <span>→</span></h2><p>Make snap labels for bins and slide-in nameplates for cases.</p></a>
 <a href="#kerfpath">
 <svg viewBox="0 0 200 130" aria-hidden="true"><rect x="36" y="21" width="128" height="88" rx="2"/><path d="M36 48h128M36 75h80M116 48v61M67 75v34M92 21v27"/><path fill="#b1c7e3" d="M116 48h48v61h-48z"/></svg>
 <h2>Cut optimizer <span>→</span></h2><p>Optimize cut lists and lay out parts on sheet stock.</p></a>
+<a href="#cad">
+<svg viewBox="0 0 200 130" aria-hidden="true"><path d="M30 72l66-30 74 30-68 34zM30 72v14l72 34 68-34V72M102 106v14"/><ellipse fill="#d9bfe6" cx="100" cy="73" rx="24" ry="11"/><path d="M100 73V20m-6 9 6-9 6 9"/></svg>
+<h2>SCAD Editor <span>→</span></h2><p>Edit a generated part or design a model with OpenSCAD code and a 3D preview.</p></a>
 </nav>
 </main>
+<script src="/templates.js"></script>
+<script src="/cad.js"></script>
 <script>
 const home = document.querySelector('main');
 const links = [...document.querySelectorAll('header a[href^="#"]')];
@@ -204,6 +210,7 @@ function switchTool() {
     }
   }
   for (const [src, frame] of frames) frame.inert = src !== url;
+  window.routeTemplates();
 }
 window.addEventListener('hashchange', switchTool);
 switchTool();

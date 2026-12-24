@@ -1,5 +1,14 @@
 import { panel } from './panel.js';
-import { stacking, parameters, names, previewOnly, attribution } from './case-model.js';
+import {
+  prepareCaseFiles,
+  caseSource,
+  sources,
+  stacking,
+  parameters,
+  names,
+  previewOnly,
+  attribution,
+} from './case-model.js';
 import { zipSync, strToU8 } from '../lib/fflate.js';
 import { openSlicer } from '../slicer.js';
 import { bedWarning } from '../printer.js';
@@ -18,8 +27,68 @@ for (const el of controls) {
   )
     el.value = value;
 }
+let followLayer = !args.has('layer');
+function printerLayer() {
+  const layer = window.currentPrinter?.()?.layer;
+  if (followLayer) f.layer.value = layer >= 0.1 && layer <= 0.32 ? layer : f.layer.defaultValue;
+}
+printerLayer();
+window.addEventListener('printerchange', () => {
+  const old = f.layer.value;
+  printerLayer();
+  if (old !== f.layer.value) refresh();
+});
+let insert,
+  savedInsert = args.get('nameplate');
+function designQuery() {
+  const params = new URLSearchParams({ ...s, part });
+  if (insert) {
+    const { target, nameplate, text1, text2, fastener, hardware, surface, text_color, name } =
+      insert.label;
+    params.set(
+      'nameplate',
+      JSON.stringify({ target, nameplate, text1, text2, fastener, hardware, surface, text_color, name }),
+    );
+  } else if (savedInsert) params.set('nameplate', savedInsert);
+  return params;
+}
+window.applyNameplate = (label, mesh, project, plate) => {
+  const { width, height } = label.nameplate;
+  if (!active?.nameplate || active.nameplate.width !== width || active.nameplate.height !== height)
+    throw Error('The holder size changed. Open Design in Labels from the matching case.');
+  insert = {
+    label,
+    mesh,
+    project,
+    plate,
+    printer: JSON.stringify(window.currentPrinter?.()),
+    nameplate: label.nameplate,
+    dims: [width, height, label.surface === 'emboss' ? 2.2 : 2],
+  };
+  cache.clear();
+  part = 'assembled_closed';
+  refresh(0);
+};
+$('clear-label').onclick = () => {
+  insert = null;
+  savedInsert = null;
+  cache.clear();
+  refresh(0);
+};
+const designLabel = $('design-label');
+designLabel.onclick = () => {
+  if (active?.nameplate)
+    parent.makeLabels({
+      system: 'case',
+      units: 1,
+      nameplate: active.nameplate,
+      title: s.text.trim(),
+      size: s.size,
+    });
+};
 const embedded = window.frameElement && parent.enqueuePrint;
 $('queue').hidden = !embedded;
+$('cad').hidden = !embedded || !parent.editModel;
 const checkBed = bedWarning($('bed-warning'));
 const scene = import('../viewer.js').then((m) => m.viewer($('scene'), 0.74)).catch(() => null);
 const views = [...document.querySelectorAll('[data-view]')];
@@ -42,8 +111,12 @@ function status(text, busy = false) {
   $('generation').hidden = $('stop').hidden = !busy;
 }
 function block(value) {
-  for (const id of ['kit', 'queue', 'stl', 'mf', 'slicer'])
+  for (const id of ['kit', 'queue', 'cad', 'stl', 'mf', 'slicer'])
     $(id).disabled = value || (previewOnly(part) && !['kit', 'queue'].includes(id));
+  if (insert && part === 'label') {
+    $('cad').disabled = true;
+    $('stl').disabled = value || insert.label.surface === 'flush';
+  }
 }
 function stop() {
   revision++;
@@ -86,7 +159,15 @@ function settings() {
       : 'Join matching cases with side clips. Use the same clip settings on both cases.';
   f.grip.disabled = f.label.disabled = o.width < 3;
   f.third.disabled = o.width < 5;
-  $('lettering').hidden = !o.label || f.label.disabled;
+  designLabel.hidden = !window.frameElement || !parent.makeLabels || !o.label || f.label.disabled;
+  $('applied').hidden = $('clear-label').hidden = !insert;
+  if (insert)
+    $('applied').textContent =
+      (insert.label.name || insert.label.text1.text || 'Nameplate') +
+      (insert.label.surface === 'flush'
+        ? ' · Flush lettering appears raised in the assembly preview.'
+        : '');
+  $('lettering').hidden = !!insert || !o.label || f.label.disabled;
   $('stack-help').hidden = !o.stack;
   $('inside').textContent =
     o.width * 42 + ' × ' + o.depth * 42 + ' mm grid · ' + (o.bottom + o.lid) * 7 + ' mm nominal height';
@@ -99,7 +180,7 @@ function settings() {
     $('sheet-note').textContent = panel(o).note;
     $('svg').disabled = false;
   }
-  if ($('lettering').hidden) {
+  if (!o.label || f.label.disabled) {
     o.size = 8;
     o.text = '';
   }
@@ -145,9 +226,10 @@ function setup() {
     ' M3×' +
     length +
     (defs.Handle ? ' + 2 M3×' + (length === 30 ? 44 : 56) + ' with handle' : '');
-  history.replaceState(null, '', '?' + new URLSearchParams({ ...s, part }));
+  history.replaceState(null, '', '?' + designQuery());
 }
 function build(p, index, total) {
+  if (p === 'label' && insert) return Promise.resolve(insert);
   if (cache.has(p)) return Promise.resolve(cache.get(p));
   worker ??= new Worker('./worker.js', { type: 'module' });
   const stage = (message) => {
@@ -166,7 +248,7 @@ function build(p, index, total) {
       cache.set(p, data);
       resolve(data);
     };
-    worker.postMessage({ s, part: p });
+    worker.postMessage({ s, part: p, insert: previewOnly(p) ? insert?.mesh : undefined });
   });
 }
 async function show() {
@@ -175,6 +257,31 @@ async function show() {
     const [result, display] = await Promise.all([build(part, 0, 1), scene]);
     if (id !== revision) return;
     active = result;
+    if (savedInsert) {
+      const raw = savedInsert;
+
+      try {
+        const label = JSON.parse(raw);
+        if (
+          !result.nameplate ||
+          result.nameplate.width !== label.nameplate.width ||
+          result.nameplate.height !== label.nameplate.height
+        )
+          throw Error('The saved nameplate does not fit this holder.');
+        const { restoreNameplate } = await import('/labels/nameplate.js');
+        const restored = await restoreNameplate(label);
+        if (id !== revision) return;
+        savedInsert = null;
+        window.applyNameplate(restored.label, restored.mesh, restored.project, restored.plate);
+        return;
+      } catch (error) {
+        if (id !== revision) return;
+        $('clear-label').hidden = false;
+        $('label-help').textContent = 'Nameplate unavailable. ' + error.message;
+        throw error;
+      }
+    }
+    designLabel.disabled = !active.nameplate;
     if (display) {
       display.update(active.mesh, undefined, active.sheet);
       $('scene').hidden = false;
@@ -194,6 +301,7 @@ async function show() {
 }
 function refresh(delay = 300) {
   stop();
+  designLabel.disabled = true;
   active = null;
   $('scene').hidden = $('notice').hidden = $('retry').hidden = true;
   $('measure').textContent = '';
@@ -202,6 +310,28 @@ function refresh(delay = 300) {
   try {
     const next = settings();
     if (JSON.stringify(s) !== JSON.stringify(next)) cache.clear();
+    if (
+      insert &&
+      [
+        'base',
+        'width',
+        'bottom',
+        'handle',
+        'label',
+        'latch',
+        'screw',
+        'depth',
+        'lid',
+        'grip',
+        'stack',
+        'corners',
+      ].some((k) => s[k] !== next[k])
+    ) {
+      insert = null;
+      $('lettering').hidden = !next.label || f.label.disabled;
+      $('applied').hidden = $('clear-label').hidden = true;
+      $('label-help').textContent = 'Case changed. Reapply the matching label from Labels.';
+    }
     s = next;
     setup();
     status('Updating preview…', true);
@@ -219,6 +349,7 @@ $('fit-handle').onclick = () => {
   refresh(0);
 };
 form.oninput = (e) => {
+  if (e.target === f.layer) followLayer = false;
   if (['clips', 'handle', 'latch', 'label', 'stack'].includes(e.target.name)) part = 'assembled_closed';
   if (['text', 'size'].includes(e.target.name)) part = 'label';
   if (['window', 'bars', 'layer', 'sheet', 'play'].includes(e.target.name) && !previewOnly(part))
@@ -231,7 +362,13 @@ form.onreset = () => {
   block(true);
   status('Resetting…', true);
   part = 'bottom';
-  timer = setTimeout(() => refresh(0), 0);
+  timer = setTimeout(() => {
+    followLayer = true;
+    printerLayer();
+    insert = null;
+    cache.clear();
+    refresh(0);
+  }, 0);
 };
 $('retry').onclick = () => refresh(0);
 $('stop').onclick = () => {
@@ -258,6 +395,63 @@ function download(name, data) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 $('svg').onclick = () => download(prefix() + '-panel.svg', panel(s).svg);
+$('cad').onclick = async () => {
+  const id = revision;
+  const settings = parameters(s, part);
+  const library = 'rugged-box-gridfinity.scad';
+  try {
+    block(true);
+    const files = Object.fromEntries(
+      await Promise.all(
+        [...sources, 'LICENSE', 'gridfinity-rebuilt-openscad/LICENSE'].map(async (name) => {
+          const response = await fetch('./models/' + name);
+          if (!response.ok) throw Error('Could not load the case model.');
+          return [name, await response.text()];
+        }),
+      ),
+    );
+    if (part === 'label') {
+      const font = await fetch('/labels/engine/roboto-condensed-latin-700-normal.ttf');
+      if (!font.ok) throw Error('Could not load the label font.');
+      const license = await fetch('/labels/licenses.txt');
+      if (!license.ok) throw Error('Could not load the label font license.');
+      files['font-licenses.txt'] = await license.text();
+      files['condensed.ttf'] = new Uint8Array(await font.arrayBuffer());
+    }
+    if (id !== revision) return;
+    prepareCaseFiles(files);
+    files[library] = caseSource(files, s).replace(/^main\(\);/m, '');
+    let call = 'main();';
+    if (s.window) {
+      // Keep derived dimensions out of the editor's independent controls.
+      for (const key of ['Panel_X', 'Panel_Y', 'Seat_Z', 'Resume_Z', 'Gridfinity_Stackable'])
+        delete settings[key];
+      settings.Sheet_MM = s.sheet;
+      call = `/* [Hidden] */
+Panel_X = 42 * Width - 14;
+Panel_Y = 42 * Length - 14;
+Gridfinity_Stackable = false;
+Seat_Z = ceil(0.6 / Layer_MM - 1e-8) * Layer_MM;
+Resume_Z = Seat_Z + ceil((Sheet_MM + 0.1) / Layer_MM - 1e-8) * Layer_MM;
+assert(Layer_MM >= 0.1 && Layer_MM <= 0.32, "Layer height must be 0.1–0.32 mm.");
+assert(Sheet_MM >= 1 && Sheet_MM <= 3, "Use a 1–3 mm sheet.");
+echo("Panel (mm)", Panel_X, Panel_Y, "Pause after layer", round(Resume_Z / Layer_MM));
+main();`;
+    }
+    parent.editModel({
+      template: { origin: window.frameElement, hash: '#cases', query: location.search },
+      name: prefix() + '-' + part,
+      files,
+      library,
+      settings,
+      call,
+    });
+  } catch (error) {
+    if (id === revision) fail(error.message);
+  } finally {
+    if (id === revision) block(false);
+  }
+};
 $('stl').onclick = () => download(prefix() + '-' + part + '.stl', active.mesh);
 $('mf').onclick = () => download(prefix() + '-' + part + '.3mf', active.project);
 $('slicer').onclick = () => {
@@ -283,7 +477,10 @@ async function buildSet(queue) {
       list.push(kit[p] + ' × ' + name + ' · ' + result.dims.join(' × ') + ' mm');
       files[name + '-print-' + kit[p] + '.3mf'] = result.project;
       jobs.push({
-        kind: 'bin',
+        kind: p === 'label' && insert ? 'labels' : 'bin',
+        ...(result.plate
+          ? { width: result.plate.plate_x, depth: result.plate.plate_y, printer: insert.printer }
+          : {}),
         name:
           'Case · ' +
           names[p] +

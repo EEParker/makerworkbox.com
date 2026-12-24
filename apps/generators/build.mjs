@@ -10,8 +10,6 @@ import {
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { zipSync, strToU8 } from 'fflate';
-import pins from './tools/source-pins.json' with { type: 'json' };
-import { engine, digests } from './tools/engine.mjs';
 import { profiles } from './tools/profiles.mjs';
 
 execFileSync(
@@ -52,15 +50,8 @@ writeFileSync(
 );
 for (const name of ['bin.scad', 'Gridfinity-LICENSE.txt'])
   cpSync('vendor/' + name, 'dist/bins/lib/' + name);
-const runtime = 'dist/bins/lib/scadlite-v1/';
-mkdirSync(runtime, { recursive: true });
-cpSync('vendor/scadlite/LICENSE', runtime + 'LICENSE');
-cpSync('tools/runtime.js', runtime + 'runtime.js');
-const integrity = Object.fromEntries(Object.entries(digests).map(([name, digest]) =>
-  [name, 'sha256-' + Buffer.from(digest, 'hex').toString('base64')]));
-const base = 'https://cdn.jsdelivr.net/gh/' + pins.SCADLite.replace('/scadlite/', '/scadlite@') + '/libs/';
-writeFileSync(runtime + 'pins.js', 'export default ' + JSON.stringify({ base, integrity }) + ';\n');
-for (const [name, data] of Object.entries(await engine())) writeFileSync(runtime + name, data);
+// The engine of the CAD editor, with the interface of OpenSCAD's WebAssembly build.
+cpSync('../cad/dist/engine', 'dist/bins/lib/openscad', { recursive: true });
 cpSync('gridclick', 'dist/gridclick', { recursive: true });
 cpSync(
   'rust/target/wasm32-unknown-unknown/release/gridclick.wasm',

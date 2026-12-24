@@ -17,7 +17,7 @@ Gridfinity Rugged Storage Box by smkent (bulbasaur0)
 https://github.com/smkent/monoscad/tree/75d44f287daa04e555bb1436125bb62afc413a97/gridfinity/rugged-box
 CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 Maker Workbox uses the original rugged box model and library, with browser
-rendering parameters, part selection and hardware checks. The clear lid adaptation
+rendering parameters, part selection, 0.001 mm overlaps at the lid seal and stacking base, and hardware checks. The clear lid adaptation
 adds a captured window with optional staggered grid ribs. The case models,
 adaptations and case illustration are distributed under CC BY-SA 4.0.
 Gridfinity Rebuilt by Kenneth Hodson, based on Gridfinity by Zachary Freedman
@@ -52,15 +52,9 @@ The Workshop edition adapts the interface, inlays and project export.
 The original projects do not sponsor or endorse this edition.
 
 Geometry engine
-SCADLite, copyright (c) 2026 Michael Young, GNU GPL v2
-https://github.com/myoung8223/scadlite/tree/6b2cb7851136398dec8bcce1bfdf5418c35e64c7
-SCADLite is the distribution source of the unchanged OpenSCAD engine and
-JavaScript glue. The SCADLite editor and fonts are excluded. MakerWorkbox
-supplies its own instance loader and reuses the compiled module.
-OpenSCAD, copyright (c) 2009–2026 Clifford Wolf, Marius Kintel and contributors.
-OpenSCAD source (src/openscad.cc) grants GPL v2 or later. See the CGAL
-exception in OpenSCAD-COPYING.txt and the upstream component licenses.
-The engine reports OpenSCAD 2026.06.04 (git d30e3e07), Emscripten 4.0.10.
+OpenSCAD models run in makerworkbox-scad, GNU GPL v3. It is an independent
+implementation of the OpenSCAD language. Source: /cad/source.zip
+Its libraries and fonts are listed in /cad/licenses.txt
 Manifold for GridClick, Apache License 2.0
 https://github.com/elalish/manifold
 
@@ -76,3 +70,5 @@ https://makerworld.com/en/models/2019539
 The replacement bin concept was inspired by the small bin with a label ledge.
 https://makerworld.com/en/models/1840648
 The original MakerWorld meshes are not included.
+
+Maker Workbox rotates the slide-in case label in assembly previews. The label editor generates a rounded, beveled insert sized to the case holder.

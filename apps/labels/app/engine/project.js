@@ -18,7 +18,7 @@ export function project(items, { placements, preview, ams, plate_x, plate_y, pri
     const { meshes, label } = item
     const color = label.text_color.toUpperCase()
     if (meshes.length > 1 && !colors.slice(1).includes(color)) colors.push(color)
-    if (colors.length > 4) throw Error('Choose at most three marking colors per AMS plate.')
+    if (colors.length > 4) throw Error('Choose at most three marking colors per multicolor plate.')
     const name = escape(label.name || label.text1.text || 'Label')
     item.parent = id + meshes.length
     item.count = 0
@@ -30,7 +30,7 @@ export function project(items, { placements, preview, ams, plate_x, plate_y, pri
       if (ams && !preview)
         mesh = mesh.replace(
           / y="([^"]+)" z="([^"]+)"/g,
-          (_, y, z) => ` y="${(11 - y).toFixed(6)}" z="${(1.2 - z).toFixed(6)}"`,
+          (_, y, z) => ` y="${((label.target==='case'?label.nameplate.height:11) - y).toFixed(6)}" z="${((label.target==='case'?2:1.2) - z).toFixed(6)}"`,
         )
       resources += `<object id="${id}" name="${title}" type="model" pid="1" pindex="${slot - 1}">${mesh}</object>`
       objects += `<part id="${id}" subtype="normal_part">${meta('name', title)}${meta('extruder', slot)}${meta('matrix', '1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1')}</part>`

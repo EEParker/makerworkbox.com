@@ -6,14 +6,11 @@ import { unzipSync, strFromU8 } from 'fflate';
 const archive = name => unzipSync(readFileSync('dist/' + name));
 test('source and license downloads accompany the generated artifacts', () => {
   const source = archive('bins/sources/workshop.zip');
-  for (const file of ['LICENSE','build.mjs','rust/Cargo.toml','rust/src/lib.rs','scad/seat.scad',
-    'notices/NOTICE.txt','notices/OpenSCAD-COPYING.txt','notices/LGPL-3.0.txt',
+  for (const file of ['LICENSE','build.mjs','tape-fields.html','rust/Cargo.toml','rust/src/lib.rs','scad/seat.scad',
+    'notices/NOTICE.txt','notices/LGPL-3.0.txt',
     'notices/Planner-MIT.txt','notices/Cullenect-MIT.txt','tools/profiles.mjs'])
     assert.ok(source[file]?.length, file);
-  assert.ok(source['tools/engine.mjs']);
-  assert.ok(!source['vendor/scadlite/openscad.js']);
-  const pins = JSON.parse(strFromU8(source['tools/source-pins.json']));
-  assert.ok(readFileSync('dist/bins/sources/index.html', 'utf8').includes(pins.SCADLite.replace('/scadlite/', '/scadlite/archive/')));
+  assert.match(readFileSync('dist/bins/sources/index.html', 'utf8'), /href="\/cad\/source\.zip"/);
   const models = archive('gridclick/model.zip');
   for (const name of ['LICENSE','gridfinity-rebuilt-openscad/LICENSE','Workshop-NOTICE.txt'])
     assert.ok(models[name]?.length, name);
