@@ -19,13 +19,23 @@ await build({
   build: { emptyOutDir: false, lib: { entry: 'apps/dashboard/validate.js', formats: ['es'], fileName: () => 'validate.js' } }
 });
 cpSync('apps/dashboard/handoff.js', 'dist/handoff.js');
+cpSync('apps/dashboard/icons', 'dist', { recursive: true });
+const icons = `
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Maker Workbox">
+<meta name="theme-color" content="#112e2c">
+`;
 // Inline the shared controls so all tools, including deep links, have the same theme at first paint.
 const shared = '<script>' + readFileSync('apps/dashboard/theme.js', 'utf8') +
   '\n' + readFileSync('apps/dashboard/printers.js', 'utf8') +
   '</script><style>' + readFileSync('apps/dashboard/shared.css', 'utf8') + readFileSync('apps/dashboard/printers.css', 'utf8') + '</style>';
 for (const page of ['index', 'gridclick/index', 'bins/index', 'bins/storehouse', 'labels/index', 'cut-optimizer/index', 'bins/about']) {
   const file = 'dist/' + page + '.html';
-  writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', () => shared + '</head>'));
+  writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', () => icons + shared + '</head>'));
 }
 
 const about = 'dist/bins/about.html';
