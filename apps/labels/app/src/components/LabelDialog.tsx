@@ -82,7 +82,7 @@ export function LabelDialog({ mode, initial, meta, knownTags = [], onCancel, onS
               <div className="grid gap-2 sm:grid-cols-3">
                 <div>
                   <label className={cap} htmlFor="nl-w">Label width (U)</label>
-                  <input id="nl-w" className={field} type="number" step="0.1" min="0.5" max="8"
+                  <input id="nl-w" className={field} type="number" step={label.target === 'hf' ? 0.1 : 1} min={label.target === 'hf' ? 0.5 : 1} max="8"
                          value={label.width_u}
                          onChange={(e) => set('width_u', Number(e.target.value))} />
                 </div>

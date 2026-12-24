@@ -22,15 +22,40 @@ export function PlatePreview({ estimate, onClose }: {
   estimate: PlateEstimate
   onClose: () => void
 }) {
-  const mountRef = useRef<HTMLDivElement>(null)
-  const [done, setDone] = useState(0)
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialog(dialogRef, onClose)
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+         role="dialog" aria-modal="true" aria-label="Plate preview"
+         onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div ref={dialogRef} className="flex h-full max-h-[46rem] w-full max-w-5xl flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-100">Build plate preview</h2>
+            <p className="text-xs text-slate-500">
+              {estimate.parts} parts · {estimate.rows} rows · {estimate.used_y.toFixed(0)}mm deep
+              · plate {estimate.plate_x}×{estimate.plate_y}mm
+            </p>
+          </div>
+          <button className="text-slate-400 hover:text-slate-100" onClick={onClose} aria-label="Close">✕</button>
+        </header>
+
+        <PlateView estimate={estimate} />
+      </div>
+    </div>
+  )
+}
+
+export function PlateView({estimate}: {estimate: PlateEstimate}) {
+  const mountRef = useRef<HTMLDivElement>(null)
+  const [done, setDone] = useState(0)
   const [total, setTotal] = useState(0)
   const [current, setCurrent] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
+    setDone(0)
+    setError('')
     const mount = mountRef.current!
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 5000)
@@ -89,7 +114,12 @@ export function PlatePreview({ estimate, onClose }: {
       const { clientWidth: w, clientHeight: h } = mount
       if (!w || !h) return
       renderer.setSize(w, h, false)
-      camera.aspect = w / h
+      if (camera.aspect !== w / h) {
+        camera.aspect = w / h
+        const distance = Math.max((used.x1-used.x0)/camera.aspect, used.y1-used.y0, 28) * 1.85
+        camera.position.set(cx, cy - distance * 0.35, distance)
+        controls.update()
+      }
       camera.updateProjectionMatrix()
     }
     const ro = new ResizeObserver(resize)
@@ -154,24 +184,9 @@ export function PlatePreview({ estimate, onClose }: {
   const pct = total ? Math.round((done / total) * 100) : 0
   const working = total > 0 && done < total
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
-         role="dialog" aria-modal="true" aria-label="Plate preview"
-         onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div ref={dialogRef} className="flex h-full max-h-[46rem] w-full max-w-5xl flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-100">Build plate preview</h2>
-            <p className="text-xs text-slate-500">
-              {estimate.parts} parts · {estimate.rows} rows · {estimate.used_y.toFixed(0)}mm deep
-              · plate {estimate.plate_x}×{estimate.plate_y}mm
-            </p>
-          </div>
-          <button className="text-slate-400 hover:text-slate-100" onClick={onClose} aria-label="Close">✕</button>
-        </header>
-
+  return <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1 p-4">
-          <div ref={mountRef} className="h-full min-h-[16rem] w-full cursor-grab overflow-hidden rounded-xl border border-slate-700 active:cursor-grabbing" />
+          <div ref={mountRef} className="h-full min-h-0 w-full cursor-grab overflow-hidden rounded-xl border border-slate-700 active:cursor-grabbing" />
         </div>
 
         <footer className="space-y-2 border-t border-slate-800 px-5 py-3">
@@ -191,7 +206,5 @@ export function PlatePreview({ estimate, onClose }: {
           </div>
           {error && <p className="text-xs text-red-400">{error}</p>}
         </footer>
-      </div>
     </div>
-  )
 }

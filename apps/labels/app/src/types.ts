@@ -21,7 +21,9 @@ export interface Fastener {
   security: boolean
 }
 
+export type Setting = 'target' | 'font' | 'surface' | 'text_color' | 'backward_compatible'
 export interface Label {
+  overrides?: Setting[]
   id: string
   name: string
   qty: number

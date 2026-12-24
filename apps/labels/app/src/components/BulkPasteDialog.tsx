@@ -5,7 +5,7 @@ import { api } from '../api'
 import { FastenerPicker, HardwarePicker } from './IconPicker'
 import { TagInput } from './TagInput'
 import type { Label, Meta } from '../types'
-import { emptyLabel } from '../types'
+import { withDefaults } from '../defaults'
 
 const field = 'w-full rounded-md border border-slate-700 bg-slate-800 px-2 py-1.5 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none'
 const cap = 'block text-[11px] font-medium uppercase tracking-wide text-slate-400'
@@ -30,7 +30,7 @@ export function BulkPasteDialog({ meta, knownTags = [], onCancel, onDone }: {
   const [text, setText] = useState('')
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialog(dialogRef, onCancel)
-  const [template, setTemplate] = useState<Label>(() => emptyLabel())
+  const [template, setTemplate] = useState<Label>(() => withDefaults(api.defaults()))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -130,7 +130,7 @@ export function BulkPasteDialog({ meta, knownTags = [], onCancel, onDone }: {
               <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className={cap} htmlFor="bulk-width">Width (U)</label>
-                <input id="bulk-width" className={field} type="number" step="0.1" min="0.5" max="8"
+                <input id="bulk-width" className={field} type="number" step={template.target === 'hf' ? 0.1 : 1} min={template.target === 'hf' ? 0.5 : 1} max="8"
                        value={template.width_u}
                        onChange={(e) => set('width_u', Number(e.target.value))} />
               </div>

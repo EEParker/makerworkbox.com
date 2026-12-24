@@ -1,5 +1,6 @@
 import { emptyLabel, labelTitle, labelWidthMm } from './types'
 import type { FitReport, Label, PlateEstimate, PlateSettings } from './types'
+import { defaultsFor, withDefaults, settings, type Defaults } from './defaults'
 import catalog from './catalog.json'
 
 const key = 'makerworkbox.labels.v1'
@@ -16,6 +17,7 @@ function validate(item: Label): Label {
   const f = l.fastener
   if (
     !item ||
+    (l.overrides !== undefined && (!Array.isArray(l.overrides) || !l.overrides.every(k => settings.includes(k)))) ||
     typeof item !== 'object' ||
     !/^[a-zA-Z0-9_-]{0,128}$/.test(l.id) ||
     Array.isArray(item) ||
@@ -55,7 +57,6 @@ function validate(item: Label): Label {
       Math.abs(t.dy) > 50
     )
       throw Error('Invalid text settings.')
-  if (l.width_u !== 1) l.backward_compatible = false
   return l
 }
 function stamp(item: Label): Label {
@@ -67,14 +68,21 @@ function stamp(item: Label): Label {
     updated_at: now,
   })
 }
-function save(list: Label[]) {
+function getDefaults(): Defaults {
+  const stored = JSON.parse(localStorage.getItem(key) || 'null')
+  return stored?.defaults ?? defaultsFor()
+}
+function save(list: Label[], defaults = getDefaults()) {
   if (new Set(list.map((l) => l.id)).size !== list.length) throw Error('Duplicate label IDs.')
-  localStorage.setItem(key, JSON.stringify(list))
+  localStorage.setItem(key, JSON.stringify({labels:list, defaults}))
   return list
 }
 function library(): Label[] {
   const data = localStorage.getItem(key)
-  if (data) return JSON.parse(data)
+  if (data) {
+    const stored = JSON.parse(data)
+    return Array.isArray(stored) ? stored : stored.labels
+  }
   const examples = ['M3 x 12', 'M4 x 20', 'M3', 'M4', 'M3', 'Ferrules'].map((text, i) => {
     const l = emptyLabel()
     l.name = [
@@ -222,6 +230,12 @@ function single(l: Label, ams: boolean, preview = false, fmt = '3mf') {
   }
 }
 export const api = {
+  defaults: getDefaults,
+  saveGrid: (list:Label[], defaults:Defaults, original:Label[], prior:Defaults) => {
+    if (JSON.stringify(library()) !== JSON.stringify(original) || JSON.stringify(getDefaults()) !== JSON.stringify(prior))
+      throw Error('The library changed in another tab. Reload before editing again.')
+    return save(list.map(validate), defaultsFor(validate(withDefaults(defaults))))
+  },
   list: async () => library(),
   settings: async (): Promise<PlateSettings> =>
     JSON.parse(localStorage.getItem(settingsKey) || 'null') ?? { plate_x: 250, plate_y: 250, gap: 3 },
@@ -244,13 +258,13 @@ export const api = {
     save(library().filter((l) => l.id !== id))
   },
   reorder: async (ids: string[]) => save([...ids.map(find), ...library().filter((l) => !ids.includes(l.id))]),
-  importLibrary: async (labels: Label[]) =>
+  importLibrary: async (labels: Label[], defaults:Defaults = defaultsFor()) =>
     save(
       labels.map((l) => {
         if (!l || typeof l !== 'object' || Array.isArray(l) || !l.text1 || !l.text2)
           throw Error('Invalid label backup.')
         return stamp(l)
-      }),
+      }), defaultsFor(validate(withDefaults(defaults))),
     ),
   bulkCreate: async (text: string, template: Label) => {
     const items: Label[] = []
@@ -333,7 +347,7 @@ export function slicerChoice(title: string, name: string, model: Model) {
 }
 
 export function backupLibrary() {
-  const data = JSON.stringify({ version: 1, labels: library() }, null, 2)
+  const data = JSON.stringify({ version: 2, defaults:getDefaults(), labels: library() }, null, 2)
   saveFile(new Blob([data], { type: 'application/json' }), 'cullenect-labels.json')
 }
 

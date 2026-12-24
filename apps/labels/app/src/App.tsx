@@ -7,9 +7,11 @@ import { AccessoriesDialog } from './components/AccessoriesDialog'
 import { BulkPasteDialog } from './components/BulkPasteDialog'
 import { LabelDialog } from './components/LabelDialog'
 import { LabelList } from './components/LabelList'
-import { PlatePreview } from './components/PlatePreview'
+import { PlatePreview, PlateView } from './components/PlatePreview'
 import { Preview } from './components/Preview'
 import type { Label, PlateEstimate, PlateSettings } from './types'
+import { withDefaults } from './defaults'
+import { LabelGrid } from './components/LabelGrid'
 import { emptyLabel, labelTitle } from './types'
 
 const btn = 'rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-200 hover:border-slate-500 hover:text-white disabled:opacity-40'
@@ -25,6 +27,8 @@ export default function App() {
   const [labels, setLabels] = useState<Label[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Label | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const [allEstimate, setAllEstimate] = useState<PlateEstimate | null>(null)
   const [platePreview, setPlatePreview] = useState(false)
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [plate, setPlate] = useState<PlateSettings>({ plate_x: 250, plate_y: 250, gap: 3 })
@@ -32,6 +36,7 @@ export default function App() {
   const [estimate, setEstimate] = useState<PlateEstimate | null>(null)
   const [busy, setBusy] = useState('')
   const [toast, setToast] = useState('')
+  const [gridOpen, setGridOpen] = useState(false)
   const [newOpen, setNewOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
@@ -85,7 +90,7 @@ export default function App() {
     return () => { current = false; clearTimeout(timer) }
   }, [checked, plate, labels, ams])
 
-  const select = (id: string) => setSelectedId(id)
+  const select = (id: string) => { setShowAll(false); setSelectedId(id) }
   const edit = (id: string) => {
     const found = labels.find((l) => l.id === id)
     if (found) { setSelectedId(id); setEditing(found) }
@@ -126,14 +131,9 @@ export default function App() {
     setLabels((prev) => prev.map((l) => (l.id === id ? updated : l)))
   }
 
-  const move = async (id: string, dir: -1 | 1) => {
-    const i = labels.findIndex((l) => l.id === id)
-    const j = i + dir
-    if (i < 0 || j < 0 || j >= labels.length) return
-    const next = [...labels]
-    ;[next[i], next[j]] = [next[j], next[i]]
-    setLabels(next)
-    await api.reorder(next.map((l) => l.id))
+  const move = async (ids: string[]) => {
+    try { setLabels(await api.reorder(ids)) }
+    catch(e) { flash((e as Error).message) }
   }
 
   const toggle = (id: string) =>
@@ -143,6 +143,17 @@ export default function App() {
     type: 'plate' as const,
     settings: { label_ids: all ? labels.map(l => l.id) : [...checked], ...plate, ams_flush: ams },
   })
+
+  useEffect(() => {
+    if (!showAll) return
+    let active = true
+    setAllEstimate(null)
+    const timer = setTimeout(() => {
+      api.plateEstimate({label_ids: labels.map(l => l.id), ...plate, ams_flush: ams})
+        .then(plan => { if (active) setAllEstimate(plan) })
+    }, 200)
+    return () => { active = false; clearTimeout(timer) }
+  }, [showAll, labels, plate, ams])
 
   const openProject = () => {
     const choices = []
@@ -173,7 +184,7 @@ export default function App() {
       const incoming: Label[] = Array.isArray(parsed) ? parsed : parsed.labels
       if (!Array.isArray(incoming)) throw new Error('expected a labels array')
       if (!confirm(`Replace the library with ${incoming.length} imported labels?`)) return
-      await api.importLibrary(incoming)
+      await api.importLibrary(incoming, parsed.defaults)
       await refresh(true)
       flash(`Imported ${incoming.length} labels.`)
     } catch (e) { flash(`Import failed: ${(e as Error).message}`) }
@@ -190,6 +201,7 @@ export default function App() {
         <div><h1 className="font-semibold text-lg">Label planner</h1><div className="text-xs text-slate-400">Saved in this browser · Back up before switching devices</div></div>
         <button className={btn} onClick={() => setAboutOpen(true)} title="How to size and print labels">Help</button>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button className={btn} onClick={() => setGridOpen(true)}>Quick edit &amp; defaults</button>
           <button className={btnPrimary} onClick={() => setNewOpen(true)}>+ New label</button>
           <button className={btn} onClick={() => setBulkOpen(true)}>Paste labels</button>
           <button className={btn} onClick={() => setAccessoriesOpen(true)}>Socket models</button>
@@ -242,15 +254,21 @@ export default function App() {
             intrinsic size, the plate controls) would otherwise widen the track and push the
             editor column off the right edge of the page. */}
         <div className="flex min-h-0 min-w-0 flex-col">
-          {selected && <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-800">
+          {selected && <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-slate-800">
+            <div role="group" aria-label="Label preview" className="flex overflow-hidden rounded-lg border border-slate-700">
+              {['Single','All'].map((title,i) => <button key={title} aria-pressed={showAll === !!i}
+                onClick={() => setShowAll(!!i)}
+                className="px-3 py-2 text-sm font-medium aria-pressed:bg-emerald-600 aria-pressed:text-white">{title}</button>)}
+            </div>
+            {showAll ? <strong>All labels · {labels.reduce((n,l)=>n+l.qty,0)} copies</strong> : <>
             <strong className="truncate">{labelTitle(selected)}</strong>
             <span className="text-xs text-slate-400">{selected.target==='hf'?'Storehouse':'Gridfinity'} · {ams ? 'flush' : selected.surface}</span>
-            <button className={btn+' ml-auto'} onClick={()=>edit(selected.id)}>Edit label</button>
+            <button className={btn+' ml-auto'} onClick={()=>edit(selected.id)}>Edit label</button></>}
           </div>}
           {/* A real minimum height so the preview stays legible when the layout stacks —
               as a flex child of an auto-height column it otherwise collapsed to ~60px. */}
           <div className="min-h-[20rem] flex-1 lg:min-h-0">
-            {selected ? <Preview label={ams ? {...selected, surface: 'flush'} : selected} /> : (
+            {showAll && labels.length ? allEstimate?.fits ? <PlateView estimate={allEstimate}/> : <p className="p-4">{allEstimate?.message || "Checking layout…"}</p> : selected ? <Preview label={ams ? {...selected, surface: 'flush'} : selected} /> : (
               <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-700 text-slate-500">
                 Select or add a label to preview it.
               </div>
@@ -304,9 +322,16 @@ export default function App() {
 
       </main>
 
+      {gridOpen && <LabelGrid labels={labels} close={()=>setGridOpen(false)} save={rows=>{
+        setLabels(rows)
+        setGridOpen(false)
+        flash('Saved labels and defaults.')
+      }}/>}
+
       {newOpen && (
         <LabelDialog
           mode="create"
+          initial={withDefaults(api.defaults())}
           meta={meta}
           knownTags={knownTags}
           onCancel={() => setNewOpen(false)}

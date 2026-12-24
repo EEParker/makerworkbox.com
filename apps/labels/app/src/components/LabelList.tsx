@@ -16,7 +16,7 @@ interface Props {
   onQty: (id: string, qty: number) => void
   onDuplicate: (id: string) => void
   onDelete: (id: string) => void
-  onMove: (id: string, dir: -1 | 1) => void
+  onMove: (ids: string[]) => void
   activeTags: string[]
   onTagsChange: (tags: string[]) => void
 }
@@ -25,6 +25,7 @@ export function LabelList(props: Props) {
   const { labels, selectedId, dirtyId, checked } = props
   const [query, setQuery] = useState('')
 
+  const [drop, setDrop] = useState('')
   const q = query.trim().toLowerCase()
   const { activeTags } = props
   const allTags = [...new Set(labels.flatMap((l) => l.tags))].sort()
@@ -34,6 +35,17 @@ export function LabelList(props: Props) {
     // Every active tag must be present — narrowing, not widening, which is what you want
     // when you're hunting for one bin's labels.
     .filter((l) => activeTags.every((t) => l.tags.includes(t)))
+
+  function move(from: number, to: number) {
+    setDrop('')
+    if (to < 0 || to >= visible.length || from === to) return
+    // Keep filtered-out labels in their original slots.
+    const order = visible.map(l => l.id)
+    const slots = new Set(order)
+    order.splice(to, 0, ...order.splice(from, 1))
+    let index = 0
+    props.onMove(labels.map(l => slots.has(l.id) ? order[index++] : l.id))
+  }
 
   const toggleTag = (t: string) =>
     props.onTagsChange(activeTags.includes(t)
@@ -77,16 +89,45 @@ export function LabelList(props: Props) {
       )}
 
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
-        {visible.map((l) => {
+        {visible.map((l, index) => {
           const active = l.id === selectedId
           return (
-            <li key={l.id}>
+            <li key={l.id} data-slot={index} className={drop === l.id ? "ring-2 ring-emerald-500 rounded-lg" : ""}>
               <div
-                className={`group flex items-center gap-2 rounded-lg border px-2 py-1.5 ${
+                className={`group flex items-center gap-1 rounded-lg border px-1 py-1.5 ${
                   active ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/60 hover:border-slate-600'
                 }`}
               >
+                <button className="shrink-0 touch-none cursor-grab select-none text-slate-400 active:cursor-grabbing"
+                  aria-label={'Move ' + labelTitle(l)} title="Drag to reorder or use the up and down arrow keys"
+                  onKeyDown={e => {
+                    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                    e.preventDefault()
+                    move(index, index + (e.key === 'ArrowDown' ? 1 : -1))
+                  }}
+                  onPointerDown={e => {
+                    if (e.button === 0) e.currentTarget.setPointerCapture(e.pointerId)
+                  }}
+                  onPointerMove={e => {
+                    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+                    const list = e.currentTarget.closest('ul')!
+                    const rect = list.getBoundingClientRect()
+                    if (e.clientY < rect.top + 18) list.scrollTop -= 10
+                    if (e.clientY > rect.bottom - 18) list.scrollTop += 10
+                    const slot = document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('li[data-slot]')
+                    setDrop(slot ? visible[Number(slot.dataset.slot)]?.id ?? '' : '')
+                  }}
+                  onPointerCancel={()=>setDrop('')}
+                  onPointerUp={e => {
+                    const slot = document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('li[data-slot]')
+                    move(index, slot ? Number(slot.dataset.slot) : -1)
+                  }}>
+                  <svg width="20" height="36" viewBox="0 0 20 36" fill="currentColor" aria-hidden="true">
+                    <circle cx="10" cy="11" r="2"/><circle cx="10" cy="18" r="2"/><circle cx="10" cy="25" r="2"/>
+                  </svg>
+                </button>
                 <input
+                  aria-label={'Include ' + labelTitle(l)}
                   type="checkbox"
                   checked={checked.has(l.id)}
                   onChange={() => props.onToggle(l.id)}
@@ -127,12 +168,6 @@ export function LabelList(props: Props) {
                   className="w-12 rounded border border-slate-700 bg-slate-800 px-1 py-0.5 text-center text-xs text-slate-200"
                   title="Copies on the build plate"
                 />
-                <div className="flex flex-col opacity-0 transition group-hover:opacity-100">
-                  <button className="px-1 text-[10px] leading-3 text-slate-400 hover:text-slate-100"
-                          onClick={() => props.onMove(l.id, -1)} title="Move up">▲</button>
-                  <button className="px-1 text-[10px] leading-3 text-slate-400 hover:text-slate-100"
-                          onClick={() => props.onMove(l.id, 1)} title="Move down">▼</button>
-                </div>
                 <button className="px-1 text-xs text-slate-400 opacity-0 transition hover:text-emerald-300 group-hover:opacity-100"
                         onClick={() => props.onOpen(l.id)} title="Edit">✎</button>
                 <button className="px-1 text-xs text-slate-400 opacity-0 transition hover:text-emerald-300 group-hover:opacity-100"

@@ -16,6 +16,14 @@ Open **Labels** in the MakerWorkbox dashboard. You can design Cullenect snap lab
 
 For a batch, select **Paste labels**. Enter one label per line. Separate the two text fields with a tab or a vertical bar, such as `M3 | 12 mm`. The planner skips blank lines and lines starting with `#`.
 
+## Edit the library
+
+Choose **Quick edit & defaults** to change several rows together. Defaults apply to new labels and cells that follow the current default. Highlighted cells keep their own settings. Select the reset arrow to use the library default again. Select **Save changes** to commit the edits.
+
+In the list, drag the dots at the start of a row or focus the handle and press the Up or Down arrow key. **Single** previews the selected design. **All** shows every label and copy on the bed. The checked subset has its own preview.
+
+Gridfinity widths step by 1U. HF widths step by 0.1U (4.2 mm). A saved custom width is preserved. The 1U underside grooves are enabled on new designs by default. Use **Font for both lines** or expand the text options to choose fonts independently.
+
 ## Print a label or plate
 
 Choose **Download all labels** or **Open all in slicer** to use the entire library, including quantities, regardless of filters or checkboxes. The project must fit one plate. For larger jobs, check a subset and export each plate separately.
