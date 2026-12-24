@@ -6,7 +6,7 @@ cpSync('apps/generators/dist', 'dist', { recursive: true });
 // These upstream binaries are only used by local Node tests and benchmarks.
 for (const file of ['openscad.js', 'openscad.wasm']) rmSync('dist/bins/lib/scadlite-v1/' + file);
 cpSync('apps/dashboard/index.html', 'dist/index.html');
-for (const file of ['workbox.js','workbox.css','layout.js','queue.js','pack.js','projects.js'])
+for (const file of ['workbox.js','workbox.css','layout.js','queue.js','queue-store.js','pack.js','projects.js'])
   cpSync('apps/dashboard/' + file, 'dist/' + file);
 for (const name of ['gridclick', 'bins', 'storehouse', 'labels']) cpSync('apps/dashboard/' + name + '.webp', 'dist/' + name + '.webp');
 cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });

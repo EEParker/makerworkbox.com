@@ -20,7 +20,9 @@ test('layout rejects overlaps, restores named designs, backs up and builds plate
   await page.goto('/#labels');
   await expect(page.frameLocator('iframe[title=Labels]').locator('.library li')).toHaveCount(6);
   await page.click('header a[href="#kerfpath"]');
-  await expect(page.frameLocator('iframe[src="/cut-optimizer/"]').locator('#project-picker')).toBeVisible();
+  await expect(
+    page.frameLocator('iframe[src="/cut-optimizer/"]').locator('#project-picker'),
+  ).toBeVisible();
   await page.click('header a[href="#home"]');
   await page.click('main [data-panel=layout]');
   await page.click('#add');
@@ -61,7 +63,9 @@ test('layout rejects overlaps, restores named designs, backs up and builds plate
   await expect(page.locator('#wb')).not.toBeVisible({ timeout: 10000 });
   await page.click('#workbox');
   await expect(page.locator('#recent')).toContainText('Parts');
-  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('makerworkbox.labels.v1')).labels.length)).toBe(6);
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('makerworkbox.labels.v1')).labels.length),
+  ).toBe(6);
 });
 test('phone case layout persists and hands off matching labels', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -112,6 +116,42 @@ test('merge finished baseplate stack, bin copies and flush label without losing 
   await labels.getByRole('button', { name: 'More', exact: true }).click();
   await labels.getByRole('button', { name: 'Add plate to queue' }).click();
   await expect(page.locator('#jobs .card')).toHaveCount(3, { timeout: 20000 });
+  await expect(page.locator('#queue-status')).toHaveText('Queue saved in this browser.');
+  await page.reload();
+  await page.click('#workbox');
+  await panel(page, 'queue');
+  await expect(page.locator('#jobs input')).toHaveCount(3);
+  await expect(page.locator('#jobs input').first()).toHaveValue('2');
+  await panel(page, 'projects');
+  await page.getByLabel('Project name').fill('Stack and labels');
+  await page.click('#wb form button');
+  await expect(page.locator('#recent')).toContainText('4 queued');
+  const backupEvent = page.waitForEvent('download');
+  await page.click('#backup');
+  const buffer = readFileSync(await (await backupEvent).path());
+  expect(buffer.toString()).not.toContain('queueId');
+  page.once('dialog', (d) => d.accept());
+  const reload = page.waitForEvent('domcontentloaded');
+  await page
+    .locator('#wb [type=file]')
+    .setInputFiles({ name: 'restore.json', mimeType: 'application/json', buffer });
+  await reload;
+  await page.click('#workbox');
+  await expect(page.locator('#recent')).toContainText('4 queued');
+  await panel(page, 'queue');
+  await page.locator('#jobs button').first().click();
+  await expect(page.locator('#queue-status')).toHaveText('Queue saved in this browser.');
+  await page.reload();
+  await page.click('#workbox');
+  await panel(page, 'queue');
+  await expect(page.locator('#jobs input')).toHaveCount(2);
+  await panel(page, 'projects');
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#recent').getByText('Open', { exact: true }).click();
+  await expect(page.locator('#wb-board')).toBeVisible();
+  await panel(page, 'queue');
+  await expect(page.locator('#jobs input')).toHaveCount(3);
+  await expect(page.locator('#jobs input').first()).toHaveValue('2');
   const { xml, config, settings } = await project(page);
   expect(settings.printer_model).toBe('Bambu Lab X1C');
   const support = settings.filament_is_support.indexOf('1');
@@ -176,13 +216,60 @@ test('drag a bin, rotate it to fit a narrow print bed and reject damaged backups
   await page.click('#backup');
   const backup = JSON.parse(readFileSync(await (await backupEvent).path()));
   backup.data['makerworkbox.labels.v1'] = '{"labels":[{}]}';
-  await page
-    .locator('#wb [type=file]')
-    .setInputFiles({
-      name: 'bad.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(backup)),
-    });
+  await page.locator('#wb [type=file]').setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
   await expect(page.locator('#wb-note')).toContainText('Restore failed');
   expect(await page.evaluate(() => localStorage.getItem('makerworkbox.labels.v1'))).toBeNull();
+});
+
+test('queue settings survive reloads, stale tabs and a failed workbox restore', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  await page.click('main [data-panel=layout]');
+  await page.click('#add');
+  await page.click('#batch');
+  await page.fill('#bedW', '191');
+  await page.fill('#jobs input', '4');
+  await expect(page.locator('#queue-status')).toContainText('Queue saved');
+  const stale = await context.newPage();
+  await stale.goto('/');
+  await stale.click('main [data-panel=queue]');
+  await expect(stale.locator('#bedW')).toHaveValue('191');
+  await page.fill('#jobs input', '5');
+  await expect(page.locator('#queue-status')).toContainText('Queue saved');
+  await stale.fill('#jobs input', '3');
+  await expect(stale.locator('#queue-status')).toContainText('another tab');
+  await stale.close();
+  await panel(page, 'projects');
+  await page.getByLabel('Project name').fill('Storage');
+  await page.click('#wb form button');
+  await expect(page.locator('#recent')).toContainText('5 queued');
+  const event = page.waitForEvent('download');
+  await page.click('#backup');
+  const buffer = readFileSync(await (await event).path());
+  const before = await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'makerworkbox.layout.v1') {
+        Storage.prototype.setItem = original;
+        throw new DOMException('Full', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+    return localStorage.getItem('makerworkbox.projects.v1');
+  });
+  page.once('dialog', (d) => d.accept());
+  await page
+    .locator('#wb [type=file]')
+    .setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer });
+  await expect(page.locator('#wb-note')).toContainText('Restore failed');
+  expect(await page.evaluate(() => localStorage.getItem('makerworkbox.projects.v1'))).toBe(before);
+  await page.reload();
+  await page.click('main [data-panel=queue]');
+  await expect(page.locator('#jobs input')).toHaveValue('5');
 });

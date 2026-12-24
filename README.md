@@ -10,7 +10,7 @@ Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The da
 4. Select **Queue bins**. For a custom design, use **Open in designer**, edit the bin and select **+ Queue** instead. Designer edits are independent of the layout.
 5. Add finished baseplates with **+ Queue** and checked label plates with **More > Add plate to queue**. Build the multi-plate 3MF and verify printer, filament slots, exclusion zones and tower placement in the slicer.
 
-The queue rotates and packs bins on up to 36 plates. Baseplate segments and label plates keep their original arrangements. The queue clears on reload. Use **Save project** to keep layout and generator settings. **Copy link** includes the project name, layout text and design settings. **Back up workbox** also includes the label library, cut projects and printer and saw profiles.
+The queue rotates and packs bins on up to 36 plates. Baseplate segments and label plates keep their original arrangements. The active queue survives reloads in this browser. **Save project** captures a separate copy with the layout and generator settings. Save again to update it. Rebuild the combined 3MF after reopening. Queues stay local and are excluded from links and JSON backups. **Copy link** includes the project name, layout text and design settings. **Back up workbox** also includes the label library, cut projects and printer and saw profiles.
 
 ## Run locally
 

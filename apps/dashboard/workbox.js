@@ -1,6 +1,6 @@
 import { layout, snapshot, loadLayout } from './layout.js';
 import { projects, readShared } from './projects.js';
-import { queue, enqueue } from './queue.js';
+import { queue, enqueue, initializeQueue } from './queue.js';
 
 const dialog = document.createElement('dialog');
 dialog.id = 'wb';
@@ -28,6 +28,13 @@ function open(tab) {
   ({ layout, queue, projects })[tab](ui);
   dialog.scrollTop = 0;
 }
+const initialized = initializeQueue();
+window.enqueuePrint = async (job) => {
+  await initialized;
+  enqueue(job);
+  open('queue');
+};
+await initialized;
 document.querySelectorAll('[data-panel]').forEach((b) => {
   b.onclick = () => open(b.dataset.panel);
   b.disabled = false;
@@ -37,10 +44,6 @@ dialog.querySelector('#profiles').onclick = () => {
   close();
   document.querySelector('#workbox').focus();
   window.openPrinters();
-};
-window.enqueuePrint = (job) => {
-  enqueue(job);
-  open('queue');
 };
 const shared = () => readShared({ open, loadLayout, note });
 window.addEventListener('hashchange', shared);

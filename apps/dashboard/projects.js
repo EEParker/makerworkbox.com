@@ -1,4 +1,6 @@
 import { validatePlan } from './layout.js';
+import { queueSnapshot, replaceQueue } from './queue.js';
+import { saveSnapshot, loadSnapshot, discardSnapshot } from './queue-store.js';
 const projectsKey = 'makerworkbox.projects.v1';
 const layoutKey = 'makerworkbox.layout.v1';
 const keys = [
@@ -13,7 +15,16 @@ const keys = [
 ];
 const tools = ['#bins', '#storehouse', '#gridclick'];
 const read = () => JSON.parse(localStorage.getItem(projectsKey) || '[]');
-const backup = () => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]));
+// Browser-local queue keys never leave the device.
+function portable({ queueId, queued, ...project }) {
+  return project;
+}
+const localState = () => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]));
+function backup() {
+  const data = localState();
+  if (data[projectsKey]) data[projectsKey] = JSON.stringify(read().map(portable));
+  return data;
+}
 function checkProject(p) {
   validatePlan(p.layout);
   if (
@@ -80,18 +91,34 @@ async function restore(file) {
       if (!['dark', 'system', 'light'].includes(data[k])) throw Error('Invalid theme.');
     } else {
       const value = JSON.parse(data[k]);
-      if (k === projectsKey) value.forEach(checkProject);
-      else if (k === layoutKey) validatePlan(value);
+      if (k === projectsKey) {
+        value.forEach(checkProject);
+        data[k] = JSON.stringify(value.map(portable));
+      } else if (k === layoutKey) validatePlan(value);
       else validateData(k, value);
     }
   }
   if (
     !confirm(
-      'Replace all local projects, settings, layout and labels with this backup? The page will reload and clear the print queue.',
+      'Replace all local projects, settings, layout and labels with this backup? Only unchanged local projects will keep their saved queues. Your current queue stays in this browser.',
     )
   )
     return;
-  const prior = backup();
+  // Keep local references for rollback. Never trust queue IDs in imported JSON.
+  const prior = localState();
+  const old = JSON.parse(prior[projectsKey] || '[]');
+  const local = new Map(old.filter((p) => p.queueId).map((p) => [JSON.stringify(portable(p)), p]));
+  const retained = new Set();
+  if (data[projectsKey]) {
+    data[projectsKey] = JSON.stringify(
+      JSON.parse(data[projectsKey]).map((p) => {
+        const match = local.get(JSON.stringify(p));
+        if (!match) return p;
+        retained.add(match.queueId);
+        return match;
+      }),
+    );
+  }
   function apply(values) {
     for (const k of keys) localStorage.removeItem(k);
     for (const k of keys) if (values[k] !== null) localStorage.setItem(k, values[k]);
@@ -102,16 +129,17 @@ async function restore(file) {
     apply(prior);
     throw e;
   }
+  for (const p of old) if (!retained.has(p.queueId)) discardSnapshot(p.queueId);
   location.reload();
 }
 export function projects(ui) {
   const { body, note, open, snapshot } = ui;
   const revision = localStorage.getItem(projectsKey);
   const rows = read().sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.date - a.date);
-  body.innerHTML = `<h2>Saved projects</h2><p>Save the current layout and the last valid settings in each open bin and baseplate tool. Open a project to replace those designs.</p>
+  body.innerHTML = `<h2>Saved projects</h2><p>Save the layout, print queue and settings in open bin and baseplate tools. Queue snapshots stay in this browser.</p>
     <form class="row"><input class="grow" aria-label="Project name" required maxlength="80" placeholder="Electronics drawer">
     <button class="primary">Save project</button></form><div id="recent"></div>
-    <div class="card"><strong>Back up this browser</strong><p>Includes saved projects, the current layout, labels, cut projects, saw and printer profiles, and preferences. Save open designs first. The temporary print queue stays in this tab.</p>
+    <div class="card"><strong>Back up this browser</strong><p>Includes saved projects, the current layout, labels, cut projects, saw and printer profiles, and preferences. Save open designs first. Print queues are excluded from backups and shared links.</p>
     <div class="row"><button id="backup">Back up workbox</button><button id="restore">Restore backup</button><input hidden type="file" accept=".json"></div></div>`;
   const $ = (s) => body.querySelector(s);
   function save(list) {
@@ -123,11 +151,12 @@ export function projects(ui) {
       }
       localStorage.setItem(projectsKey, JSON.stringify(list));
       open('projects');
+      return true;
     } catch {
       note('Cannot save. Check your browser storage.');
     }
   }
-  $('form').onsubmit = (e) => {
+  $('form').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('form input').value.trim();
     if (!name) return;
@@ -141,7 +170,20 @@ export function projects(ui) {
       return;
     }
     p.favorite = existing?.favorite ?? false;
-    save([p, ...rows.filter((r) => r !== existing)]);
+    const form = e.currentTarget;
+    const submit = form.querySelector('button');
+    submit.disabled = true;
+    try {
+      const snapshot = queueSnapshot();
+      p.queued = snapshot.jobs.reduce((total, job) => total + job.qty, 0);
+      if (snapshot.jobs.length || snapshot.bed) p.queueId = await saveSnapshot(snapshot);
+      if (save([p, ...rows.filter((r) => r !== existing)])) discardSnapshot(existing?.queueId);
+      else discardSnapshot(p.queueId);
+    } catch {
+      note('Could not save the queue. Check browser storage. The project was not changed.');
+    } finally {
+      submit.disabled = false;
+    }
   };
   if (!rows.length)
     $('#recent').innerHTML =
@@ -158,7 +200,8 @@ export function projects(ui) {
       p.layout.bins.length +
       ' bins · ' +
       Object.keys(p.tools).length +
-      ' tool presets';
+      ' tool presets' +
+      (p.queued ? ' · ' + p.queued + ' queued' : '');
     const [star, load, share, remove] = el.querySelectorAll('button');
     star.textContent = p.favorite ? '★' : '☆';
     star.setAttribute('aria-pressed', String(p.favorite));
@@ -166,11 +209,20 @@ export function projects(ui) {
       p.favorite = !p.favorite;
       save(rows);
     };
-    load.onclick = () => {
-      if (confirm('Replace your current layout and the included tool settings?')) restoreProject(p, ui);
+    load.onclick = async () => {
+      if (!confirm('Replace the current layout, print queue and included tool settings?')) return;
+      try {
+        const saved = p.queueId ? await loadSnapshot(p.queueId) : { jobs: [] };
+        if (!saved) return note('The saved queue is missing. Your current project has not changed.');
+        if (!load.isConnected) return;
+        restoreProject(p, ui);
+        replaceQueue(saved);
+      } catch (e) {
+        note('Could not open the project. ' + e.message);
+      }
     };
     share.onclick = async () => {
-      const url = location.origin + '/#design=' + encodeURIComponent(JSON.stringify(p));
+      const url = location.origin + '/#design=' + encodeURIComponent(JSON.stringify(portable(p)));
       try {
         await navigator.clipboard.writeText(url);
         note('Copied a design link with layout text and tool settings. Your libraries stay private.');
@@ -179,7 +231,8 @@ export function projects(ui) {
       }
     };
     remove.onclick = () => {
-      if (confirm('Delete “' + p.name + '”?')) save(rows.filter((r) => r !== p));
+      if (confirm('Delete “' + p.name + '” and its saved queue?') && save(rows.filter((r) => r !== p)))
+        discardSnapshot(p.queueId);
     };
     $('#recent').append(el);
   }

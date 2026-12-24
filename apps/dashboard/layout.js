@@ -238,7 +238,7 @@ export function layout({ body, close, note, open }) {
     return [...map.values()];
   }
   $('#batch').onclick = () => {
-    for (const job of groups()) enqueue(job);
+    enqueue(...groups());
     open('queue');
   };
   function paint() {

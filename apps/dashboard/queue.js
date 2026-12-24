@@ -1,5 +1,43 @@
 import { openSlicer } from './bins/slicer.js';
-const jobs = [];
+import { loadActive, saveActive } from './queue-store.js';
+let jobs = [];
+let message = '';
+let writes = 0;
+function status(text) {
+  message = text;
+  const el = document.querySelector('#queue-status');
+  if (el) el.textContent = text;
+}
+export function queueSnapshot() {
+  return structuredClone({ jobs, bed });
+}
+function persist() {
+  const version = ++writes;
+  status('Saving queue…');
+  saveActive(queueSnapshot()).then(
+    () => {
+      if (writes === version) status('Queue saved in this browser.');
+    },
+    (error) => {
+      if (writes === version)
+        status('Queue not saved. ' + error.message + ' Save a named project before reloading.');
+    },
+  );
+}
+export function replaceQueue(snapshot, save = true) {
+  jobs = snapshot.jobs;
+  bed = snapshot.bed;
+  invalidate();
+  if (save) persist();
+}
+export async function initializeQueue() {
+  try {
+    const saved = await loadActive();
+    if (saved) replaceQueue(saved, false);
+  } catch {
+    status('Queue storage unavailable. Changes will only last in this tab.');
+  }
+}
 let output, run, bed;
 const printer = () => window.currentPrinter?.();
 const signature = () => JSON.stringify(printer());
@@ -17,10 +55,13 @@ window.addEventListener('printerchange', () => {
   if (document.querySelector('#wb[open] #build-batch'))
     document.querySelector('#wb [data-panel=queue]').click();
 });
-export function enqueue(job) {
-  jobs.push({ ...job, qty: job.qty ?? 1, printer: job.printer ?? signature() });
-  if ((!bed || job.kind === 'base') && !printer() && job.width) bed = [job.width, job.depth];
+export function enqueue(...items) {
+  for (const job of items) {
+    jobs.push({ ...job, qty: job.qty ?? 1, printer: job.printer ?? signature() });
+    if ((!bed || job.kind === 'base') && !printer() && job.width) bed = [job.width, job.depth];
+  }
   invalidate();
+  persist();
 }
 function worker(url, data, signal, update) {
   return new Promise((resolve, reject) => {
@@ -50,9 +91,11 @@ function worker(url, data, signal, update) {
 export function queue({ body, open, note }) {
   const $ = (s) => body.querySelector(s);
   const p = printer();
-  bed ??= [p?.width ?? 256, p?.depth ?? 256];
+  if (p) bed = [p.width, p.depth];
+  bed ??= [256, 256];
   body.innerHTML = `<h2>Print queue</h2>
-    <p>Add bins from Layout or a designer. Add finished baseplates and labels from their tools. This queue clears when you reload the page.</p>
+    <p>Add bins from Layout or a designer. Add finished baseplates and labels from their tools. Changes save in this browser. Save a project to keep a separate copy.</p>
+    <p id="queue-status" role="status"></p>
     <div id="jobs"></div><div class="row">
     <label>Bed width (mm)<input id="bedW" type="number" min="56" max="510" step="any"></label>
     <label>Bed depth (mm)<input id="bedD" type="number" min="56" max="510" step="any"></label>
@@ -60,6 +103,7 @@ export function queue({ body, open, note }) {
     <button id="cancel-batch">Cancel</button></div>
     <progress aria-label="Batch generation" hidden></progress><div id="result"></div>
     <p>Bins use a 5 mm edge margin and 4 mm gaps. Labels and baseplate segments keep their own plates. Custom projects default to a 180 mm build height without a shared printer. Check the printer, filament slots, purge towers and exclusion zones in your slicer.</p>`;
+  status(message);
   if (!jobs.length) $('#jobs').innerHTML = '<p class="card">Your queue is empty.</p>';
   function clear() {
     invalidate();
@@ -83,9 +127,11 @@ export function queue({ body, open, note }) {
     input.oninput = () => {
       job.qty = input.valueAsNumber || 0;
       clear();
+      persist();
     };
     el.querySelector('button').onclick = () => {
       jobs.splice(i, 1);
+      persist();
       clear();
       open('queue');
     };
@@ -96,6 +142,7 @@ export function queue({ body, open, note }) {
     $(id).disabled = !!p;
     $(id).oninput = (e) => {
       bed[i] = e.target.valueAsNumber;
+      persist();
       clear();
     };
   }
@@ -145,6 +192,7 @@ export function queue({ body, open, note }) {
     dialog.addEventListener('close', abort);
     dialog.querySelector('nav').addEventListener('click', abort);
     try {
+      let generated = false;
       progress.max = jobs.length * 2 + 1;
       for (const [i, job] of jobs.entries()) {
         progress.value = i;
@@ -155,8 +203,10 @@ export function queue({ body, open, note }) {
           );
           if (!result.project) throw Error('Could not package ' + job.name);
           job.blob = new Blob([result.project]);
+          generated = true;
         }
       }
+      if (generated) persist();
       progress.value = jobs.length;
       output = await worker(
         '/pack.js',
