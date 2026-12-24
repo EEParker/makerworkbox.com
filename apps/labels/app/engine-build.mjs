@@ -4,7 +4,8 @@ import { decompress } from 'wawoff2'
 cpSync('engine', 'dist/engine', { recursive: true })
 cpSync('../scad', 'dist/engine/scad', { recursive: true })
 const fonts = {}
-for (const family of ['open-sans', 'open-sans-condensed', 'ubuntu', 'montserrat']) {
+for (const font of JSON.parse(readFileSync('src/catalog.json', 'utf8')).fonts) {
+  const family = font.toLowerCase().replaceAll(' ', '-')
   const dir = 'node_modules/@fontsource/' + family
   const license = family === 'open-sans-condensed' ? 'OpenSansCondensed-LICENSE.txt' : dir + '/LICENSE'
   appendFileSync('dist/licenses.txt', '\n\n' + family + '\n' + readFileSync(license, 'utf8'))

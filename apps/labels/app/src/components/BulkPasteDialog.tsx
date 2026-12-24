@@ -121,6 +121,11 @@ export function BulkPasteDialog({ meta, knownTags = [], onCancel, onDone }: {
               )}
             </ul>
 
+            <label className={cap} htmlFor="batch-font">Font for all labels</label>
+            <select id="batch-font" className={field} value={template.text1.font}
+              onChange={e => setTemplate({...template, text1:{...template.text1,font:e.target.value}, text2:{...template.text2,font:e.target.value}})}>
+              {meta?.fonts.map(font => <option key={font}>{font}</option>)}
+            </select>
             <BinTarget label={template} onChange={setTemplate} />
               <div className="grid grid-cols-2 gap-2">
               <div>

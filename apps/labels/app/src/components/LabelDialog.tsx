@@ -99,6 +99,13 @@ export function LabelDialog({ mode, initial, meta, knownTags = [], onCancel, onS
                 </div>
               </div>
 
+              <label className={cap} htmlFor="label-font">Font for both lines</label>
+              <select id="label-font" className={field}
+                value={label.text1.font === label.text2.font ? label.text1.font : ''}
+                onChange={e => setLabel({...label, text1:{...label.text1,font:e.target.value}, text2:{...label.text2,font:e.target.value}})}>
+                <option disabled value="">Mixed fonts</option>
+                {meta?.fonts.map(font => <option key={font}>{font}</option>)}
+              </select>
               <button type="button" onClick={() => setAdvanced((a) => !a)}
                       className="text-xs text-emerald-400 hover:text-emerald-300">
                 {advanced ? '− Hide' : '+ Show'} text options (font, alignment, size, nudge)

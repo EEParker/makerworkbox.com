@@ -81,6 +81,7 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   await button('+ New label').click()
   await button('Harbor Freight').click()
   await expect(page.getByLabel(/Underside grooves/)).toBeChecked()
+  await page.locator('#label-font').selectOption('IBM Plex Mono')
   await page.locator('#nl-t1').fill('M4')
   await page.getByLabel('Include a fastener icon').check()
   for (const alt of ['Socket', 'Hex', 'Machine', 'Washer']) {
@@ -92,7 +93,7 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   await page.locator('#nl-surface').selectOption('emboss')
   await button('Add label').click()
   const items = JSON.parse(await download('Back up library')).labels
-  expect(items.at(-1)).toMatchObject({ target: 'hf', surface: 'emboss', backward_compatible: true })
+  expect(items.at(-1)).toMatchObject({ target: 'hf', surface: 'emboss', backward_compatible: true, text1: {font:'IBM Plex Mono'}, text2: {font:'IBM Plex Mono'} })
   const all = strFromU8(unzipSync(await download('Download all labels'))['3D/3dmodel.model'])
   expect(all.match(/<item /g)).toHaveLength(7)
   await button('Open all in slicer').click()
@@ -125,4 +126,41 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   expect(JSON.parse(await download('Back up library')).labels.map((l) => l.name)).toEqual(
     JSON.parse(old).labels.map((l) => l.name),
   )
+})
+
+test('different font families render distinct solid lettering', async ({page}) => {
+  await page.goto('/labels/')
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', {name:'Back up library'}).click()
+  const label = JSON.parse(readFileSync(await (await pending).path())).labels[0]
+  const families = JSON.parse(readFileSync('../labels/app/src/catalog.json')).fonts
+  const meshes = await page.evaluate(async ({label, families}) => {
+    const worker = new Worker('./engine/render.js', {type:'module'})
+    label.fastener.show = false
+    label.hardware = 'none'
+    label.text1.text = 'M3x12'
+    label.text2.text = ''
+    label.surface = 'emboss'
+    const results = []
+    try {
+      for (const font of families) {
+        label.text1.font = label.text2.font = font
+        const data = await new Promise((resolve,reject) => {
+          worker.onmessage = ({data}) => {
+            if (data.error) reject(Error(font + ' ' + data.error))
+            if (data.result) resolve(data.result)
+          }
+          worker.onerror = e => reject(Error(e.message))
+          worker.postMessage({id:1,job:{labels:[label],fmt:'stl'}})
+        })
+        const bytes = new DataView(data.buffer,data.byteOffset)
+        let top = 0
+        for(let i=104;i<data.length;i+=50) top = Math.max(top,bytes.getFloat32(i,true))
+        if(top < 1.3) throw Error('Missing raised text for '+font)
+        results.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data.subarray(80)))).join(','))
+      }
+    } finally {worker.terminate()}
+    return results
+  }, {label, families})
+  expect(new Set(meshes).size).toBe(families.length)
 })
