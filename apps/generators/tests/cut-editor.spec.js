@@ -1,5 +1,18 @@
 import { test, expect } from '@playwright/test';
 
+test('phone shows editable parts before opening settings', async ({page}) => {
+  await page.setViewportSize({width:375,height:667});
+  await page.goto('/#kerfpath');
+  const app = page.frameLocator('iframe[src="/cut-optimizer/"]');
+  await expect(app.getByLabel('parts 1 name', {exact:true})).toBeInViewport({ratio:1});
+  await expect(app.locator('#cut-settings')).toBeHidden();
+  await app.locator('.mobile-settings').click();
+  await expect(app.locator('#cut-settings')).toBeVisible();
+  await app.locator('.mobile-settings').click();
+  await app.locator('.mobile-project summary').click();
+  await expect(app.locator('.mobile-actions select')).toBeVisible();
+});
+
 test('edit a part from the layout, then add a row on a narrow screen', async ({ page }) => {
   await page.goto('/cut-optimizer/');
   await expect(page.getByRole('tab', { name: 'Edit parts' })).toHaveAttribute('aria-selected', 'true');
