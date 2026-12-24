@@ -1,7 +1,8 @@
 // Storehouse replacement bin. XY dimensions refer to the base before beveling.
 w=37.2; d=52.7; h=46.25; wall=1.2; reinforcement=0.8; flare=0.7; baseBevel=0.35; cols=1; rows=1; ledge=11.4;
 scoop=0; slope=45; centers=[0]; labelCols=1; labelRows=1;
-label="adhesive"; pocketWidth=30.83; pocketDepth=9.4; recess=0.5; setback=3;
+label="adhesive"; pocketWidth=30.83; pocketDepth=9.4; recess=0.5; setback=3; shelfDrop=1.5;
+shelfZ=h-shelfDrop;
 $fn=32;
 eps=0.02;
 function grow(z)=flare*min(1,z/(h-eps));
@@ -20,7 +21,7 @@ module outer() {
     }
     // Add a printable outward ramp and a straight land deep enough for the
     // label recess and its floor. Keep the ramp separate from the wall draft.
-    land=ledge>0 ? max(1.6,recess+wall+0.1) : 1.6;
+    land=ledge>0 ? max(1.6,shelfDrop+recess+wall+0.1) : 1.6;
     if(reinforcement>0) hull() {
         ring(h-land-3);
         ring(h-land,-reinforcement,0,h);
@@ -41,10 +42,10 @@ module cavity() {
 // (vendor/bin.scad, label_cullenect_socket).
 module label_cut() {
     radius=0.5;
-    translate([-pocketWidth/2,(d+flare)/2+reinforcement-setback-pocketDepth,h-recess])
+    translate([-pocketWidth/2,(d+flare)/2+reinforcement-setback-pocketDepth,shelfZ-recess])
     difference() {
         hull() for(x=[radius,pocketWidth-radius],y=[radius,pocketDepth-radius])
-            translate([x,y,0]) cylinder(r=radius,h=recess+eps);
+            translate([x,y,0]) cylinder(r=radius,h=recess+shelfDrop+eps);
         if(label=="v2")
             for(y=[-eps,pocketDepth-0.2])
                 translate([-eps,y,0.2]) cube([pocketWidth+2*eps,0.2+eps,0.4]);
@@ -60,8 +61,8 @@ module shelf(i) {
     // Rise from the supporting wall at the chosen angle above the print bed.
     rise=support*tan(slope);
     hull() {
-        translate([-w,front,h-wall-recess]) cube([2*w,support+overlap,wall+1+recess]);
-        translate([-w,front+support,h-wall-recess-rise]) cube([2*w,overlap,wall]);
+        translate([-w,front,shelfZ-wall-recess]) cube([2*w,support+overlap,wall+recess]);
+        translate([-w,front+support,shelfZ-wall-recess-rise]) cube([2*w,overlap,wall]);
     }
 }
 // Sweep the side transition along the scoop. At the front it is a quarter
@@ -94,9 +95,15 @@ difference() {
     outer();
     difference() {
         cavity();
-        if(cols>1) for(i=[1:cols-1])
-            translate([(i/cols-0.5)*(w-wall)-wall/2,-d/2-flare,wall/2])
-                cube([wall,d+2*flare,h-wall/2+1]);
+        if(cols>1) difference() {
+            for(i=[1:cols-1])
+                translate([(i/cols-0.5)*(w-wall)-wall/2,-d/2-flare,wall/2])
+                    cube([wall,d+2*flare,h-wall/2+1]);
+            // Keep the approach to a shared label clear across width dividers.
+            if(ledge>0 && labelCols==1) for(i=[1:labelRows])
+                translate([-w,slotRear(i)-pocketDepth-1,shelfZ])
+                    cube([2*w,pocketDepth+1+(i==labelRows?setback:1),shelfDrop+1+eps]);
+        }
         if(rows>1) for(i=[1:rows-1])
             translate([-w/2-flare,(i/rows-0.5)*(d-wall)-wall/2,wall/2])
                 cube([w+2*flare,wall,h-wall/2+1]);

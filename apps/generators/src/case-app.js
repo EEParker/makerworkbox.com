@@ -131,7 +131,7 @@ designer({
         ? 'Custom depth exceeds four case rows. Check the available space.'
         : '10 across × 4 deep · Select the opposite corner.';
     $('#base').textContent = $('#rim').textContent = '';
-    const { w, d, h, baseBevel, rimW, rimD, pocketWidth, pocketDepth, recess, labelCols, labelRows } =
+    const { w, d, h, baseBevel, rimW, rimD, pocketWidth, pocketDepth, recess, shelfDrop, labelCols, labelRows } =
       storehouse(s);
     const dims = (...values) => values.map((v) => +v.toFixed(2)).join(' × ') + ' mm';
     $('#pocket').textContent =
@@ -141,6 +141,7 @@ designer({
     $('#label-help').textContent = snap
       ? 'Cullenect V2 · ' + s.units + ' U. Turn off V1-compatible latches in Label Planner.'
       : 'Cut ' + s.ledge + ' mm tape to ' + Math.floor(pocketWidth - 0.5) + ' mm or shorter.';
+    $('#label-help').textContent += ' The shelf sits ' + shelfDrop + ' mm below the rim for lid clearance.';
     $('#base').textContent = 'Bottom face · ' + dims(w - 2 * baseBevel, d - 2 * baseBevel);
     $('#rim').textContent = 'Rim and height · ' + dims(rimW, rimD, h);
     return s;

@@ -11,7 +11,11 @@ export const profiles = {
   tall: { sku: 93927, pitchX: 40, pitchY: 55, height: 94, draft: 1, gap: 1.7, gapY: 1.7 },
 };
 
+const lidClearance = 1.5;
+const snapDepth = 1.5;
+
 // Divider positions follow the base. End compartments gain the wall taper at the rim.
+
 export function labelSpans(s, count) {
   if (!Number.isInteger(count) || count < 1 || count > 10) throw Error('Use 0–9 width dividers.');
   const rim = s.width * s.pitchX - s.gap;
@@ -22,7 +26,7 @@ export function labelSpans(s, count) {
   );
   const spans = edges.slice(1).map((x, i) => x - edges[i]);
   const minSpan = Math.min(...spans);
-  const margin = Math.max(0.8 + 1.5 * tangent, count > 1 ? s.wall / 2 + 0.2 : 0);
+  const margin = Math.max(0.8 + (lidClearance + snapDepth) * tangent, count > 1 ? s.wall / 2 + 0.2 : 0);
   return {
     centers: spans.map((size, i) => edges[i] + size / 2),
     minSpan,
@@ -76,7 +80,9 @@ export function storehouse(s) {
   const units = style === 'v2' ? (s.units ?? 1) : 1;
   if (!Number.isInteger(units * 10) || units < 0.5 || units > 8)
     throw Error('Use 0.5–8 U in 0.1 U steps.');
-  const recess = { none: 0, adhesive: 0.5, v2: 1.5 }[style];
+  const recess = { none: 0, adhesive: 0.5, v2: snapDepth }[style];
+  const shelfDrop = style === 'none' ? 0 : lidClearance;
+  const underside = shelfDrop + recess + s.wall;
   const distribution = style === 'none' ? 'one' : (s.distribution ?? 'one');
   if (!['one', 'each', 'columns', 'rows'].includes(distribution))
     throw Error('Choose a label layout.');
@@ -101,22 +107,22 @@ export function storehouse(s) {
     // At the underside of the shelf the opposite drafted wall can be tighter than at the rim.
     const shrink =
       shelf && count === 1
-        ? ((s.wall + recess) * flare) / (2 * s.height)
+        ? (underside * flare) / (2 * s.height)
         : 0;
     const opening = clear + (count === 1 ? 2 : 1) * (flare / 2) - shelf - shrink;
     if (Math.min(clear, opening) < 9)
       throw Error('Allow at least 9 mm of clear space per compartment.');
   }
   // With two rows the front compartment also benefits from the outside draft.
-  const extraSpace = labelRows === 2 ? (flare / 2) * (1 - (s.wall + recess) / s.height) : 0;
+  const extraSpace = labelRows === 2 ? (flare / 2) * (1 - underside / s.height) : 0;
   if (labelRows > 1 && frontDepth - pocketDepth - 2 + extraSpace < 9)
     throw Error('Use a shared label, narrower tape or fewer length dividers.');
   if (
     shelfDepth &&
     Math.max(shelfDepth, labelRows > 1 ? pocketDepth + 2 : 0) *
       Math.tan((s.slope * Math.PI) / 180) +
-      recess +
-      2 * s.wall >=
+      underside +
+      s.wall >=
       s.height
   )
     throw Error('Choose a shallower shelf angle, narrower tape or a taller bin.');
@@ -141,6 +147,7 @@ export function storehouse(s) {
     slope: s.slope,
     pocketWidth,
     pocketDepth,
+    shelfDrop,
     recess,
     setback,
   };

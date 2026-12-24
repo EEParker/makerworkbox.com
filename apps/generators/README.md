@@ -43,6 +43,8 @@ Select the opposite corner in the 10 × 4 footprint grid or enter width and dept
 
 Enter divider counts from zero to nine in each direction. For screws and nuts, set **Across width** to 1, **Along length** to 0 and keep **One shared label**. Choose a front scoop radius to round the inside of each front compartment.
 
+The label shelf sits 1.5 mm below the bin rim to clear the lid dividers. Pocket depths are measured from the shelf.
+
 - **Adhesive labels** recess tape by 0.5 mm. Select a tape width or enter a custom size. Allow 0.4 mm total clearance across the tape.
 - **Snap labels** use Cullenect V2. Choose **Harbor Freight** in [Label Planner](../labels/README.md) and match the displayed U width. This selection disables V1-compatible latches. The 1.5 mm pocket accommodates the label and raised text.
 - **None** removes the shelf. With labels enabled, select a shared label or separate pockets per row, column or compartment. Shelves rise from a wall or divider at 45° to 60° from the print bed. A steeper angle consumes more vertical space.

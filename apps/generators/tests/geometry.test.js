@@ -278,7 +278,7 @@ for (const [profile, values] of Object.entries(profiles)) {
           vertices.some(
             ([x, y, z]) =>
               Math.abs(y - (rimD / 2 - s.wall - 0.8 - ledge - 2.4)) < 0.002 &&
-              Math.abs(z - h) < 0.002,
+              Math.abs(z - (h - 1.5)) < 0.002,
           ),
         );
     });
@@ -355,7 +355,7 @@ for (const [profile, width, units] of [
       log.filter((l) => /^ERROR:|WARNING:/.test(l)),
       [],
     );
-    const floor = s.height - 1.5,
+    const floor = s.height - 3,
       rear = (s.pitchY - s.gapY) / 2 - 4;
     const close = (a, b) => Math.abs(a - b) < 0.001;
     const pocket = points.filter((v) => close(v[2], floor));
@@ -375,7 +375,7 @@ test('Outer rim supports the full floor beneath a close fitting snap socket', as
   const print = () => {};
   const points = checkMesh(render(await createOpenSCAD({print,printErr:print}), caseSource, s, storehouse));
   const land = points.filter(([x]) => Math.abs(x-rimW/2)<0.001);
-  assert.ok(Math.min(...land.map(p=>p[2])) <= h-recess-s.wall, 'rim tapers under socket floor');
+  assert.ok(Math.min(...land.map(p=>p[2])) <= h-1.5-recess-s.wall, 'rim tapers under socket floor');
 });
 
 test('Reject wide snap sockets without cutting the wall', () => {
@@ -427,7 +427,7 @@ for (const [distribution, label, nx, ny, slope] of [
     );
     const vertices = checkMesh(data);
     const { rimW, rimD, h, recess, pocketWidth, pocketDepth, setback } = storehouse(s);
-    const floor = vertices.filter((v) => Math.abs(v[2] - (h - recess)) < 0.001);
+    const floor = vertices.filter((v) => Math.abs(v[2] - (h - 1.5 - recess)) < 0.001);
     for (let row = 0; row < ny; row++)
       for (let col = 0; col < nx; col++) {
         const center = rimW * ((col + 0.5) / nx - 0.5);
@@ -441,6 +441,13 @@ for (const [distribution, label, nx, ny, slope] of [
             ),
           );
       }
+    const front = rimD / 2 - setback - pocketDepth - 1;
+    const lip = vertices.filter(([, y]) => Math.abs(y - front) < 0.001);
+    assert(lip.some(([, , z]) => Math.abs(z - (h - 1.5)) < 0.001));
+    if (nx === 1) assert(vertices.some(([x,y,z]) => Math.abs(x) <= s.wall && Math.abs(y-front) < 0.001 && Math.abs(z-h) < 0.001));
+    if (nx === 1) assert(!vertices.some(([x,y,z]) =>
+      Math.abs(x) <= s.wall && y > front + 0.001 && y <= front + pocketDepth + 2 && z > h - 1.499
+    ), 'Divider obstructs shared label');
     const view = new DataView(data.buffer);
     const supports = new Set();
     for (let p = 96; p < data.length; p += 50) {
@@ -453,7 +460,7 @@ for (const [distribution, label, nx, ny, slope] of [
       if (
         nz >= -0.0001 ||
         Math.max(a[2], b[2], c[2]) < 3 ||
-        Math.min(a[2], b[2], c[2]) > h - recess - 0.1
+        Math.min(a[2], b[2], c[2]) > h - 1.5 - recess - 0.1
       )
         continue;
       const degrees = (Math.atan2(Math.hypot(y * t - z * v, z * u - x * t), -nz) * 180) / Math.PI;

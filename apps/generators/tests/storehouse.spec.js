@@ -9,6 +9,7 @@ test('Storehouse case sizes, ledge and downloads', async ({ page }, info) => {
   await ready();
   await expect(page.locator('#measure')).toHaveText('39.5 × 55 × 46.25 mm');
   await expect(page.locator('#base')).toContainText('36.5 × 52 mm');
+  await expect(page.locator('#label-help')).toContainText('1.5 mm below the rim');
   await page.fill('#along', '3');
   await expect(page.getByLabel('Decrease Along length')).toBeEnabled();
   await page.getByLabel('Decrease Along length').click();
