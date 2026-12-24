@@ -42,7 +42,14 @@
               <select name="alignment_1"><option value="0" selected>Front</option><option value="0.5">Center</option><option value="1">Back</option></select>
             </label>
           </div>
-          <details><summary>Advanced borders and chamfers</summary>
+          <div class="edge-picker" role="radiogroup" aria-label="Border style" aria-describedby="edge-help">
+            <strong>Border style</strong>
+            <label><input type="radio" name="original_border_style" value="solid" checked><img src="./edge-solid.png" alt="">Solid</label>
+            <label><input type="radio" name="original_border_style" value="partial"><img src="./edge-partial.png" alt="">Partial cells</label>
+            <label><input type="radio" name="original_border_style" value="half"><img src="./edge-half.png" alt="">Half cells</label>
+          </div>
+          <p id="edge-help" class="hint"></p>
+          <details><summary>Border widths, corner radius and chamfer</summary>
           <div id="manual-border-controls" hidden>
             <div class="pair">
               <label><span id="border-label-0">Width border</span> <small>mm</small><input name="manual_border_0" type="number" min="0" max="858" step="any" placeholder="Auto" aria-describedby="border-hint"></label>
@@ -51,8 +58,6 @@
             <p class="hint" id="border-hint">Set a printed border on the aligned edge to clear screws. Center splits the extra space evenly. Leave a field blank for automatic spacing.</p>
           </div>
           <div class="pair">
-            <label>Border style<select name="original_border_style"><option value="solid">Solid border</option><option value="partial">Partial Gridfinity cells</option><option value="half">Half cells + solid remainder</option></select></label>
-          <p class="hint">Partial cells retain the full-cell slopes and corners for custom-size boxes. Borders narrower than 8 mm stay solid. Half-cell mode adds 21 mm cells next to the full grid and fills the remaining outer strip solid.</p>
           <label>Outer corner radius <small>mm</small><input name="plate_corner_radius" type="number" min="0" max="10" step="any" value="4" required></label>
             <label>Outer chamfer <small>mm</small><input name="original_chamfer" type="number" min="0" max="0.4" step="0.05" value="0.3" aria-describedby="chamfer-hint" required></label>
           </div>
@@ -161,7 +166,7 @@
         </details>
         <div class="actions">
           <button type="button" id="cancel" hidden>Cancel</button>
-          <button form="settings" value="preview" type="submit" id="preview-button" class="secondary" disabled>Update preview</button>
+          <button form="settings" value="preview" type="submit" id="preview-button" class="secondary" disabled>Refresh preview</button>
         </div>
         <details id="performance" hidden>
           <summary id="timing"></summary>

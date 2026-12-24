@@ -7,4 +7,5 @@ test-results/
 .env*
 .dev.vars*
 *.png
+!gridclick/edge-*.png
 artifacts/

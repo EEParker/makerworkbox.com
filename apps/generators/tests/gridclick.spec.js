@@ -114,3 +114,15 @@ test('build a local multicolor drawer project', async ({ page }, info) => {
   await expect(page.locator('#breakdown')).toContainText('OpenSCAD');
   expect(bad).toEqual([]);
 });
+test('border cards and dimensions refresh automatically',async({page})=>{
+  await page.goto('/gridclick/?plate_size=73,42&alignment=0,0');
+  const status=page.locator('#status');
+  await expect(status).toHaveText('Preview ready',{timeout:15000});
+  for(const value of ['partial','half','solid']){
+    await page.check('[name=original_border_style][value='+value+']');
+    await expect(status).toHaveText('Preview ready',{timeout:10000});
+    expect(new URL(page.url()).searchParams.get('original_border_style')??'solid').toBe(value);
+  }
+  await page.fill('[name=plate_size_0]','68');
+  await expect(page.locator('#border-summary')).toContainText('Right 26 mm');
+});

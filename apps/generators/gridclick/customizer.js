@@ -30,7 +30,7 @@ let working = false;
 let hasPreview = false;
 let displayRequest;
 let revision = 0;
-let stackTimer;
+let previewTimer, pendingAction;
 
 function showNotice(id, message = '') {
   const element = byId(id);
@@ -267,6 +267,11 @@ function designURL(settings) {
 }
 
 function syncControls() {
+  byId('edge-help').textContent = {
+    solid: 'Fill extra space outside the 42 mm grid with a flat border.',
+    partial: 'Fit smaller cells to the space left over for custom bins. Edges under 8 mm stay solid.',
+    half: 'Add 21 mm half cells beside the grid. Any space left over stays solid.',
+  }[field('original_border_style').value];
   field('original_joint_adjustment').disabled = !field('connector_intersection_puzzle').checked;
   field('x_column_count_first').disabled = field('x_segment_algorithm').value === '0';
   const hasManualBorder = Object.hasOwn(defaults, 'manual_border');
@@ -322,7 +327,8 @@ function disableExports() {
 }
 
 function invalidate() {
-  clearTimeout(stackTimer);
+  clearTimeout(previewTimer);
+  pendingAction = null;
   revision++;
   rejectJob?.('Settings changed.');
   displayRequest?.abort();
@@ -334,7 +340,12 @@ function invalidate() {
   byId('model').classList.toggle('stale', hasPreview);
   byId('segment-layout').hidden = true;
   byId('border-summary').hidden = true;
-  status.textContent = 'Settings changed. Update the preview.';
+  if (!form.checkValidity()) {
+    status.textContent = 'Check the highlighted settings.';
+    return;
+  }
+  status.textContent = 'Updating preview…';
+  previewTimer = setTimeout(() => run('preview'), 350);
 }
 
 function showSegmentDimensions(state, descriptions) {
@@ -387,8 +398,12 @@ function showState(state) {
 }
 
 async function run(action) {
-  clearTimeout(stackTimer);
-  if (working || !form.reportValidity()) return;
+  clearTimeout(previewTimer);
+  if (!form.reportValidity()) return;
+  if (working) {
+    pendingAction = action;
+    return;
+  }
   const settings = readOptions();
   history.replaceState(null, '', designURL(settings));
   if (settings.printer === 'custom') settings.device = window.currentPrinter?.();
@@ -448,7 +463,11 @@ async function run(action) {
     generation.hidden = true;
     working = false;
     previewButton.disabled = exportButton.disabled = false;
-    if (current !== revision) status.textContent = 'Settings changed. Update the preview.';
+    if (pendingAction) {
+      const action = pendingAction;
+      pendingAction = null;
+      run(action);
+    }
   }
 }
 
@@ -476,30 +495,20 @@ async function initialize() {
   }
 }
 
-const stackFields = new Set(['original_copies', 'original_part', 'original_layer']);
 form.addEventListener('input', ({ target }) => {
-  invalidate();
-  if (!defaults || !stackFields.has(target.name)) return;
+  if (!defaults) return;
   const copies = field('original_copies');
   const part = field('original_part');
   if (target === copies && copies.validity.valid)
     part.value = copies.valueAsNumber > 1 ? 'stack' : 'body';
   if (target === part)
     copies.value = part.value === 'stack' ? Math.max(2, copies.valueAsNumber || 2) : 1;
-  syncControls();
-  if (form.checkValidity()) {
-    status.textContent = 'Updating preview…';
-    stackTimer = setTimeout(() => run('preview'), 300);
-  }
-});
-form.addEventListener('change', (event) => {
-  if (!defaults || stackFields.has(event.target.name)) return;
-  const name = event.target.name;
-  if (name === 'printer' && printers[event.target.value]) {
+  const name = target.name;
+  if (name === 'printer' && printers[target.value]) {
     const shared = window.currentPrinter?.();
     const mine = shared && sharedSettings(shared);
-    const next = mine?.printer === event.target.value ? mine
-      : { bed_size: printers[event.target.value].bed_size, printer_bed: defaults.printer_bed };
+    const next = mine?.printer === target.value ? mine
+      : { bed_size: printers[target.value].bed_size, printer_bed: defaults.printer_bed };
     for (const key of ['bed_size', 'printer_bed'])
       next[key].forEach((value, index) => writeField(`${key}_${index}`, value));
   }

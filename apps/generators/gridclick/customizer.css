@@ -135,3 +135,10 @@ button:disabled { opacity: .55; cursor: wait; }
 @media (max-width: 520px) { header small { display:none } }
 
 .exports a[aria-disabled="true"] { opacity: .55; cursor: not-allowed; pointer-events: none; }
+.edge-picker { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:14px; font-size:13px }
+.edge-picker strong { grid-column:1/-1 }
+.edge-picker label { position:relative; padding:3px 3px 6px; text-align:center; font-size:12px; margin:0; border:2px solid var(--line); border-radius:9px; cursor:pointer }
+.edge-picker img { width:100%; border-radius:5px; display:block; margin-bottom:4px }
+.edge-picker input[type=radio] { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.edge-picker label:has(:checked) { border-color:light-dark(#086651,#84dbbb); background:light-dark(#e7f6ee,#18483b) }
+.edge-picker label:has(:focus-visible) { outline:3px solid #e99c31; outline-offset:2px }
