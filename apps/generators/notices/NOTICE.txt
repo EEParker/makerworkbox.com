@@ -53,7 +53,7 @@ Manifold for GridClick, Apache License 2.0
 https://github.com/elalish/manifold
 
 Browser dependencies
-Three.js and fflate use MIT. See the versioned dependency licenses on Credits.
+Three.js and fflate use MIT. See the versioned dependency licenses on the About page.
 The private cut optimizer uses React, React DOM and Scheduler (MIT)
 and Lucide (ISC, with Feather attribution). See React-MIT.txt and Lucide-ISC.txt.
 

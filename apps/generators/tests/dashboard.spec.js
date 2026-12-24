@@ -2,7 +2,11 @@ import { test, expect } from '@playwright/test';
 
 test('Workshop keeps the configured bin open while editing labels', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('main img')).toHaveCount(4);
+  await expect.poll(() => page.locator('main img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
   await page.locator('main a[href="#storehouse"]').click();
+  await expect(page.locator('header button, header [target=_blank]')).toHaveCount(0);
+  await expect(page.locator('header nav')).toBeInViewport();
   const storage = page.frameLocator('iframe[title="Storehouse"]');
   await expect(storage.locator('#measure')).toContainText('46.25 mm', { timeout: 20000 });
   await page.locator('header a[href="#gridclick"]').click();
@@ -25,6 +29,16 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBeTruthy();
   await expect(bin.locator('#stl')).toBeInViewport();
+});
+
+test('About explains local processing and temporary transfers', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name: 'Maker Workbox'})).toBeVisible();
+  await page.getByRole('link', {name:'About'}).click();
+  const about = page.frameLocator('iframe[title="About"]');
+  await expect(about.getByText('Your browser does the work')).toBeVisible();
+  await expect(about.getByText(/five minutes/)).toBeVisible();
+  await expect(about.getByText('Credits and source')).toBeVisible();
 });
 
 test('the integrated planner and optimizer load under the dashboard', async ({ page }) => {

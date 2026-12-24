@@ -6,10 +6,9 @@ export class CustomizerViewer {
   constructor(element) {
     this.element = element;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#263945');
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 8000);
     this.camera.up.set(0, 0, 1);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.domElement.setAttribute(
       'aria-label',
@@ -40,7 +39,7 @@ export class CustomizerViewer {
     this.scene.add(keyLight);
 
     this.materials = {
-      body: new THREE.MeshStandardMaterial({ color: '#3a9fcc', roughness: 0.85 }),
+      body: new THREE.MeshStandardMaterial({ color: '#338a91', roughness: 0.85 }),
       peel: new THREE.MeshStandardMaterial({ color: '#e69030', roughness: 0.85 }),
     };
     this.loader = new STLLoader();
@@ -73,7 +72,7 @@ export class CustomizerViewer {
     const size = this.bounds.getSize(new THREE.Vector3());
     const steps = Math.max(8, Math.ceil(Math.max(size.x, size.y) / 42) + 4);
     const center = this.bounds.getCenter(new THREE.Vector3());
-    this.grid = new THREE.GridHelper(steps * 42, steps, 0x425d6d, 0x394f5c);
+    this.grid = new THREE.GridHelper(steps * 42, steps, 0x9fb8b4, 0xcddfdb);
     this.grid.rotation.x = Math.PI / 2;
     this.grid.position.set(center.x, center.y, this.bounds.min.z - 0.3);
     this.scene.add(this.grid);

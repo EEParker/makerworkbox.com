@@ -1,6 +1,6 @@
-# MakerWorkbox
+# Maker Workbox
 
-Open [MakerWorkbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens GridClick, Gridfinity bins, HF-compatible bins, Label Planner, Cut Optimizer and Credits. It keeps each tool open while you switch between them.
+Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens GridClick, Gridfinity bins, HF-compatible bins, Label Planner, Cut Optimizer and About. It keeps each tool open while you switch between them.
 
 ## Run locally
 

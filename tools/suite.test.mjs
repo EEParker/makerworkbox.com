@@ -5,7 +5,7 @@ import { readFileSync, statSync } from 'node:fs';
 test('all six dashboard destinations and bundled assets resolve locally', () => {
   const home = readFileSync('dist/index.html', 'utf8');
   const routes = Array.from(home.matchAll(/data-app="([^"]+)"/g), m => m[1]);
-  assert.deepEqual(routes.sort(), ['/bins/', '/bins/credits.html', '/bins/storehouse.html',
+  assert.deepEqual(routes.sort(), ['/bins/', '/bins/about.html', '/bins/storehouse.html',
     '/cut-optimizer/', '/gridclick/', '/labels/']);
   for (const route of routes) {
     const path = 'dist' + route + (route.endsWith('/') ? 'index.html' : '');

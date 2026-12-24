@@ -12,10 +12,10 @@
 @media print{.sheet-controls,.plan-summary,.result-meta,.page-heading,.cut-steps{display:none!important}.print-only{display:block}.layout-card{break-before:page;break-inside:auto;box-shadow:none;margin:0;border:0;border-radius:0}.layout-card:first-child{break-before:auto}.print-sheet-heading{font-size:10pt;font-weight:600;padding:2mm 0}.layout-title{padding:0}.layout-title h3{font-size:13pt}.layout-title p{font-size:8pt}.diagram-wrap{padding:2mm 0}.sheet-svg{max-height:100mm;width:100%}.print-shop-details{color:#111;font-size:8pt;line-height:1.25}.print-parts,.print-cuts{columns:3;list-style:none;padding:0;margin:1mm 0 3mm;column-gap:5mm}.print-shop-details li{break-inside:avoid;margin-bottom:1mm}.layouts{display:block!important}.layout-card.expanded{position:static;width:auto}.dimension-top{font-size:8pt}}
 .offcut-region{cursor:pointer}.offcut-region:hover,.offcut-region[data-active=true]{fill:#dfa73540;stroke:#8b5b0b;stroke-width:2;vector-effect:non-scaling-stroke}.offcut-inspector{min-height:36px;display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:8px 0;color:var(--muted);font-size:12px}.offcut-inspector strong{color:var(--ink)}
 :root {
-  --page:#f0ede6; --surface:#fffdfa; --surface-soft:#f5f1e9; --surface-sunken:#e9e5dd;
-  --ink:#273331; --muted:#606d69; --line:#c7cec7; --rule:#d7dcd5; --control-border:#84958c;
-  --accent:#23734f; --on-accent:#ffffff; --accent-hover:#195d3e;
-  --green:#235e51; --selected:#e4eee9; --selected-edge:#327b68; --hover:#edf1ec;
+  --page:#f2f6f6; --surface:#fff; --surface-soft:#f6f9f8; --surface-sunken:#fff;
+  --ink:#1c3235; --muted:#566c6d; --line:#dbe3e1; --rule:#dbe3e1; --control-border:#b9cbc6;
+  --accent:#086651; --on-accent:#ffffff; --accent-hover:#195d3e;
+  --green:#086651; --selected:#dcf2ea; --selected-edge:#327b68; --hover:#edf1ec;
   --table-head:#e8ede7; --row-alt:#f6f7f2; --slate:#42677a; --focus:#a34728;
   --offcut-fill:#eee4d1; --offcut-hatch:#c9bda7;
   --part-pine:#38705e; --part-pine-dark:#2c5b4e; --part-slate:#436d83; --part-slate-dark:#34586c;
@@ -40,15 +40,20 @@ button,input,select,textarea{font-variant-numeric:tabular-nums}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,g:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 button:hover:not(:disabled){background:var(--hover);color:var(--ink)}
 .sidebar{width:220px;background:var(--surface-sunken);border-color:var(--line);padding:26px 16px}
-.brand{color:var(--green);font-size:26px;margin:0 10px 8px}.brand-mark i{background:var(--green)}
-.brand-tagline{font-size:12px;line-height:1.45;color:var(--muted);margin:0 10px 28px;max-width:170px}
+.tool-title{display:flex;gap:12px;align-items:center;margin-right:auto}
+.tool-title svg{color:var(--green)}
+.tool-title h1{margin:0;font:700 19px/1.2 system-ui;letter-spacing:-.6px}
+.tool-title small{font:12px system-ui;color:var(--muted)}
+@media(max-width:1050px){.tool-title small,.tool-title svg{display:none}.tool-title h1{font-size:16px}}
 .workspace-label,.sidebar-bottom,.row-number,.breadcrumb,.save-status{color:var(--muted)}
 .workspace-label{font-size:10px;letter-spacing:1.3px}
 .project-switch,#project-picker{background:var(--surface);border-color:var(--control-border);color:var(--ink)}
 nav button,.sidebar-section button{color:var(--muted);font-size:13px;min-height:42px}
 nav button.active{background:var(--selected);color:var(--green);box-shadow:inset 3px 0 var(--selected-edge)}
 nav button.active .nav-dot{background:var(--selected-edge)}.nav-count{background:var(--surface);color:var(--ink)}
-.topbar{height:62px;background:var(--surface);border-color:var(--line)}
+.app-shell{min-height:calc(100dvh - 66px)}
+.sidebar{height:calc(100dvh - 66px)}
+.topbar{padding:0 22px;height:66px;background:var(--surface);border-color:var(--line)}
 .text-button,.icon-button{color:var(--slate)}.text-button{font-size:12px}.icon-button{min-width:34px;min-height:34px}
 .main-content{padding-top:28px;max-width:1600px}
 .project-title{color:var(--ink);background:transparent;font-size:30px;letter-spacing:-.8px;font-weight:650}

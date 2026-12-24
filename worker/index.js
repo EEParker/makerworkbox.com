@@ -16,6 +16,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url),
       path = url.pathname
+    if (path === '/bins/credits.html') return Response.redirect(new URL('/bins/about.html', url), 301)
     const download = match(path)
     // Only the random download URL grants access to an individual upload.
     if (download && ['GET', 'HEAD'].includes(request.method)) {
