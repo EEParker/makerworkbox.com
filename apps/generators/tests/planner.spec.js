@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test.use({ hasTouch: true, viewport: { width: 375, height: 812 }, isMobile: true });
 test('draw resize move with touch and return to the planner', async ({ page }, info) => {
   await page.goto('/');
-  await page.tap('a[href="#planner"]');
+  await page.tap('header a[href="#planner"]');
   const grid = page.locator('#wb-board');
   await grid.scrollIntoViewIfNeeded();
   const c = await page.context().newCDPSession(page);

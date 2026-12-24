@@ -42,10 +42,8 @@
   padding: 1px 5px;
 }
 .wb-start {
-  margin: -14px 0 26px;
   flex-wrap: wrap;
 }
-.wb-start button:first-child,
 #wb .primary,
 #wb button[aria-pressed='true'] {
   background: #08644e;

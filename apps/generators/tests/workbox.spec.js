@@ -24,7 +24,7 @@ test('layout rejects overlaps, restores named designs, backs up and builds plate
     page.frameLocator('iframe[src="/cut-optimizer/"]').locator('#project-picker'),
   ).toBeVisible();
   await page.click('header a[href="#home"]');
-  await page.click('main [data-panel=layout]');
+  await page.click('main a[href="#planner"]');
   await page.click('#add');
   await page.fill('#bw', '2');
   await page.keyboard.press('Tab');
@@ -70,13 +70,13 @@ test('layout rejects overlaps, restores named designs, backs up and builds plate
 test('phone case layout persists and hands off matching labels', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-  await page.click('main [data-panel=layout]');
+  await page.click('main a[href="#planner"]');
   await page.selectOption('#system', 'high');
   await page.click('#add');
   await page.fill('#caption', 'M4');
   expect(await page.locator('#wb').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.reload();
-  await expect(page.locator('a[href="#planner"]')).toHaveAttribute('aria-current','page');
+  await expect(page.locator('header a[href="#planner"]')).toHaveAttribute('aria-current','page');
   await expect(page.locator('.tile')).toHaveText('M4');
   await page.click('#labels');
   const labels = page.frameLocator('iframe[title=Labels]');
@@ -196,7 +196,7 @@ test('save unsliced edits, restore links in place, and reject stale writes', asy
 });
 test('drag a bin, rotate it to fit a narrow print bed and reject damaged backups', async ({ page }) => {
   await page.goto('/');
-  await page.click('main [data-panel=layout]');
+  await page.click('main a[href="#planner"]');
   await page.click('#add');
   await page.locator('.tile').dragTo(page.getByLabel('Add at column 3 row 2', { exact: true }));
   await expect
@@ -230,7 +230,7 @@ test('queue settings survive reloads, stale tabs and a failed workbox restore', 
   context,
 }) => {
   await page.goto('/');
-  await page.click('main [data-panel=layout]');
+  await page.click('main a[href="#planner"]');
   await page.click('#add');
   await page.click('#batch');
   await page.fill('#bedW', '191');

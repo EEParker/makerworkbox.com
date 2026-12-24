@@ -97,3 +97,19 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
     }),String(width)).toBe(true)
   }
 })
+
+test('home lists every toolbar tool once and opens the planner', async ({ page }, info) => {
+  await page.goto('/');
+  const hashes = selector => page.locator(selector).evaluateAll(links => links.map(link => link.hash));
+  expect(await hashes('main nav a')).toEqual(await hashes('header .rail a'));
+  for (const width of [1440, 820, 375, 320]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.emulateMedia({ colorScheme: width === 375 ? 'dark' : 'light' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator('main a[href="#planner"]')).toBeInViewport();
+    if (width === 1440 || width === 375) await page.screenshot({ path: info.outputPath('home-' + width + '.png') });
+  }
+  await page.locator('main a[href="#planner"]').click();
+  await expect(page.locator('#wb-board')).toBeVisible();
+  await expect(page.locator('header a[href="#planner"]')).toHaveAttribute('aria-current', 'page');
+});
