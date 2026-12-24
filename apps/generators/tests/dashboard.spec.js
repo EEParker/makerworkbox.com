@@ -124,3 +124,20 @@ test('home lists every toolbar tool once and opens the planner', async ({ page }
   await expect(page.locator('#wb-board')).toBeVisible();
   await expect(page.locator('header a[href="#planner"]')).toHaveAttribute('aria-current', 'page');
 });
+
+test('planner fills the workspace and shares the toolbar printer', async ({page},info)=>{
+  await page.goto('/#planner')
+  await page.locator('#printer-profile').click()
+  const dialog=page.getByRole('dialog',{name:'Printer',exact:true})
+  await dialog.getByLabel('Start from').selectOption({label:'Bambu Lab X1C'})
+  await dialog.getByLabel('Name').fill('Shop')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#printer-profile')).toHaveAttribute('title',/Shop.*256 × 256/)
+  for(const width of [1440,375]){
+    await page.setViewportSize({width,height:850})
+    await page.emulateMedia({colorScheme:width===375?'dark':'light'})
+    await expect(page.locator('#wb-board')).toBeVisible()
+    await page.screenshot({path:info.outputPath('layout-'+width+'.png')})
+    expect(await page.locator('#wb').evaluate(w=>w.clientWidth===innerWidth && w.scrollWidth<=innerWidth)).toBeTruthy()
+  }
+})

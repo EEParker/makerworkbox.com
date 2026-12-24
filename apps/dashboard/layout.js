@@ -134,7 +134,7 @@ export function layout({ body, close, note, open }) {
   const $ = (s) => body.querySelector(s);
   const gf = plan.profile === 'gf',
     [cols, rows] = grid(plan);
-  body.innerHTML = `<h2>Plan a drawer or case</h2>
+  body.innerHTML = `<section class="plan-settings"><h2>Plan a drawer or case</h2>
   <div class="row"><label>System<select id="system"><option value="gf">Gridfinity drawer</option><option value="high">HF medium · New</option><option value="short">HF medium · ⚠️ Old</option><option value="tall">HF large</option></select></label>
   <label>${gf ? 'Width (mm)' : 'Columns'}<input type="number" id="wide" value="${plan.width}"></label>
   <label>${gf ? 'Depth (mm)' : 'Rows'}<input type="number" id="deep" value="${plan.depth}"></label>
@@ -148,9 +148,9 @@ export function layout({ body, close, note, open }) {
   <label>Tape (mm)<select id="tape">${[6, 9, 12, 18, 24].map((n) => '<option>' + n + '</option>').join('')}</select></label>
   <label>Finger scoop<select id="scoops"><option value="0">None</option>${gf ? '<option value="1">Rounded</option>' : [12, 18, 24, 32, 40].map((n) => '<option value="' + n + '">' + n + ' mm radius</option>').join('')}</select></label>
   <div id="planner-colors">${colorFields(!gf)}</div></div>
-  <div class="wb-layout"><div><div id="case-grid"><div id="wb-board" class="wb-grid" aria-label="Bin layout"></div>
+  </section><div class="wb-layout"><div><div id="case-grid"><div id="wb-board" class="wb-grid" aria-label="Bin layout"></div>
   ${fronts(plan) ? '<div class="fronts"><div id="left" class="wb-grid" aria-label="Front left"></div><span>Handle<br>↻ 90°</span><div id="right" class="wb-grid" aria-label="Front right"></div></div>' : ''}</div>
-  <p id="summary"></p></div><div class="wb-options">
+  <p id="summary"></p></div><div class="wb-options"><strong>Bin settings</strong>
   <div class="row"><button id="add" class="primary">+ Add bin</button>
   <label>Width (cells)<input type="number" min="1" id="bw"></label>
   <label>Depth (cells)<input type="number" min="1" id="bd"></label>

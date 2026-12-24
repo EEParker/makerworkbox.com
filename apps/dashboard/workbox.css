@@ -160,7 +160,7 @@
   position: fixed;
   inset: var(--bar) 0 var(--dock);
   margin: auto;
-  width: min(100%, 1120px);
+  width: 100%;
   max-width: 100%;
   height: calc(100dvh - var(--bar) - var(--dock));
   max-height: none;
@@ -353,7 +353,7 @@
 @media (min-width: 800px) {
   .wb-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 22px;
     align-items: center;
   }
@@ -433,3 +433,35 @@
 @media(max-width:1180px) and (min-width:851px){.brand span{display:none}.rail svg{display:none}}
 @media(max-width:410px){.brand span{display:none}}
 @media(max-width:359px){.appearance{--slot:31px}#workbox,#printer-profile{padding:5px}}
+#wb.planning .wb-head {background:var(--surface);padding:7px 16px}
+#wb.planning .wb-head button {color:var(--accent)}
+#wb.planning .plan-settings h2 {font-size:19px}
+#wb.planning .wb-options {background:var(--surface);padding:16px;border-radius:12px;border:1px solid var(--line)}
+#wb.planning .wb-options p {margin:8px 0 0}
+#wb.planning .wb-defaults strong {width:100%}
+#wb.planning .wb-options label.grow {min-width:140px}
+@media(min-width:900px){
+  #wb.planning #wb-body:has(.wb-layout){
+    padding:0;display:grid;grid-template-columns:340px minmax(0,1fr);
+    grid-template-rows:1fr auto auto;column-gap:clamp(16px,3vw,60px);
+    padding-right:clamp(16px,3vw,60px);min-height:calc(100dvh - var(--bar) - 54px);
+  }
+  #wb .plan-settings {grid-row:1/4;background:var(--surface);border-right:1px solid var(--line);padding:20px}
+  #wb .plan-settings .wb-defaults {border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0}
+  #wb .plan-settings .row {gap:12px}
+  #wb .plan-settings label {flex:1 1 122px;min-width:0}
+  #wb .plan-settings label:has(#system),#wb .plan-settings label:has(#label-type) {flex-basis:100%}
+  #wb .plan-settings input[type=number] {width:100%}
+  #wb.planning .wb-layout {align-content:center;gap:8px;min-width:0}
+  #wb.planning #csv {justify-self:start;margin-bottom:14px}
+  #wb .wb-options .row {justify-content:flex-start}
+}
+@media(max-width:899px){
+  #wb .plan-settings {display:contents}
+  #wb.planning #wb-body:has(.wb-layout){display:flex;flex-direction:column}
+  #wb .wb-defaults {order:1}
+  #wb .wb-defaults ~ .card,#wb #csv,#wb .wb-layout + .card {order:2}
+  #wb.planning .wb-options {padding:10px}
+}
+
+#wb.planning .wb-head::before {content:"Planner";font:650 18px system-ui;margin-right:auto}
