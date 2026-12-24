@@ -55,7 +55,7 @@ Bookmark the standalone URL to keep settings. Test the lid, scoop and label fit 
 
 1. Set the width and depth in 42 mm grid units and height in 7 mm units. The stacking lip adds height. Check the measured mesh dimensions above the preview.
 2. Set the compartment counts and base options. A finger scoop goes on the wall opposite the socket.
-3. Select Cullenect V2 and use a height of at least 3U. Match the label width in the planner. For 1U V2, clear **V1-compatible latches**. Choose V1 and enable that option for legacy 1U sockets.
+3. Use a height of at least 3U for labels. Choose **Snap labels** for Cullenect V2. Select Gridfinity in Label Planner, match the width and clear **V1-compatible latches**. For **Adhesive labels**, select a tape width or enter a custom size.
    **Fill** spans the wall with a shelf and centers the selected socket. The default socket takes a 1U label. Choose **Left**, **Center**, or **Right** for a shelf that matches the label span.
 4. Drag to orbit or choose a fixed view. Download the current mesh as STL or a single-object 3MF. The 3MF has no printer profile or slicer settings.
 5. Bookmark the standalone designer URL to keep settings. In Workshop, switching tabs keeps the current bin open until you reload the page.

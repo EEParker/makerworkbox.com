@@ -83,8 +83,13 @@ test('design, preview and export a Cullenect bin', async ({ page }, info) => {
   expect(timing.totalMs).toBeGreaterThanOrEqual(timing.packagingMs);
   const model = strFromU8(unzipSync(archive)['3D/3dmodel.model']);
   expect(model.match(/<triangle /g).length).toBe(stl.readUInt32LE(80));
-  await page.selectOption('[name=style]', 'cullenect_legacy');
-  await expect(page.locator('[name=units]')).toHaveValue('1');
+  await page.selectOption('[name=style]', 'adhesive');
+  await expect(page.locator('#size')).toContainText('9.4 mm inset');
+  await page.selectOption('[name=ledge]', 'custom');
+  await page.fill('[name=customTape]', '12.5');
+  await page.reload();
+  await expect(page.locator('#size')).toContainText('12.9 mm inset');
+  await expect(page.locator('[name=units]')).toHaveValue('2');
   await ready();
   await page.selectOption('[name=style]', 'cullenect');
   await page.fill('#units', '');

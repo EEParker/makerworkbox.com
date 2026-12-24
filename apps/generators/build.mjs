@@ -37,7 +37,9 @@ if (hash !== 'fb85eb11c64563ad8b8e8dbdc03739ed433b213a')
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist/bins/lib', { recursive: true });
 cpSync('src', 'dist/bins', { recursive: true });
+const tapeFields = readFileSync('tape-fields.html', 'utf8');
 const shell = readFileSync('src/index.html', 'utf8');
+writeFileSync('dist/bins/index.html', shell.replace('<!-- tape fields -->', tapeFields));
 writeFileSync(
   'dist/bins/storehouse.html',
   shell
@@ -45,7 +47,8 @@ writeFileSync(
     .replaceAll('Bin designer', 'HF bins')
     .replaceAll('Gridfinity bins', 'HF bins')
     .replace('./app.js', './case-app.js')
-    .replace(/<form[^>]*>[\s\S]*?<\/form>/, () => readFileSync('storehouse-form.html', 'utf8')),
+    .replace(/<form[^>]*>[\s\S]*?<\/form>/, () => readFileSync('storehouse-form.html', 'utf8'))
+    .replace('<!-- tape fields -->', tapeFields),
 );
 for (const name of ['bin.scad', 'Gridfinity-LICENSE.txt'])
   cpSync('vendor/' + name, 'dist/bins/lib/' + name);

@@ -40,7 +40,8 @@ for (const [name, options, socket] of [
   ['relief', { sideX: 3, sideY: 2, relief: true, topHeight: 2, topWidth: 10 }, 36.3],
   ['one cell', { width: 1, height: 3 }, 36.3],
   ['full width', { units: 2, wall: 'front', scoop: true }, 78.3],
-  ['legacy', { style: 'cullenect_legacy' }, null],
+  ['tape', { style: 'adhesive', ledge: '9' }, null],
+  ['custom tape', { style: 'adhesive', ledge: 'custom', customTape: 12.5, position: 'left', wall: 'front' }, null],
   [
     'parts tray',
     { width: 3, depth: 2, columns: 3, rows: 2, position: 'right', magnets: true, screws: true },
@@ -70,6 +71,13 @@ for (const [name, options, socket] of [
     if (socket) assert.ok(sockets.some((s) => s.includes('[' + socket + ', 11.3,')));
     else assert.equal(sockets.length, 0);
     const vertices = checkMesh(data);
+    if (name === 'tape') {
+      const floor = vertices.filter(([, , z]) => Math.abs(z - 26.71) < 0.001);
+      for (const [axis, expected] of [76, 9.4].entries()) {
+        const values = floor.map(v => v[axis]);
+        assert(Math.abs(Math.max(...values) - Math.min(...values) - expected) < 0.001);
+      }
+    }
     if (name === 'default' || name.endsWith(' shelf')) {
       const floor = vertices.filter(([, , z]) => Math.abs(z - 25.71) < 0.001).map(([x]) => x);
       const center = { left: -21, right: 21, center: 0, fill: 0 }[options.position ?? 'fill'];
@@ -99,6 +107,8 @@ test('continuous lip by default, optional cell notches and symmetric feet', asyn
 test('reject impossible labels', () => {
   for (const extra of [
     { units: 3 },
+    { style: 'adhesive', ledge: 'custom', customTape: 0 },
+    { style: 'adhesive', ledge: '36' },
     { units: 2, style: 'cullenect_legacy' },
     { height: 2 },
     { width: NaN },

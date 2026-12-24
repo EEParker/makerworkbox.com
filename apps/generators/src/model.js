@@ -11,7 +11,7 @@ export function parameters(s) {
       throw Error('Check ' + key + ' and bin dimensions.');
   }
   if (
-    !['disabled', 'cullenect', 'cullenect_legacy'].includes(s.style) ||
+    !['disabled', 'cullenect', 'adhesive'].includes(s.style) ||
     !['front', 'back'].includes(s.wall) ||
     !['left', 'center', 'right', 'fill'].includes(s.position) ||
     !['normal', 'reduced', 'reduced_double', 'minimum', 'none'].includes(s.lip) ||
@@ -19,9 +19,14 @@ export function parameters(s) {
   )
     throw Error('Invalid bin option.');
   if (s.style !== 'disabled' && s.height < 3)
-    throw Error('Use at least 3U for a socket or turn labels off.');
-  if (s.style === 'cullenect_legacy' && s.units !== 1)
-    throw Error('Legacy latches need a 1U label.');
+    throw Error('Use at least 3U for a shelf or turn labels off.');
+  const tape = s.style === 'adhesive';
+  const tapeWidth = s.ledge === 'custom' ? s.customTape : Number(s.ledge);
+  if (tape && !(Number.isFinite(tapeWidth) && tapeWidth >= 1 && tapeWidth <= 36))
+    throw Error('Use tape from 1 to 36 mm wide.');
+  const shelfDepth = tape ? tapeWidth + 4 : 14;
+  if (tape && (shelfDepth + 6 > s.height * 7 || shelfDepth + 10 > s.depth * 42 / s.rows))
+    throw Error('Choose narrower tape or increase the bin height and compartment depth.');
   const lip = s.lip !== 'none';
   const top = lip && s.relief;
   const side = lip ? [s.sideX ?? 1, s.sideY ?? 1] : [1, 1];
@@ -35,7 +40,7 @@ export function parameters(s) {
     ? { left: 'right', right: 'left', center: 'center' }[s.position]
     : s.position;
   // The upstream socket offset includes the shelf corner radius and end padding.
-  const radius = s.style === 'cullenect_legacy' ? 0.7 : { left: 0.6, center: 0.4, right: 0.2 }[position];
+  const radius = tape ? 0.4 : { left: 0.6, center: 0.4, right: 0.2 }[position];
   return {
     width: [s.width, 0],
     depth: [s.depth, 0],
@@ -54,10 +59,13 @@ export function parameters(s) {
     lip_clip_position: lip ? s.clip ?? 'disabled' : 'disabled',
     fingerslide: s.scoop ? 'rounded' : 'none',
     fingerslide_walls: s.wall === 'front' && s.style !== 'disabled' ? [0, 1, 0, 0] : [1, 0, 0, 0],
-    label_style: s.style,
+    label_style: tape ? 'gflabel' : s.style,
     label_position: position,
-    label_size: [fill ? 0 : s.units, 14, 0, radius],
-    label_relief: [s.style === 'cullenect' ? 42 * s.units - 5.7 : 0, 11.3, 0, 0.6],
+    label_size: [fill ? 0 : s.units, shelfDepth, 0, radius],
+    // Gridfinity Extended starts the rounded pocket 0.01 mm above the shelf.
+    label_relief: tape
+      ? [42 * (fill ? s.width : s.units) - 8, tapeWidth + 0.4, 0.51, 0.5]
+      : [42 * s.units - 5.7, 11.3, 0, 0.6],
     label_walls: s.wall === 'back' ? [0, 1, 0, 0] : [1, 0, 0, 0],
     // Explicit size avoids the automatic font probe for disabled base lettering.
     text_size: 5,

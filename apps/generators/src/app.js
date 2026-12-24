@@ -14,17 +14,18 @@ designer({
   steps,
   configure(form, fields) {
     if (!fields.position.value) fields.position.value = 'fill';
-    const planner = $('#planner');
-    if (window.frameElement && parent.document.querySelector('a[data-app][href="#labels"]')) {
-      planner.hidden = false;
-    }
   },
   describe(fields, state) {
-    const legacy = fields.style.value === 'cullenect_legacy';
+    const tape = fields.style.value === 'adhesive';
     $('#socket').hidden = fields.style.value === 'disabled';
-    if (legacy || ($('#socket').hidden && !fields.units.validity.valid)) fields.units.value = '1';
+    $('#tape').hidden = !tape;
+    $('#custom-tape').hidden = !tape || fields.ledge.value !== 'custom';
+    $('#planner').hidden = tape || !window.frameElement || !parent.document.querySelector('a[data-app][href="#labels"]');
+    const fillTape = tape && fields.position.value === 'fill';
+    $('#labelWidth').hidden = fillTape;
+    if ((fillTape || $('#socket').hidden) && !fields.units.validity.valid) fields.units.value = '1';
     for (const [key, limit] of [
-      ['units', legacy ? 1 : fields.width.valueAsNumber],
+      ['units', fields.width.valueAsNumber],
       ['columns', fields.width.valueAsNumber],
       ['rows', fields.depth.valueAsNumber],
     ]) {
@@ -40,22 +41,25 @@ designer({
     $('#summary').textContent = [s.width, s.depth, s.height].join(' × ') + ' U';
     $('#measure').textContent = '';
     $('#pitch').textContent = '42 mm grid · 7 mm height units, excluding lip';
-    $('#size').textContent = s.units + 'U label · ' + (42 * s.units - 6) + ' × 11 mm';
-    $('#hint').textContent =
-      s.units === 1
-        ? legacy
-          ? 'Enable V1-compatible latches in the planner.'
-          : 'Turn off V1-compatible latches in the planner.'
-        : 'Match the width in the label planner.';
-
-    parameters(s);
+    $('#size').textContent = $('#hint').textContent = '';
+    const model = parameters(s);
+    if (tape) {
+      $('#size').textContent = model.label_relief[0] + ' × ' + +model.label_relief[1].toFixed(1) + ' mm inset';
+      $('#hint').textContent = 'Cut ' + (s.ledge === 'custom' ? s.customTape : s.ledge) +
+        ' mm tape to ' + (model.label_relief[0] - 0.5) + ' mm or shorter.';
+    } else {
+      $('#size').textContent = s.units + 'U label · ' + (42 * s.units - 6) + ' × 11 mm';
+      $('#hint').textContent = 'Cullenect V2 · Choose Gridfinity in Label Planner and turn off V1-compatible latches.';
+    }
     return s;
   },
   file(s) {
-    return (
-      'bin-' +
-      [s.width, s.depth, s.height].join('x') +
-      (s.style === 'disabled' ? '' : '-' + s.style + '-' + s.units + 'u')
-    );
+    const name = 'bin-' + [s.width, s.depth, s.height].join('x');
+    if (s.style === 'adhesive') {
+      const width = s.position === 'fill' ? s.width : s.units;
+      const tape = s.ledge === 'custom' ? s.customTape : s.ledge;
+      return name + '-tape-' + tape + 'mm-' + width + 'u-' + s.wall + '-' + s.position;
+    }
+    return s.style === 'disabled' ? name : name + '-' + s.style + '-' + s.units + 'u';
   },
 });
