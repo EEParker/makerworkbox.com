@@ -46,7 +46,7 @@ Enter divider counts from zero to nine in each direction. For screws and nuts, s
 The label shelf sits 1.5 mm below the bin rim to clear the lid dividers. Pocket depths are measured from the shelf.
 
 - **Adhesive labels** recess tape by 0.5 mm. Select a tape width or enter a custom size. Allow 0.4 mm total clearance across the tape.
-- **Snap labels** use Cullenect V2. Choose **Harbor Freight** in [Label Planner](../labels/README.md) and match the displayed U width. This selection disables V1-compatible latches. The 1.5 mm pocket accommodates the label and raised text.
+- **Snap labels** use Cullenect V2. Choose **Harbor Freight** in [Label Planner](../labels/README.md) and match the displayed U width. The 1.5 mm pocket accommodates the label and raised text.
 - **None** removes the shelf. With labels enabled, select a shared label or separate pockets per row, column or compartment. Shelves rise from a wall or divider at 45° to 60° from the print bed. A steeper angle consumes more vertical space.
 
 Bookmark the standalone URL to keep settings. Test the lid, scoop and label fit on one print.
@@ -55,7 +55,7 @@ Bookmark the standalone URL to keep settings. Test the lid, scoop and label fit 
 
 1. Set the width and depth in 42 mm grid units and height in 7 mm units. The stacking lip adds height. Check the measured mesh dimensions above the preview.
 2. Set the compartment counts and base options. A finger scoop goes on the wall opposite the socket.
-3. Use a height of at least 3U for labels. Choose **Snap labels** for Cullenect V2. Select Gridfinity in Label Planner, match the width and clear **V1-compatible latches**. For **Adhesive labels**, select a tape width or enter a custom size.
+3. Use a height of at least 3U for labels. Choose **Snap labels** for Cullenect V2. Select Gridfinity in Label Planner, match the width. For **Adhesive labels**, select a tape width or enter a custom size.
    **Fill** spans the wall with a shelf and centers the selected socket. The default socket takes a 1U label. Choose **Left**, **Center**, or **Right** for a shelf that matches the label span.
 4. Drag to orbit or choose a fixed view. Download the current mesh as STL or a single-object 3MF. The 3MF has no printer profile or slicer settings.
 5. Bookmark the standalone designer URL to keep settings. In Workshop, switching tabs keeps the current bin open until you reload the page.

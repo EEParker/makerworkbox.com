@@ -80,6 +80,7 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   const old = await download('Back up library')
   await button('+ New label').click()
   await button('Harbor Freight').click()
+  await expect(page.getByLabel(/Underside grooves/)).toBeChecked()
   await page.locator('#nl-t1').fill('M4')
   await page.getByLabel('Include a fastener icon').check()
   for (const alt of ['Socket', 'Hex', 'Machine', 'Washer']) {
@@ -91,11 +92,27 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   await page.locator('#nl-surface').selectOption('emboss')
   await button('Add label').click()
   const items = JSON.parse(await download('Back up library')).labels
-  expect(items.at(-1)).toMatchObject({ target: 'hf', surface: 'emboss', backward_compatible: false })
+  expect(items.at(-1)).toMatchObject({ target: 'hf', surface: 'emboss', backward_compatible: true })
+  const all = strFromU8(unzipSync(await download('Download all labels'))['3D/3dmodel.model'])
+  expect(all.match(/<item /g)).toHaveLength(7)
+  await button('Open all in slicer').click()
+  await expect(page.locator('#slicer-title')).toContainText('All labels')
+  await button('Close').click()
   await page.getByLabel(/Bambu AMS/).uncheck()
   for (const name of ['Download label STL', 'STL']) {
     if (name === 'STL') await button('Socket models').click()
     const stl = await download(name)
+    if (name === 'Download label STL') {
+      const xs = []
+      for (let i = 96; i < stl.length; i += 50)
+        for (let v = i; v < i + 36; v += 12)
+          if (Math.abs(stl.readFloatLE(v + 8)) < 0.001) xs.push(stl.readFloatLE(v))
+      const left = Math.min(...xs)
+      for (const edge of [5.395, 17.525, 29.655]) {
+        for (const x of [edge, edge + 0.95])
+          expect(xs.some(v => Math.abs(v - left - x) < 0.001)).toBe(true)
+      }
+    }
     expect(stl.readUInt32LE(80)).toBeGreaterThan(100)
     expect(stl.length).toBe(84 + 50 * stl.readUInt32LE(80))
   }

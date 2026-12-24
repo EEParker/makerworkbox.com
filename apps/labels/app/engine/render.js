@@ -77,7 +77,7 @@ function defines(l) {
   const d = {
     Select_Output: 0,
     label_width: l.width_u,
-    backward_compatible: l.target === 'gridfinity' && l.backward_compatible,
+    backward_compatible: l.width_u === 1 && l.backward_compatible,
     label_surface: { emboss: 0, deboss: 1, flush: 2 }[l.surface],
     Text_Color: l.text_color,
     Show_Fastener: f.show,

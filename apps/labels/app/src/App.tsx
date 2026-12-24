@@ -139,9 +139,9 @@ export default function App() {
   const toggle = (id: string) =>
     setChecked((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
 
-  const plateModel = () => ({
+  const plateModel = (all = false) => ({
     type: 'plate' as const,
-    settings: { label_ids: [...checked], ...plate, ams_flush: ams },
+    settings: { label_ids: all ? labels.map(l => l.id) : [...checked], ...plate, ams_flush: ams },
   })
 
   const openProject = () => {
@@ -153,10 +153,10 @@ export default function App() {
     if (choices.length) openSlicer(choices)
   }
 
-  const downloadPlate = async () => {
-    setBusy('plate')
+  const downloadPlate = async (all = false) => {
+    setBusy(all ? 'all' : 'plate')
     try {
-      await download(plateModel())
+      await download(plateModel(all))
     } catch (e) { flash(`Plate export failed: ${(e as Error).message}`) } finally { setBusy('') }
   }
 
@@ -209,6 +209,15 @@ export default function App() {
         <div className="library flex flex-col h-[42vh] border-r border-slate-800 p-4 lg:h-auto lg:min-h-0">
           <p className="mb-2 text-xs text-slate-400">Select a label to preview it. Check labels to add them to the plate.</p>
           <h2 className="mb-3 text-sm font-semibold">Label library <span className="text-slate-400">· {labels.length}</span></h2>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <button className={btn} disabled={!labels.length || !!busy} onClick={() => downloadPlate(true)}>
+              {busy === 'all' ? 'Rendering…' : 'Download all labels'}
+            </button>
+            <button className={btn} disabled={!labels.length || !!busy}
+              onClick={() => openSlicer([slicerChoice('All labels', 'all-labels', plateModel(true))])}>
+              Open all in slicer
+            </button>
+          </div>
           <LabelList
             ams={ams}
             labels={labels}
@@ -285,7 +294,7 @@ export default function App() {
                   Preview checked labels
                 </button>
                 <button className={btn} disabled={estimating || (!selectedId && !estimate?.fits)} onClick={openProject}>Open in slicer</button>
-                <button className={btnPrimary} disabled={!estimate?.fits || busy === 'plate'} onClick={downloadPlate}>
+                <button className={btnPrimary} disabled={!estimate?.fits || busy === 'plate'} onClick={() => downloadPlate()}>
                   {busy === 'plate' ? 'Rendering…' : `Download plate 3MF (${estimate?.parts ?? 0})`}
                 </button>
               </div>

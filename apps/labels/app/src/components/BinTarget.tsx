@@ -7,13 +7,18 @@ export function BinTarget({ label, onChange }: { label: Label; onChange: (value:
       {(['gridfinity', 'hf'] as const).map(target =>
         <button key={target} type="button" aria-pressed={label.target === target}
           className="flex-1 rounded-md border border-slate-700 px-2 py-2 text-sm aria-pressed:bg-emerald-600 aria-pressed:text-white"
-          onClick={() => label.target !== target && onChange({ ...label, target, backward_compatible: false })}>
+          onClick={() => label.target !== target && onChange({ ...label, target })}>
           {target === 'hf' ? 'Harbor Freight' : 'Gridfinity'}
         </button>)}
     </div>
     <p className="text-xs text-slate-400">
       {label.target === 'hf' ? 'For Storehouse cases 93928 and 93927. Match the snap label width.' : 'Match the socket width on the label shelf.'}
-      {' '}{label.backward_compatible ? 'V1 compatible' : 'Cullenect V2'} · {labelWidthMm(label).toFixed(1)} × 11 mm
+      {' '}Cullenect V2 · {labelWidthMm(label).toFixed(1)} × 11 mm
     </p>
+    {label.width_u === 1 && <label className="flex items-center gap-2 text-sm text-slate-300">
+      <input type="checkbox" checked={label.backward_compatible}
+        onChange={e => onChange({ ...label, backward_compatible: e.target.checked })} />
+      Underside grooves (V1 compatible)
+    </label>}
   </fieldset>
 }

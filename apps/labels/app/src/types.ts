@@ -98,7 +98,7 @@ export const emptyLabel = (): Label => ({
   width_u: 1,
   surface: 'flush',
   text_color: '#333333',
-  backward_compatible: false,
+  backward_compatible: true,
   text1: { text: '', align: 'left', font: 'Open Sans', style: 'Regular', size: 5, dx: 0, dy: 0 },
   text2: { text: '', align: 'right', font: 'Open Sans', style: 'Regular', size: 6, dx: 0, dy: 0 },
   fastener: { show: false, head: 'socket', shaft: 'machine', threads: 'full', driver: 'phillips', flange: false, security: false },

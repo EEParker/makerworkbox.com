@@ -55,7 +55,7 @@ function validate(item: Label): Label {
       Math.abs(t.dy) > 50
     )
       throw Error('Invalid text settings.')
-  if (l.target === 'hf') l.backward_compatible = false
+  if (l.width_u !== 1) l.backward_compatible = false
   return l
 }
 function stamp(item: Label): Label {
@@ -91,6 +91,7 @@ function library(): Label[] {
     else {
       l.text2.text = '22-16'
       l.width_u = 2
+      l.backward_compatible = false
     }
     return stamp(l)
   })

@@ -49,7 +49,7 @@ designer({
         ' mm tape to ' + (model.label_relief[0] - 0.5) + ' mm or shorter.';
     } else {
       $('#size').textContent = s.units + 'U label · ' + (42 * s.units - 6) + ' × 11 mm';
-      $('#hint').textContent = 'Cullenect V2 · Choose Gridfinity in Label Planner and turn off V1-compatible latches.';
+      $('#hint').textContent = 'Cullenect V2 · Choose Gridfinity in Label Planner and match the label width.';
     }
     return s;
   },

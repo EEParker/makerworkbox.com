@@ -8,15 +8,17 @@ Open **Labels** in the MakerWorkbox dashboard. You can design Cullenect snap lab
 2. Select **+ New label** and choose the bin system. Match the socket using the table below.
 3. Enter the text and choose an optional icon. Check the preview for overlap and missing characters. Set the quantity and select **Add label**.
 
-| Bin socket | Bin system | V1-compatible latches |
+| Bin socket | Bin system | Underside grooves |
 | --- | --- | --- |
-| Gridfinity Cullenect V2 | Gridfinity | Off |
+| Gridfinity Cullenect V2 | Gridfinity | Optional at 1U |
 | Legacy Gridfinity V1, 1U | Gridfinity | On |
-| Storehouse snap label | Harbor Freight | Off automatically |
+| Storehouse snap label | Harbor Freight | Optional at 1U |
 
 For a batch, select **Paste labels**. Enter one label per line. Separate the two text fields with a tab or a vertical bar, such as `M3 | 12 mm`. The planner skips blank lines and lines starting with `#`.
 
 ## Print a label or plate
+
+Choose **Download all labels** or **Open all in slicer** to use the entire library, including quantities, regardless of filters or checkboxes. The project must fit one plate. For larger jobs, check a subset and export each plate separately.
 
 Select a row to preview one label. Check rows to include them on a plate. Set the bed dimensions and gap, then select **Preview checked labels** to check quantities and placement.
 

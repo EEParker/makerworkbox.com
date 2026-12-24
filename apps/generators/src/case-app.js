@@ -139,7 +139,7 @@ designer({
       ' · ' +
       dims(pocketWidth, pocketDepth, recess);
     $('#label-help').textContent = snap
-      ? 'Cullenect V2 · ' + s.units + ' U. Turn off V1-compatible latches in Label Planner.'
+      ? 'Cullenect V2 · ' + s.units + ' U. Choose Harbor Freight in Label Planner.'
       : 'Cut ' + s.ledge + ' mm tape to ' + Math.floor(pocketWidth - 0.5) + ' mm or shorter.';
     $('#label-help').textContent += ' The shelf sits ' + shelfDrop + ' mm below the rim for lid clearance.';
     $('#base').textContent = 'Bottom face · ' + dims(w - 2 * baseBevel, d - 2 * baseBevel);

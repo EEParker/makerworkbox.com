@@ -160,11 +160,6 @@ export function LabelDialog({ mode, initial, meta, knownTags = [], onCancel, onS
                 <TagInput value={label.tags} suggestions={knownTags}
                           onChange={(t) => set('tags', t)} />
               </div>
-              {label.target !== 'hf' && <label className="flex items-center gap-2 text-sm text-slate-300">
-                <input type="checkbox" checked={label.backward_compatible}
-                       onChange={(e) => set('backward_compatible', e.target.checked)} />
-                V1-compatible latches
-              </label>}
             </div>
           </aside>
         </div>
