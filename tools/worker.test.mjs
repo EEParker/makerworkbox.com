@@ -16,7 +16,7 @@ test('only complete 3MF indexes pass the upload check', () => {
     assert.equal(hasModel(b, b.length), false)
 })
 
-test('private build uses SQLite, no public triggers and fits Workers Free asset limits', () => {
+test('public build uses SQLite, only the apex domain and fits Workers Free asset limits', () => {
   const root = '.cloudflare/output/v1/workers/default/'
   const config = JSON.parse(readFileSync(root + 'worker.config.json'))
   assert.equal(config.assets.runWorkerFirst, true)
@@ -27,10 +27,12 @@ test('private build uses SQLite, no public triggers and fits Workers Free asset 
   assert.equal(config.observability.logs.persist, false)
   assert.equal(config.observability.traces.enabled, false)
   assert.equal(config.workersDev, false)
-  assert.equal(config.domains?.length || 0, 0)
+  assert.deepEqual(config.domains, [{ hostname: 'makerworkbox.com', production: true, previews: false }])
   assert.equal(config.triggers?.length || 0, 0)
-  assert.equal(config.env.WORKSHOP_PASSWORD.type, 'secret')
+  assert.equal(config.env.UPLOAD_LIMIT.type, 'rate-limit')
+  assert.deepEqual(config.env.UPLOAD_LIMIT.simple, { limit: 10, period: 60 })
   assert.equal(config.exports.Transfer.storage, 'sqlite')
+  assert.deepEqual(readdirSync(root + 'assets/bins/lib/scadlite-v1').sort(), ['LICENSE', 'pins.js', 'runtime.js'])
   const files = readdirSync(root + 'assets', { recursive: true })
     .map((f) => statSync(root + 'assets/' + f))
     .filter((s) => s.isFile())
@@ -62,7 +64,22 @@ test('a download started before expiry drains while new requests are denied', as
     },
   })
   try {
-    const { Transfer } = await import('../worker/index.js')
+    const { Transfer, default: worker } = await import('../worker/index.js')
+    const upload = new Request('https://example.com/slicer/projects', {
+      method: 'POST', body: '1234',
+      headers: {
+        Origin: 'https://example.com', 'Sec-Fetch-Site': 'same-origin',
+        'Content-Type': 'model/3mf', 'Content-Length': '4', 'CF-Connecting-IP': '192.0.2.5',
+      },
+    })
+    const blocked = await worker.fetch(upload, { UPLOAD_LIMIT: {
+      async limit({ key }) {
+        assert.equal(key, '192.0.2.5')
+        return { success: false }
+      },
+    } }, {})
+    assert.equal(blocked.status, 429)
+    assert.equal(blocked.headers.get('Retry-After'), '60')
     const info = { expires: Date.now() + 300000, size: 3, count: 3 }
     const entries = new Map([
       ['info', info],
@@ -74,6 +91,7 @@ test('a download started before expiry drains while new requests are denied', as
     const object = new Transfer({
       storage: {
         get: async (k) => entries.get(k),
+        put: async (k, v) => entries.set(k, v),
         setAlarm: async (t) => {
           alarm = t
         },
@@ -82,10 +100,13 @@ test('a download started before expiry drains while new requests are denied', as
     })
     const request = new Request('https://example.com/slicer/projects/' + 'a'.repeat(64) + '/project.3mf')
     const response = await object.fetch(request)
-    info.expires = Date.now() - 1
+    assert.equal(entries.get('info').remaining, 7)
+    entries.get('info').remaining = 0
+    assert.equal((await object.fetch(request)).status, 429)
+    entries.get('info').expires = Date.now() - 1
     assert.equal((await object.fetch(request)).status, 404)
     await object.alarm()
-    assert.ok(alarm > info.expires)
+    assert.ok(alarm > entries.get('info').expires)
     assert.deepEqual(new Uint8Array(await response.arrayBuffer()), Uint8Array.of(1, 2, 3))
     await object.alarm()
     assert.equal(entries.size, 0)

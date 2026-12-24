@@ -10,7 +10,8 @@ import {
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { zipSync, strToU8 } from 'fflate';
-import { engine } from './tools/engine.mjs';
+import pins from './tools/source-pins.json' with { type: 'json' };
+import { engine, digests } from './tools/engine.mjs';
 import { profiles } from './tools/profiles.mjs';
 
 execFileSync(
@@ -49,7 +50,12 @@ for (const name of ['bin.scad', 'Gridfinity-LICENSE.txt'])
   cpSync('vendor/' + name, 'dist/bins/lib/' + name);
 const runtime = 'dist/bins/lib/scadlite-v1/';
 mkdirSync(runtime, { recursive: true });
-for (const name of ['LICENSE', 'runtime.js']) cpSync('vendor/scadlite/' + name, runtime + name);
+cpSync('vendor/scadlite/LICENSE', runtime + 'LICENSE');
+cpSync('tools/runtime.js', runtime + 'runtime.js');
+const integrity = Object.fromEntries(Object.entries(digests).map(([name, digest]) =>
+  [name, 'sha256-' + Buffer.from(digest, 'hex').toString('base64')]));
+const base = 'https://cdn.jsdelivr.net/gh/' + pins.SCADLite.replace('/scadlite/', '/scadlite@') + '/libs/';
+writeFileSync(runtime + 'pins.js', 'export default ' + JSON.stringify({ base, integrity }) + ';\n');
 for (const [name, data] of Object.entries(await engine())) writeFileSync(runtime + name, data);
 cpSync('gridclick', 'dist/gridclick', { recursive: true });
 cpSync(

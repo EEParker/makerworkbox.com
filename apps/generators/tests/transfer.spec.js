@@ -1,31 +1,36 @@
 import { test, expect } from '@playwright/test'
 import { zipSync, strToU8 } from 'fflate'
 
-test('private Worker, validation, chunked transfer and password-free slicer download', async ({
+test('public Worker, validation, chunked transfer and slicer download', async ({
   page,
   baseURL,
 }) => {
   const endpoint = baseURL + '/slicer/projects'
-  for (const path of ['/', '/labels/', '/bins/lib/scadlite-v1/openscad.wasm', '/slicer/status']) {
-    expect((await fetch(baseURL + path)).status).toBe(401)
+  for (const path of ['/', '/labels/', '/bins/lib/scadlite-v1/runtime.js', '/slicer/status']) {
+    expect((await fetch(baseURL + path)).status).toBe(200)
   }
   const headers = { 'Content-Type': 'model/3mf', Origin: baseURL, 'Sec-Fetch-Site': 'same-origin' }
   const project = zipSync(
     {
       '[Content_Types].xml': strToU8('<Types/>'),
-      '3D/3dmodel.model': strToU8('<model/>'),
-      'Metadata/test.bin': new Uint8Array(1800000).fill(31),
+      '_rels/.rels': strToU8('<Relationships/>'),
+      '3D/3dmodel.model': strToU8('<model><resources>' + ' '.repeat(1800000) + '</resources><build/></model>'),
     },
     { level: 0 },
   )
   const data = Buffer.from(project)
-  expect((await fetch(endpoint, { method: 'POST', headers, body: data })).status).toBe(401)
+  expect((await fetch(endpoint, { method: 'POST', body: data })).status).toBe(403)
   expect(
     (
       await page.request.post(endpoint, { headers: { ...headers, Origin: 'https://example.com' }, data })
     ).status(),
   ).toBe(403)
   expect((await page.request.post(endpoint, { headers, data: Buffer.from('not a zip') })).status()).toBe(422)
+  const extra = zipSync({
+    '[Content_Types].xml': strToU8('<Types/>'), '_rels/.rels': strToU8('<Relationships/>'),
+    '3D/3dmodel.model': strToU8('<model/>'), 'extra.bin': new Uint8Array(20),
+  })
+  expect((await page.request.post(endpoint, { headers, data: Buffer.from(extra) })).status()).toBe(422)
   const upload = await page.request.post(endpoint, { headers, data })
   expect(upload.status()).toBe(201)
   const { key, ttl } = await upload.json()

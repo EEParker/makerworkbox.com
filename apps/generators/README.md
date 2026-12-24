@@ -81,7 +81,7 @@ npm run test:browser
 npm run check
 ```
 
-The root build combines the generators, [Label Planner](../labels/README.md), [Cut Optimizer](../cut-optimizer/README.md) and dashboard. GridClick and Label Planner load shared files from `/bins/lib/`. Keep these paths together behind the [private Worker](../../docs/plans/cloudflare.md).
+The root build combines the generators, [Label Planner](../labels/README.md), [Cut Optimizer](../cut-optimizer/README.md) and dashboard. GridClick and Label Planner load shared files from `/bins/lib/`. Keep these paths together behind the [Worker](../../docs/plans/cloudflare.md).
 
 To include local copies of the pinned engine sources, run `pwsh -File apps/generators/tools/sources.ps1` before rebuilding. Check the downloads in `dist/bins/sources/`. The generator test suite checks the source archive and license notices.
 

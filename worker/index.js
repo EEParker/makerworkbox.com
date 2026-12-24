@@ -12,19 +12,12 @@ const headers = {
 const error = (status) => new Response(null, { status, headers })
 const match = (path) => /^\/slicer\/projects\/([a-f0-9]{64})\/([\w-]{1,60}\.3mf)$/.exec(path)
 
-function authenticated(request, password) {
-  if (!password || password.length < 20) return false
-  const encoder = new TextEncoder()
-  const actual = encoder.encode(request.headers.get('Authorization') || '')
-  const expected = encoder.encode('Basic ' + btoa('maker:' + password))
-  return actual.length === expected.length && crypto.subtle.timingSafeEqual(actual, expected)
-}
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url),
       path = url.pathname
     const download = match(path)
-    // Desktop slicers cannot send browser credentials. Only the random download URL is portable.
+    // Only the random download URL grants access to an individual upload.
     if (download && ['GET', 'HEAD'].includes(request.method)) {
       let id
       try {
@@ -34,11 +27,6 @@ export default {
       }
       return ctx.exports.Transfer.get(id).fetch(new Request(url, { method: request.method }))
     }
-    if (!authenticated(request, env.WORKSHOP_PASSWORD))
-      return new Response(null, {
-        status: 401,
-        headers: { ...headers, 'WWW-Authenticate': 'Basic realm="MakerWorkbox"' },
-      })
     if (path === '/slicer/status') return Response.json({ ttl, maxBytes }, { headers })
     if (path === '/slicer/projects' && request.method === 'POST') {
       if (
@@ -49,6 +37,9 @@ export default {
       if (request.headers.get('content-type') !== 'model/3mf') return error(415)
       const size = Number(request.headers.get('content-length'))
       if (!size || size > maxBytes || !request.body) return error(413)
+      const keyIP = request.headers.get('CF-Connecting-IP') || 'local'
+      if (!(await env.UPLOAD_LIMIT.limit({ key: keyIP })).success)
+        return new Response(null, { status: 429, headers: { ...headers, 'Retry-After': '60' } })
       const id = ctx.exports.Transfer.newUniqueId()
       const key = id.toString()
       const result = await ctx.exports.Transfer.get(id).fetch(
@@ -137,7 +128,18 @@ export class Transfer extends DurableObject {
         done = true
       }
     }
-    if (request.method !== 'HEAD') this.readers++
+    if (request.method !== 'HEAD') {
+      // Allow slicer retries while bounding repeated reads of the same upload.
+      const remaining = info.remaining ?? 8
+      if (remaining <= 0) return error(429)
+      this.readers++
+      try {
+        await store.put('info', { ...info, remaining: remaining - 1 })
+      } catch (e) {
+        finish()
+        throw e
+      }
+    }
     const body =
       request.method === 'HEAD'
         ? null

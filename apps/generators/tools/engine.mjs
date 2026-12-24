@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import pins from './source-pins.json' with { type: 'json' };
 
 const dir = new URL('../artifacts/engine/', import.meta.url);
-const digests = {
+export const digests = {
   'openscad.js': '266d025d4ee056356bc4f152c6e3f72fefc40fc6355a828ab0be6af31b8859a4',
   'openscad.wasm': 'cc0e233d6c4d35fb668110774369b842ce3cf73b92d04b86baada96c978fcd2c',
 };

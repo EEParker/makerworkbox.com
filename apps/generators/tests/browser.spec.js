@@ -91,9 +91,13 @@ test('design, preview and export a Cullenect bin', async ({ page }, info) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBeTruthy();
-  expect(
-    requests.every(
-      (r) => r.method() === 'GET' && new URL(r.url()).origin === new URL(page.url()).origin,
-    ),
-  ).toBeTruthy();
+  const { base, integrity } = (await import('../dist/bins/lib/scadlite-v1/pins.js')).default;
+  const allowed = new Set(Object.keys(integrity).map(name => base + name));
+  for (const r of requests) {
+    expect(r.method()).toBe('GET');
+    if (new URL(r.url()).origin !== new URL(page.url()).origin) {
+      expect(allowed.has(r.url())).toBe(true);
+      expect(r.headers().referer).toBeFalsy();
+    }
+  }
 });

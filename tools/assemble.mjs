@@ -2,6 +2,8 @@ import { cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 
 rmSync('dist', { recursive: true, force: true });
 cpSync('apps/generators/dist', 'dist', { recursive: true });
+// These upstream binaries are only used by local Node tests and benchmarks.
+for (const file of ['openscad.js', 'openscad.wasm']) rmSync('dist/bins/lib/scadlite-v1/' + file);
 cpSync('apps/dashboard/index.html', 'dist/index.html');
 cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });

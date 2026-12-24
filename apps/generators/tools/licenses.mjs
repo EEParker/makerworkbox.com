@@ -8,7 +8,7 @@ const files = {};
 const add = path => { files[path] = readFileSync(path); };
 for (const path of ['LICENSE','package.json','package-lock.json','build.mjs',
   'storehouse-form.html','rust/Cargo.toml','rust/Cargo.lock','tools/licenses.mjs',
-  'tools/engine.mjs','tools/profiles.mjs','tools/samples.mjs','tools/source-pins.json','tools/sources.ps1']) add(path);
+  'tools/runtime.js','tools/engine.mjs','tools/profiles.mjs','tools/samples.mjs','tools/source-pins.json','tools/sources.ps1']) add(path);
 for (const dir of ['src','scad','rust/src','gridclick','vendor','notices']) {
   for (const name of readdirSync(dir,{recursive:true})) {
     const path = dir + '/' + name.replaceAll('\\','/');
