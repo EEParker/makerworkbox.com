@@ -2,6 +2,16 @@
 
 Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens GridClick, Gridfinity bins, HF-compatible bins, Label Planner, Cut Optimizer and About. It keeps each tool open while you switch between them.
 
+## Plan a project
+
+1. Open **Projects > Printers** to save a printer, bed size, build height, nozzle, layer height, AMS preference and slicer.
+2. Select **Layout**. Enter drawer dimensions or select an HF case and adjust the usable grid. Leave cells free around the case handle.
+3. Select empty cells to add bins. Drag a bin or use the arrow keys to move it. Enter label text to add a 1 U socket. Select **Make labels** to add the named labels to the library.
+4. Select **Queue bins**. For a custom design, use **Open in designer**, edit the bin and select **+ Queue** instead. Designer edits are independent of the layout.
+5. Add finished baseplates with **+ Queue** and checked label plates with **More > Add plate to queue**. Build the multi-plate 3MF and verify printer, filament slots, exclusion zones and tower placement in the slicer.
+
+The queue rotates and packs bins on up to 36 plates. Baseplate segments and label plates keep their original arrangements. The queue clears on reload. Use **Save project** to keep layout and generator settings. **Copy link** includes the project name, layout text and design settings. **Back up workbox** also includes the label library, cut projects and printer and saw profiles.
+
 ## Run locally
 
 Install Node.js 24.2 or later with npm and Rust with Cargo. Run these commands from the repository root in PowerShell.

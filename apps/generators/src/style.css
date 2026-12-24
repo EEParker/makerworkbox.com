@@ -344,7 +344,7 @@ canvas {
 }
 @media (max-width: 600px) {
   header { flex-wrap:wrap }
-  header .actions { flex:1 0 100% }
+  header .actions { flex:1 0 100%; flex-wrap:wrap }
   header .actions button { flex:auto; white-space:nowrap }
 }
 @media (max-width: 740px) {

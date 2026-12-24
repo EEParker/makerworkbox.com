@@ -52,6 +52,19 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
             : v,
       ]),
     );
+  const enqueue = document.createElement('button');
+  enqueue.textContent = '+ Queue';
+  enqueue.title = 'Add bin to print queue';
+  enqueue.disabled = true;
+  if (window.frameElement && parent.document.querySelector('#workbox')) $('#slicer').before(enqueue);
+  enqueue.onclick = () => parent.enqueuePrint({ name: filename, blob: new Blob([project]), kind: 'bin' });
+  const heightWarning = document.createElement('aside');
+  heightWarning.setAttribute('role', 'status');
+  heightWarning.id = 'height-warning';
+  heightWarning.hidden = true;
+  $('#bed-warning').after(heightWarning);
+  let heightCheck;
+  window.addEventListener('printerchange', () => heightCheck?.());
   let worker, timer, timeout, mesh, project, filename, scene, available;
   const viewer = import('./viewer.js')
     .then((m) => m.viewer($('#scene'), model === 'storehouse' ? 2.2 : undefined))
@@ -82,8 +95,9 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
   }
   function update() {
     stop();
-    mesh = project = null;
-    $('#stl').disabled = $('#slicer').disabled = $('#mf').disabled = true;
+    mesh = project = heightCheck = null;
+    heightWarning.hidden = true;
+    enqueue.disabled = $('#stl').disabled = $('#slicer').disabled = $('#mf').disabled = true;
     $('#retry').hidden = true;
     notice('');
     const w = fields.width.valueAsNumber, d = fields.depth.valueAsNumber;
@@ -153,9 +167,18 @@ export function designer({ steps, configure, describe, file, model = 'bins' }) {
           hi[axis] = Math.max(hi[axis], n);
         }
       }
+      const buildHeight = hi[2] - lo[2];
+      const checkHeight = () => {
+        const printer = window.currentPrinter?.();
+        const warning = heightWarning;
+        warning.hidden = !printer || buildHeight <= printer.height + 0.01;
+        warning.textContent = warning.hidden ? '' : 'Bin exceeds the ' + printer.height + ' mm build height.';
+      };
+      checkHeight();
+      heightCheck = checkHeight;
       $('#measure').textContent = hi.map((v, i) => +(v - lo[i]).toFixed(2)).join(' × ') + ' mm';
       $('#stl').disabled = false;
-      $('#slicer').disabled = $('#mf').disabled = !project;
+      enqueue.disabled = $('#slicer').disabled = $('#mf').disabled = !project;
       scene = display;
       try {
         if (!scene) throw Error('No WebGL');

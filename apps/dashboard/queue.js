@@ -1,0 +1,189 @@
+import { openSlicer } from './bins/slicer.js';
+const jobs = [];
+let output, run, bed;
+const printer = () => window.currentPrinter?.();
+const signature = () => JSON.stringify(printer());
+function invalidate() {
+  if (run) run.abort();
+  output = null;
+  const badge = document.querySelector('#workbox b');
+  const count = jobs.reduce((n, j) => n + j.qty, 0);
+  badge.hidden = !count;
+  badge.textContent = count;
+}
+window.addEventListener('printerchange', () => {
+  bed = null;
+  invalidate();
+  if (document.querySelector('#wb[open] #build-batch'))
+    document.querySelector('#wb [data-panel=queue]').click();
+});
+export function enqueue(job) {
+  jobs.push({ ...job, qty: job.qty ?? 1, printer: job.printer ?? signature() });
+  if ((!bed || job.kind === 'base') && !printer() && job.width) bed = [job.width, job.depth];
+  invalidate();
+}
+function worker(url, data, signal, update) {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(url, { type: 'module' });
+    const stop = () => finish(null, Error('Canceled.'));
+    const timer = setTimeout(
+      () => finish(null, Error('Generation timed out. Try a smaller batch.')),
+      120000,
+    );
+    function finish(result, error) {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+      w.terminate();
+      if (error) reject(error);
+      else resolve(result);
+    }
+    signal.addEventListener('abort', stop);
+    w.onerror = () => finish(null, Error('Unable to process this batch. Try fewer models.'));
+    w.onmessage = ({ data }) => {
+      if (data.error) finish(null, Error(data.error));
+      else if (data.stage || data.text) update(data);
+      else finish(data);
+    };
+    w.postMessage(data);
+  });
+}
+export function queue({ body, open, note }) {
+  const $ = (s) => body.querySelector(s);
+  const p = printer();
+  bed ??= [p?.width ?? 256, p?.depth ?? 256];
+  body.innerHTML = `<h2>Print queue</h2>
+    <p>Add bins from Layout or a designer. Add finished baseplates and labels from their tools. This queue clears when you reload the page.</p>
+    <div id="jobs"></div><div class="row">
+    <label>Bed width (mm)<input id="bedW" type="number" min="56" max="510" step="any"></label>
+    <label>Bed depth (mm)<input id="bedD" type="number" min="56" max="510" step="any"></label>
+    <button id="build-batch" class="primary">Build multi-plate 3MF</button>
+    <button id="cancel-batch">Cancel</button></div>
+    <progress aria-label="Batch generation" hidden></progress><div id="result"></div>
+    <p>Bins use a 5 mm edge margin and 4 mm gaps. Labels and baseplate segments keep their own plates. Custom projects default to a 180 mm build height without a shared printer. Check the printer, filament slots, purge towers and exclusion zones in your slicer.</p>`;
+  if (!jobs.length) $('#jobs').innerHTML = '<p class="card">Your queue is empty.</p>';
+  function clear() {
+    invalidate();
+    $('#result').replaceChildren();
+    note();
+  }
+  jobs.forEach((job, i) => {
+    const el = document.createElement('div');
+    el.className = 'row card';
+    el.innerHTML =
+      '<div class="grow"><strong></strong><small></small></div><label>Copies<input type="number" min="1" max="576"></label><button>Remove</button>';
+    el.querySelector('strong').textContent = job.name;
+    el.querySelector('small').textContent =
+      job.printer !== signature()
+        ? 'Printer changed. Verify this item before slicing.'
+        : job.kind === 'bin'
+          ? 'PLA · Automatic placement'
+          : 'Keep plate layout';
+    const input = el.querySelector('input');
+    input.value = job.qty;
+    input.oninput = () => {
+      job.qty = input.valueAsNumber || 0;
+      clear();
+    };
+    el.querySelector('button').onclick = () => {
+      jobs.splice(i, 1);
+      clear();
+      open('queue');
+    };
+    $('#jobs').append(el);
+  });
+  for (const [i, id] of ['#bedW', '#bedD'].entries()) {
+    $(id).value = bed[i];
+    $(id).disabled = !!p;
+    $(id).oninput = (e) => {
+      bed[i] = e.target.valueAsNumber;
+      clear();
+    };
+  }
+  function show() {
+    const { blob, plates, slots } = output;
+    $('#result').innerHTML =
+      '<div class="row card"><strong class="grow"></strong><button>Open in slicer</button><button class="primary">Download 3MF</button></div>';
+    $('#result strong').textContent =
+      plates +
+      ' plate' +
+      (plates === 1 ? '' : 's') +
+      ' · ' +
+      slots +
+      ' filament slot' +
+      (slots === 1 ? '' : 's');
+    $('#result button').onclick = () =>
+      openSlicer([{ title: 'Print queue', name: 'makerworkbox', get: () => blob }]);
+    $('#result button.primary').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'makerworkbox.3mf';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    };
+  }
+  const build = $('#build-batch'),
+    cancel = $('#cancel-batch'),
+    progress = $('progress');
+  build.disabled = !jobs.length;
+  cancel.hidden = true;
+  if (output) show();
+  build.onclick = async () => {
+    if (![...body.querySelectorAll('input')].every((el) => el.value && el.reportValidity()))
+      return note('Check the bed and copy counts.');
+    if (jobs.reduce((n, j) => n + j.qty, 0) > 576) return note('Use at most 576 copies per batch.');
+    clear();
+    const controller = (run = new AbortController());
+    const { signal } = controller;
+    const controls = [
+      ...body.querySelectorAll('#jobs button,#jobs input,#bedW,#bedD,#build-batch'),
+    ].filter((el) => !el.disabled);
+    controls.forEach((el) => (el.disabled = true));
+    cancel.hidden = progress.hidden = false;
+    cancel.onclick = () => controller.abort();
+    const dialog = body.closest('dialog');
+    const abort = () => controller.abort();
+    dialog.addEventListener('close', abort);
+    dialog.querySelector('nav').addEventListener('click', abort);
+    try {
+      progress.max = jobs.length * 2 + 1;
+      for (const [i, job] of jobs.entries()) {
+        progress.value = i;
+        if (!job.blob) {
+          note('Generating ' + job.name + '…');
+          const result = await worker('/bins/worker.js?model=' + job.model, job.settings, signal, (d) =>
+            note(job.name + ' · ' + d.stage),
+          );
+          if (!result.project) throw Error('Could not package ' + job.name);
+          job.blob = new Blob([result.project]);
+        }
+      }
+      progress.value = jobs.length;
+      output = await worker(
+        '/pack.js',
+        {
+          jobs,
+          width: bed[0],
+          depth: bed[1],
+          margin: p?.preset === 'x2d' ? 25.5 : 5,
+          layer: p?.layer ?? 0.2,
+          printer: p,
+        },
+        signal,
+        (d) => {
+          progress.value = jobs.length + d.step;
+          note(d.text);
+        },
+      );
+      show();
+      note();
+    } catch (e) {
+      if (cancel.isConnected) note(e.message);
+    } finally {
+      dialog.removeEventListener('close', abort);
+      dialog.querySelector('nav').removeEventListener('click', abort);
+      controls.forEach((el) => (el.disabled = false));
+      progress.hidden = cancel.hidden = true;
+      if (run === controller) run = null;
+    }
+  };
+}

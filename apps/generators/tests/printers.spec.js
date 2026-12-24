@@ -28,7 +28,7 @@ test('saved printers are chosen, edited and removed with the keyboard', async ({
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('header a[href="#about"]')).toBeFocused();
   expect(await page.evaluate(() => currentPrinter())).toEqual({
-    name: '<b>Shop</b>', width: 256, depth: 256, nozzle: 0.4, layer: 0.2, ams: true, slicer: 'orca', preset: 'x1c',
+    name: '<b>Shop</b>', width: 256, depth: 256, height: 256, nozzle: 0.4, layer: 0.2, ams: true, slicer: 'orca', preset: 'x1c',
   });
   await page.reload();
   await page.evaluate(() => openPrinters());
@@ -177,4 +177,18 @@ test('typing in a label dialog keeps focus while the planner updates', async ({ 
   await expect(page.getByRole('progressbar', { name: 'Generating labels' })).toHaveCount(1);
   await page.waitForTimeout(200);
   await expect(text).toBeFocused();
+});
+
+test('a low build height warns on the actual mesh and prevents queue export', async ({ page }) => {
+  await page.goto('/');
+  await use(page, { ...printer, height: 40 });
+  await page.click('header a[href="#storehouse"]');
+  const bin = page.frameLocator('iframe[title="Storehouse"]');
+  await expect(bin.locator('#height-warning')).toContainText('40 mm', { timeout: 15000 });
+  await bin.getByText('+ Queue', { exact: true }).click();
+  await page.click('#build-batch');
+  await expect(page.locator('#wb-note')).toContainText('build height');
+  await page.click('#dismiss');
+  await use(page, { ...printer, height: 100 });
+  await expect(bin.locator('#height-warning')).toBeHidden();
 });

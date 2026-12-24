@@ -98,6 +98,7 @@ header nav{flex:1;min-width:0}
 </div>
 <a class="info" href="#about" data-app="/bins/about.html" aria-label="About" title="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg></a>
 </nav>
+<button disabled id="workbox" data-panel="projects" aria-label="Projects, layout, print queue and printers" title="Projects, layout, print queue and printers"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v12H3z M3 12h18"/></svg><span>Projects</span><b hidden></b></button>
 <label class="appearance" title="Color theme">
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
   <select id="workbox-theme" aria-label="Color theme">
@@ -106,7 +107,8 @@ header nav{flex:1;min-width:0}
 </label>
 </header>
 <main>
-<h1>Maker Workbox</h1>
+<h1>What are you making?</h1>
+<div class="wb-start"><button disabled data-panel="layout">Plan a drawer or case →</button><button disabled data-panel="projects">Saved projects</button><button disabled data-panel="queue">Print queue</button></div>
 <nav aria-label="Choose a tool">
 <a href="#gridclick">
 <img src="/gridclick.webp" alt="" />
@@ -129,6 +131,15 @@ header nav{flex:1;min-width:0}
 const home = document.querySelector('main');
 const links = [...document.querySelectorAll('header a[href^="#"]')];
 const frames = new Map();
+window.openTool = (hash, query) => {
+  const url = links.find(link => link.hash === hash)?.dataset.app;
+  if (!url) return;
+  location.hash = hash;
+  switchTool();
+  const frame = frames.get(url);
+  if (query !== undefined) frame.src = url + '?' + new URLSearchParams(query);
+  return frame.contentWindow;
+};
 function switchTool() {
   const hash = location.hash === '#credits' ? '#about' : location.hash;
   const active = links.find(link => link.hash === hash) || links[0];
@@ -156,6 +167,8 @@ function switchTool() {
 window.addEventListener('hashchange', switchTool);
 switchTool();
 </script>
+<link rel="stylesheet" href="/workbox.css">
 <script src="/handoff.js"></script>
+<script type="module" src="/workbox.js"></script>
 </body>
 </html>

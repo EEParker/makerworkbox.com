@@ -8,6 +8,12 @@ const status = byId('status');
 const generation = byId('generation');
 const previewButton = byId('preview-button');
 const exportButton = byId('export-button');
+const queueBase = document.createElement('button');
+queueBase.id = 'queue-base';
+queueBase.className = 'secondary';
+queueBase.textContent = '+ Queue';
+queueBase.disabled = true;
+if (window.frameElement && parent.document.querySelector('#workbox')) byId('slicer').before(queueBase);
 // The reference engine still expects the full schema for the 4 mm profile.
 const fixed = new Set(['original_grid', 'filler_x', 'filler_y', 'filler_fraction',
   'filler_minimum_size', 'intersection_puzzle_fit', 'connector_edge_puzzle',
@@ -240,7 +246,11 @@ function readLocation() {
   return settings;
 }
 
-function writeLocation(settings) {
+window.captureBaseplate = () => {
+  if (!defaults || !form.checkValidity()) throw Error('Check baseplate settings before saving.');
+  return designURL(readOptions()).search;
+};
+function designURL(settings) {
   const url = new URL(location.href);
   url.search = new URLSearchParams(
     Object.entries(settings).filter(
@@ -253,7 +263,7 @@ function writeLocation(settings) {
   );
   if (byId('engine').value === 'scad')
     url.searchParams.set('engine', 'scad');
-  history.replaceState(null, '', url);
+  return url;
 }
 
 function syncControls() {
@@ -302,6 +312,8 @@ function disableExports() {
   byId('export-hint').hidden = false;
   if (projectUrl) URL.revokeObjectURL(projectUrl);
   projectUrl = null;
+  queueBase.disabled = true;
+  queueBase.onclick = null;
   byId('slicer').disabled = true;
   byId('slicer').onclick = null;
   byId('project').setAttribute('aria-disabled', 'true');
@@ -358,6 +370,12 @@ function showState(state) {
   showNotice('warnings', state.warnings.join('\n'));
   if (state.project) {
     const blob = state.project;
+    const s = readOptions();
+    const [width, depth] = s.printer === 'custom'
+      ? s.bed_size.map((n, i) => Math.max(n + 10, s.printer_bed[i]))
+      : s.printer === 'x2d' ? [256, 256] : printers[s.printer].volume;
+    queueBase.disabled = false;
+    queueBase.onclick = () => parent.enqueuePrint({name:'Baseplates · '+state.plates,kind:'base',blob,width,depth});
     byId('slicer').disabled = false;
     byId('slicer').onclick = () => openSlicer([{ title: 'GridClick', name: 'gridclick-project', get: () => blob }]);
     projectUrl ??= URL.createObjectURL(state.project);
@@ -372,7 +390,7 @@ async function run(action) {
   clearTimeout(stackTimer);
   if (working || !form.reportValidity()) return;
   const settings = readOptions();
-  writeLocation(settings);
+  history.replaceState(null, '', designURL(settings));
   if (settings.printer === 'custom') settings.device = window.currentPrinter?.();
   const current = revision;
   working = true;

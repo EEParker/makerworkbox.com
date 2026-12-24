@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import meta from './catalog.json'
-import { api, backupLibrary, download, slicerChoice } from './api'
+import { api, backupLibrary, download, generate, slicerChoice } from './api'
 import { openSlicer } from './slicer.js'
 import { AboutDialog } from './components/AboutDialog'
 import { AccessoriesDialog } from './components/AccessoriesDialog'
@@ -206,6 +206,15 @@ export default function App() {
     if (choices.length) openSlicer(choices)
   }
 
+  const enqueue = window.frameElement && (parent as Window & {enqueuePrint?: (job: object)=>void}).enqueuePrint
+  const queuePlate = async () => {
+    if (!enqueue || !estimate?.fits) return
+    setBusy('queue')
+    try {
+      const blob = await generate(plateModel())
+      enqueue({kind:'labels',name:'Labels · '+estimate.parts,blob,width:plate.plate_x,depth:plate.plate_y,printer:JSON.stringify(printer)})
+    } catch(e) { flash((e as Error).message) } finally { setBusy('') }
+  }
   const downloadPlate = async (all = false) => {
     setBusy(all ? 'all' : 'plate')
     try {
@@ -249,6 +258,8 @@ export default function App() {
           <button onClick={() => setAccessoriesOpen(true)}>Socket models</button>
           <hr/>
           <button onClick={backupLibrary}>Back up library</button>
+          <small className="block px-3">Back up before switching browsers or devices.</small>
+          {enqueue && <button disabled={!estimate?.fits || !!busy} onClick={queuePlate}>Add plate to queue</button>}
           <button onClick={() => fileRef.current?.click()}>Restore library</button>
           <hr/>
           <button disabled={!labels.length || !!busy} onClick={() => downloadPlate(true)}>Download all labels</button>
@@ -261,6 +272,7 @@ export default function App() {
           <button title="Turn off AMS and choose a raised or recessed surface for STL."
             disabled={ams || !selectedId || selected?.surface === 'flush' || !!busy}
             onClick={() => downloadOne('stl')}>Download label STL</button>
+          {(ams || selected?.surface === 'flush') && <small className="block px-3">For STL, turn off AMS and choose raised or recessed text.</small>}
           <hr/>
           <button onClick={() => setAboutOpen(true)}>Help</button>
         </MoreActions>

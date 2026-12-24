@@ -5,7 +5,7 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
   await expect(page.locator('main img')).toHaveCount(4);
   await expect.poll(() => page.locator('main img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
   await page.locator('main a[href="#storehouse"]').click();
-  await expect(page.locator('header button, header [target=_blank]')).toHaveCount(0);
+  await expect(page.locator('header button:not(#workbox), header [target=_blank]')).toHaveCount(0);
   await expect(page.locator('header nav')).toBeInViewport();
   const storage = page.frameLocator('iframe[title="Storehouse"]');
   await expect(storage.locator('#measure')).toContainText('49.25 mm', { timeout: 20000 });
@@ -33,7 +33,7 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
 
 test('About explains local processing and temporary transfers', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', {name: 'Maker Workbox'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'What are you making?'})).toBeVisible();
   await page.getByRole('link', {name:'About'}).click();
   const about = page.frameLocator('iframe[title="About"]');
   await expect(about.getByText('Your browser does the work')).toBeVisible();
