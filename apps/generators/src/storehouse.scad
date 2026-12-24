@@ -1,21 +1,21 @@
 // Storehouse replacement bin. XY dimensions refer to the base before beveling.
-w=34; d=48.9; h=46.25; wall=1.2; reinforcement=0.8; flare=3.23; cols=1; rows=1; ledge=11.4;
+w=37.2; d=52.7; h=46.25; wall=1.2; reinforcement=0.8; flare=0.7; baseBevel=0.35; cols=1; rows=1; ledge=11.4;
 scoop=0; slope=45; centers=[0]; labelCols=1; labelRows=1;
 label="adhesive"; pocketWidth=30.83; pocketDepth=9.4; recess=0.5; setback=3;
 $fn=32;
 eps=0.02;
 function grow(z)=flare*min(1,z/(h-eps));
-module ring(z,offset=0,bevel=0,section=undef) {
+module ring(z,offset=0,bevel=0,section=undef,rearOnly=false) {
     sectionZ=is_undef(section)?z:section;
     r=4-offset-bevel;
-    for(x=[-1,1],y=[-1,1])
+    for(x=[-1,1],y=rearOnly?[1]:[-1,1])
         translate([x*(w+grow(sectionZ)-8)/2,y*(d+grow(sectionZ)-8)/2,z])
             cylinder(r=r,h=eps);
 }
 module outer() {
     hull() {
-        ring(0,0,2);
-        ring(2);
+        ring(0,0,baseBevel);
+        ring(baseBevel);
         ring(h-eps);
     }
     // Add a printable outward ramp and a straight land deep enough for the
@@ -30,8 +30,9 @@ module outer() {
 module cavity() {
     // One continuous draft from the floor bevel to the open top.
     hull() {
-        ring(wall,wall,1.35);
-        ring(wall+1.35,wall);
+        ring(wall,wall,1.35,rearOnly=scoop>0);
+        ring(wall+1.35,wall,rearOnly=scoop>0);
+        if(scoop>0) scoop_sections(scoop);
         ring(h-eps,wall);
         ring(h+eps,wall,0,h);
     }
@@ -63,26 +64,36 @@ module shelf(i) {
         translate([-w,front+support,h-wall-recess-rise]) cube([2*w,overlap,wall]);
     }
 }
-// Circular fillet tangent to the floor and drafted front wall. Extend
-// just into both surfaces so the boolean leaves no coincident edges.
-module finger_scoop(r) {
+// Sweep the side transition along the scoop. At the front it is a quarter
+// circle matching the corner radius. At the floor it is a 1.35 mm chamfer.
+module scoop_sections(r) {
     t=flare/(2*(h-eps));
-    zc=wall+r-eps;
-    yc=-d/2+wall-zc*t+r*sqrt(1+t*t)-eps;
-    angle=180+atan(t);
-    arc=[for(i=[0:48]) let(a=angle+(270-angle)*i/48)
-        [yc+r*cos(a),zc+r*sin(a)]];
-    // Extrude the YZ cross section across the front row only.
-    multmatrix([[0,0,1,-w],[1,0,0,0],[0,1,0,0],[0,0,0,1]])
-        linear_extrude(height=2*w,convexity=4)
-            polygon(concat([[-d,0],[-d,arc[0][1]]],arc,[[yc,0]]));
+    zc=wall+r;
+    yc=-d/2+wall-zc*t+r*sqrt(1+t*t);
+    start=180+atan(t);
+    for(i=[0:48]) {
+        a=start+(270-start)*i/48;
+        y=yc+r*cos(a);
+        z=zc+r*sin(a);
+        blend=1-i/48;
+        corner=(4-wall)*blend;
+        chamfer=1.35*(1-blend);
+        // Local Y points inward along the arc normal. Account for side
+        // draft at the actual height of each point on the transition.
+        profile=[for(side=[1,-1],j=[0:8])
+            let(u=side==1?j/8:1-j/8,
+                inset=corner*(1-sin(90*u))+chamfer*(1-u),
+                rise=corner*(1-cos(90*u))+chamfer*u)
+            [side*(w/2-wall+(z-rise*sin(a))*t-inset),rise]];
+        multmatrix([[1,0,0,0],[0,-cos(a),sin(a),y],[0,-sin(a),-cos(a),z],[0,0,0,1]])
+            linear_extrude(height=0.001) polygon(profile);
+    }
 }
 // Subtract only empty space so no divider shares coplanar outer faces.
 difference() {
     outer();
     difference() {
         cavity();
-        if(scoop>0) finger_scoop(scoop);
         if(cols>1) for(i=[1:cols-1])
             translate([(i/cols-0.5)*(w-wall)-wall/2,-d/2-flare,wall/2])
                 cube([wall,d+2*flare,h-wall/2+1]);

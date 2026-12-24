@@ -445,7 +445,7 @@ canvas {
 }
 .presets {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
   gap: 5px;
   margin-top: 10px;
 }

@@ -2,6 +2,24 @@ import { test, expect } from '@playwright/test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { readFileSync } from 'node:fs';
 
+test('7 by 7 footprint follows clicks, steppers, saved links and reset', async ({ page }) => {
+  await page.goto('/bins/');
+  const grid = page.getByRole('group', { name: 'Footprint in grid units' });
+  await expect(grid.getByRole('button')).toHaveCount(49);
+  await grid.getByRole('button', { name: '7 × 7' }).click();
+  await expect(grid.locator('.covered')).toHaveCount(49);
+  await expect(page.locator('#width')).toHaveValue('7');
+  await expect(page.locator('#depth')).toHaveValue('7');
+  await expect(page.getByLabel('Increase Width', {exact:true})).toBeDisabled();
+  await grid.getByRole('button', { name: '3 × 2' }).click();
+  await page.reload();
+  await expect(grid.locator('.covered')).toHaveCount(6);
+  await page.getByLabel('Decrease Width', {exact:true}).click();
+  await expect(grid.locator('[aria-pressed=true]')).toHaveAttribute('aria-label', '2 × 2');
+  await page.click('#restore');
+  await expect(grid.locator('[aria-pressed=true]')).toHaveAttribute('aria-label', '2 × 1');
+});
+
 test('shelf placement and stacking fit survive a reload', async ({ page }) => {
   await page.goto('/bins/');
   await expect(page.getByLabel('Fill', { exact: true })).toBeChecked();

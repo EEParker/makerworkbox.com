@@ -7,7 +7,8 @@ for (const [key, title, min, max] of [
   ['wall', 'Wall & floor', 1, 2.4],
   ['pitchX', 'Width pitch', 36, 44],
   ['pitchY', 'Depth pitch', 50, 60],
-  ['gap', 'Rim clearance', 0.1, 8],
+  ['gap', 'Width clearance', 0.1, 8],
+  ['gapY', 'Depth clearance', 0.1, 8],
   ['reinforcement', 'Outer rim width', 0, 1.2],
   ['draft', 'Draft (°)', 0, 3],
 ]) {
@@ -15,7 +16,7 @@ for (const [key, title, min, max] of [
     'beforeend',
     '<label>' +
       title +
-      '<input required type="number" step="0.01" name="' +
+      '<input required type="number" step="any" name="' +
       key +
       '" min="' +
       min +
@@ -36,7 +37,6 @@ for (let n = 5; n <= 80; n++) {
   );
   $('[name=units]').add(option);
 }
-const sizes = Array.from({ length: 40 }, (_, i) => [(i % 10) + 1, Math.floor(i / 10) + 1]);
 designer({
   model: 'storehouse',
   steps: [
@@ -57,6 +57,7 @@ designer({
     function apply(initial) {
       const selected = profiles[f.profile.value];
       if (!initial && previous.sku === 93928 && selected.sku === 93928) {
+        if (f.draft.valueAsNumber === previous.draft) f.draft.value = selected.draft;
         f.height.value = selected.height;
         previous = selected;
         return;
@@ -71,6 +72,7 @@ designer({
       }
     }
     apply(true);
+    if (args.has('gap') && !args.has('gapY')) f.gapY.value = f.gap.value;
     if (previous.sku === 93927) {
       if (!args.has('width')) f.width.value = 2;
       if (!args.has('depth')) f.depth.value = 2;
@@ -79,18 +81,6 @@ designer({
       previous = profiles.short;
     });
     f.profile.addEventListener('input', () => apply(false));
-    for (const [width, depth] of sizes) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('aria-label', width + ' × ' + depth);
-      b.title = width + ' × ' + depth;
-      b.onclick = () => {
-        f.width.value = width;
-        f.depth.value = depth;
-        form.dispatchEvent(new Event('input'));
-      };
-      $('#presets').append(b);
-    }
   },
   describe(f, state) {
     const s = state();
@@ -140,12 +130,8 @@ designer({
       s.depth > 4
         ? 'Custom depth exceeds four case rows. Check the available space.'
         : '10 across × 4 deep · Select the opposite corner.';
-    for (const [i, b] of [...$('#presets').children].entries()) {
-      b.classList.toggle('covered', sizes[i][0] <= s.width && sizes[i][1] <= s.depth);
-      b.setAttribute('aria-pressed', String(sizes[i][0] === s.width && sizes[i][1] === s.depth));
-    }
     $('#base').textContent = $('#rim').textContent = '';
-    const { w, d, h, rimW, rimD, pocketWidth, pocketDepth, recess, labelCols, labelRows } =
+    const { w, d, h, baseBevel, rimW, rimD, pocketWidth, pocketDepth, recess, labelCols, labelRows } =
       storehouse(s);
     const dims = (...values) => values.map((v) => +v.toFixed(2)).join(' × ') + ' mm';
     $('#pocket').textContent =
@@ -155,7 +141,7 @@ designer({
     $('#label-help').textContent = snap
       ? 'Cullenect V2 · ' + s.units + ' U. Turn off V1-compatible latches in Label Planner.'
       : 'Cut ' + s.ledge + ' mm tape to ' + Math.floor(pocketWidth - 0.5) + ' mm or shorter.';
-    $('#base').textContent = 'Base before bevel · ' + dims(w, d);
+    $('#base').textContent = 'Bottom face · ' + dims(w - 2 * baseBevel, d - 2 * baseBevel);
     $('#rim').textContent = 'Rim and height · ' + dims(rimW, rimD, h);
     return s;
   },

@@ -102,6 +102,8 @@ test('reject impossible labels', () => {
     { units: 2, style: 'cullenect_legacy' },
     { height: 2 },
     { width: NaN },
+    { width: 8 },
+    { depth: 8 },
     { clip: 'invalid' },
     { sideY: NaN },
     { relief: true, topHeight: 2, topWidth: 21 },
@@ -150,6 +152,7 @@ test('Reject narrow outside compartments under a reinforced rim', () => {
         depth: 1,
         columns: 3,
         rows: 1,
+        gap: 1.77,
         wall: 2.4,
         draft: 0,
         reinforcement: 1.2,
@@ -207,7 +210,7 @@ for (const profile of Object.keys(profiles)) {
         if (below===6) assert.ok(Math.abs(outer-inner-s.wall)<0.003);
         if (below===0.1) {
           assert.ok(Math.abs(outer-inner-s.wall-reinforcement)<0.01);
-          assert.ok(Math.abs(outer*2-(s.pitchY-s.gap))<0.001);
+          assert.ok(Math.abs(outer*2-(s.pitchY - s.gapY))<0.001);
         }
         previous = inner;
       }
@@ -241,7 +244,9 @@ for (const [profile, values] of Object.entries(profiles)) {
       const bottom = vertices.filter((v) => v[2] === 0);
       for (const [axis, span] of [w, d].entries()) {
         const coords = bottom.map((v) => v[axis]);
-        assert(Math.abs(Math.max(...coords) - Math.min(...coords) - (span - 4)) < 0.001);
+        assert(Math.abs(Math.max(...coords) - Math.min(...coords) - (span - (values.sku === 93928 ? 0.7 : 4))) < 0.001);
+        if (values.sku === 93928 && width === 1 && depth === 1)
+          assert(Math.abs(Math.max(...coords) - Math.min(...coords) - [36.5, 52][axis]) < 0.001);
         const count = axis === 0 ? columns : rows;
         for (let i = 1; i < count; i++)
           for (const sign of [-1, 1]) {
@@ -259,7 +264,7 @@ for (const [profile, values] of Object.entries(profiles)) {
       {
         const rim = vertices.filter((v) => Math.abs(v[2] - h) < 0.0001);
         for (const [i, expected] of (values.sku === 93928
-          ? [40.6 * width - 1.77, 55.5 * depth - 1.77]
+          ? [40.6 * width - 1.1, 55.5 * depth - 0.5]
           : [40 * width - 1.7, 55 * depth - 1.7]
         ).entries()) {
           const axis = rim.map((v) => v[i]);
@@ -351,7 +356,7 @@ for (const [profile, width, units] of [
       [],
     );
     const floor = s.height - 1.5,
-      rear = (s.pitchY - s.gap) / 2 - 4;
+      rear = (s.pitchY - s.gapY) / 2 - 4;
     const close = (a, b) => Math.abs(a - b) < 0.001;
     const pocket = points.filter((v) => close(v[2], floor));
     for (const [axis, size] of [units * 42 - 5.7, 11.3].entries()) {
@@ -383,6 +388,7 @@ test('Reject wide snap sockets without cutting the wall', () => {
         depth: 1,
         label: 'v2',
         units: 2,
+        gap: 1.77,
         wall: 1.2,
         columns: 1,
         rows: 1,
@@ -483,16 +489,21 @@ for (const [profile, scoop] of [
     const points = checkMesh(
       render(await createOpenSCAD({ print, printErr: print }), caseSource, s, storehouse),
     );
-    const { d, h, flare, rimW, rimD } = storehouse(s);
+    const { w, d, h, flare, rimW, rimD } = storehouse(s);
     const t = flare / (2 * (h - 0.02)),
-      zc = s.wall + scoop - 0.02,
-      yc = -d / 2 + s.wall - zc * t + scoop * Math.hypot(1, t) - 0.02;
+      zc = s.wall + scoop,
+      yc = -d / 2 + s.wall - zc * t + scoop * Math.hypot(1, t);
     for (const side of [-1, 1]) {
       const arc = points.filter(
         ([x, y, z]) =>
           x * side > 0 && y < yc && z < zc && Math.abs(Math.hypot(y - yc, z - zc) - scoop) < 0.002,
       );
       assert(arc.length > 30);
+      // The former straight extrusion left a sharp seam on both sidewalls.
+      const inset = ([x, , z]) => w / 2 + z * t - s.wall - Math.abs(x);
+      assert(arc.some(p => p[0] * side > w / 3 && inset(p) > 1.8 && inset(p) < 2.4));
+      assert(points.some(p => p[0] * side > w / 3 && Math.abs(p[1] - yc) < 0.01 &&
+        Math.abs(p[2] - s.wall) < 0.01 && Math.abs(inset(p) - 1.35) < 0.01));
     }
     assert(
       points.every(

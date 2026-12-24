@@ -1,8 +1,14 @@
 // Flat-base bodies. Factory measurements can include feet seated below the case floor.
+// A medium cell measures 39.5 × 55 at the rim and 36.5 × 52 on the bed.
+// Keep the measured case pitches when joining adjacent cells.
+function medium(height) {
+  const draft = Math.atan(0.35 / height) * 180 / Math.PI;
+  return { sku: 93928, pitchX: 40.6, pitchY: 55.5, height, draft: +draft.toFixed(5), gap: 1.1, gapY: 0.5 };
+}
 export const profiles = {
-  short: { sku: 93928, pitchX: 40.6, pitchY: 55.5, height: 46.25, draft: 2, gap: 1.77 },
-  high: { sku: 93928, pitchX: 40.6, pitchY: 55.5, height: 49.25, draft: 2, gap: 1.77 },
-  tall: { sku: 93927, pitchX: 40, pitchY: 55, height: 94, draft: 1, gap: 1.7 },
+  short: medium(46.25),
+  high: medium(49.25),
+  tall: { sku: 93927, pitchX: 40, pitchY: 55, height: 94, draft: 1, gap: 1.7, gapY: 1.7 },
 };
 
 // Divider positions follow the base. End compartments gain the wall taper at the rim.
@@ -28,6 +34,7 @@ export function storehouse(s) {
   if (!Object.hasOwn(profiles, s.profile)) throw Error('Select a case.');
   s = { reinforcement: 0.8, scoop: 0, slope: 45, ...s };
   if (s.label === 'none' || s.label === 'v2') s.ledge = 0;
+  s.gapY ??= s.gap;
   const limits = {
     width: [1, 10],
     depth: [1, 10],
@@ -41,6 +48,7 @@ export function storehouse(s) {
     slope: [45, 60],
     scoop: [0, 40],
     gap: [0.1, 8],
+    gapY: [0.1, 8],
     ledge: [0, 36],
     reinforcement: [0, 1.2],
   };
@@ -56,7 +64,7 @@ export function storehouse(s) {
   // Reserve the outer bead inside the case pitch. Keep the interior draft continuous.
   const flare = 2 * s.height * Math.tan((s.draft * Math.PI) / 180);
   const rimW = s.width * s.pitchX - s.gap;
-  const rimD = s.depth * s.pitchY - s.gap;
+  const rimD = s.depth * s.pitchY - s.gapY;
   const w = rimW - flare - 2 * s.reinforcement,
     d = rimD - flare - 2 * s.reinforcement;
   const frontDepth = (d - s.wall) / s.rows - s.wall;
@@ -115,6 +123,7 @@ export function storehouse(s) {
   return {
     w,
     d,
+    baseBevel: profiles[s.profile].sku === 93928 ? 0.35 : 2,
     rimW,
     rimD,
     reinforcement: s.reinforcement,

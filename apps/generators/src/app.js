@@ -2,12 +2,12 @@ import { designer } from './designer.js';
 import { parameters } from './model.js';
 const $ = (s) => document.querySelector(s);
 const steps = [
-  ['dimensions', 'width', 'Width', 2, 8],
-  ['dimensions', 'depth', 'Depth', 1, 8],
+  ['dimensions', 'width', 'Width', 2, 7],
+  ['dimensions', 'depth', 'Depth', 1, 7],
   ['dimensions', 'height', 'Height', 4, 20],
-  ['chambers', 'columns', 'Columns', 1, 8],
-  ['chambers', 'rows', 'Rows', 1, 8],
-  ['labelWidth', 'units', 'Label width (U)', 1, 8],
+  ['chambers', 'columns', 'Columns', 1, 7],
+  ['chambers', 'rows', 'Rows', 1, 7],
+  ['labelWidth', 'units', 'Label width (U)', 1, 7],
 ];
 
 designer({
@@ -29,7 +29,7 @@ designer({
       ['rows', fields.depth.valueAsNumber],
     ]) {
       const f = fields[key];
-      if (limit > 0 && limit <= 8) {
+      if (limit > 0 && limit <= 7) {
         f.max = limit;
         if (f.valueAsNumber > limit) f.value = limit;
       }

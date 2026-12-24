@@ -7,7 +7,8 @@ test('Storehouse case sizes, ledge and downloads', async ({ page }, info) => {
   const ready = async () =>
     expect(page.locator('#status')).toContainText('Ready', { timeout: 15000 });
   await ready();
-  await expect(page.locator('#measure')).toContainText('46.25 mm');
+  await expect(page.locator('#measure')).toHaveText('39.5 × 55 × 46.25 mm');
+  await expect(page.locator('#base')).toContainText('36.5 × 52 mm');
   await page.fill('#along', '3');
   await expect(page.getByLabel('Decrease Along length')).toBeEnabled();
   await page.getByLabel('Decrease Along length').click();
@@ -21,11 +22,11 @@ test('Storehouse case sizes, ledge and downloads', async ({ page }, info) => {
   await page.getByRole('button', { name: '2 × 1' }).click();
   await page.fill('#across', '2');
   await ready();
-  await expect(page.locator('#measure')).toHaveText('79.43 × 53.73 × 46.25 mm');
+  await expect(page.locator('#measure')).toHaveText('80.1 × 55 × 46.25 mm');
   await page.selectOption('[name=profile]', 'high');
   await ready();
   await expect(page.locator('#across')).toHaveValue('2');
-  await expect(page.locator('#measure')).toHaveText('79.43 × 53.73 × 49.25 mm');
+  await expect(page.locator('#measure')).toHaveText('80.1 × 55 × 49.25 mm');
   await page.selectOption('[name=profile]', 'tall');
   await ready();
   await expect(page.locator('#measure')).toHaveText('78.3 × 108.3 × 94 mm');

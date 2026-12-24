@@ -1,7 +1,7 @@
 export function parameters(s) {
   for (const [key, max] of Object.entries({
-    width: 8,
-    depth: 8,
+    width: 7,
+    depth: 7,
     height: 20,
     columns: s.width,
     rows: s.depth,

@@ -42,7 +42,8 @@ writeFileSync(
   'dist/bins/storehouse.html',
   shell
     .replaceAll('Gridfinity Extended', 'For Harbor Freight organizers')
-    .replaceAll('Bin designer', 'Replacement bins')
+    .replaceAll('Bin designer', 'HF bins')
+    .replaceAll('Gridfinity bins', 'HF bins')
     .replace('./app.js', './case-app.js')
     .replace(/<form[^>]*>[\s\S]*?<\/form>/, () => readFileSync('storehouse-form.html', 'utf8')),
 );

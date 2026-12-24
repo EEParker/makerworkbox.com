@@ -2,7 +2,9 @@
 
 Open **Baseplates**, **Gridfinity bins** or **Bins for Harbor Freight organizers** in the MakerWorkbox dashboard. Follow the [suite setup instructions](../../README.md#run-locally) to run the tools locally.
 
-Both bin designers run OpenSCAD WASM in a browser worker. GridClick uses Rust WASM and Manifold for lightweight baseplates. You can switch tools without losing the current preview. To bookmark a design, open the standalone app in a new tab and configure it there.
+In Gridfinity bins, select the opposite corner in the footprint grid to choose a size from 1 × 1 through 7 × 7. Use the height control separately.
+
+Both bin designers run OpenSCAD WASM in a browser worker. GridClick uses Rust WASM and Manifold for lightweight baseplates. You can switch tools without losing the current preview. To bookmark a design, configure it on the standalone [baseplate](https://makerworkbox.com/gridclick/), [Gridfinity](https://makerworkbox.com/bins/) or [HF](https://makerworkbox.com/bins/storehouse.html) page.
 
 ## Open a 3MF in a desktop slicer
 
@@ -31,11 +33,11 @@ Open **Bins for Harbor Freight organizers**. Measure from the case floor to the 
 
 | Case | Body height | Width × depth pitch | Draft |
 |---|---:|---:|---:|
-| 93928 medium, old | 46.25 mm | 40.6 × 55.5 mm | 2° |
-| 93928 medium, new | 49.25 mm | 40.6 × 55.5 mm | 2° |
+| 93928 medium, old | 46.25 mm | 40.6 × 55.5 mm | 0.434° |
+| 93928 medium, new | 49.25 mm | 40.6 × 55.5 mm | 0.407° |
 | 93927 large, both | 94 mm | 40 × 55 mm | 1° |
 
-The medium presets use measured heights. Both large revisions share a 94 mm body based on measurements of 94.1 and 94.4 mm. See the [case profiles](src/storehouse.js) for pitch and draft values. The rim clearance is 1.77 mm for medium cases and 1.7 mm for large cases. The default 0.8 mm outer rim increases the top edge from 1.2 to 2 mm. The body sits 0.8 mm inside the rim on each side. The inner wall stays smooth to the top. Changing height preserves the outside rim dimensions.
+The medium presets use measured heights. Both large revisions share a 94 mm body based on measurements of 94.1 and 94.4 mm. See the [case profiles](src/storehouse.js) for pitch and draft values. A 1 × 1 medium bin measures 39.5 × 55 mm at the rim and 36.5 × 52 mm at the bottom face. The medium case allows 1.1 mm across the width and 0.5 mm in depth between rims. Large bins use 1.7 mm in both directions. The default 0.8 mm outer rim increases the top edge from 1.2 to 2 mm. The body sits 0.8 mm inside the rim on each side. The inner wall stays smooth to the top. Changing height preserves the outside rim dimensions.
 
 Select the opposite corner in the 10 × 4 footprint grid or enter width and depth directly. Depths over four rows are custom sizes. Check the opening, handle recess and print bed before printing.
 
