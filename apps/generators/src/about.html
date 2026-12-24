@@ -10,10 +10,15 @@
 body { margin:auto; max-width:1080px; padding:clamp(20px,5vw,64px); font:15px/1.6 system-ui; color:light-dark(#173431,#e6eeeb); background:light-dark(#f5f6f2,#1c2024) }
 h1 { font-size:clamp(32px,5vw,48px); margin:0 0 24px; letter-spacing:-.04em }
 main { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:16px }
-section { padding:22px; border:1px solid light-dark(#d5dcd7,#455156); border-radius:14px; background:white }
+section { padding:22px; border:1px solid light-dark(#d5dcd7,#455156); border-radius:14px; background:light-dark(#fff,#252b2f) }
 h2 { margin:0 0 8px; font-size:19px }
 p { margin:8px 0; color:light-dark(#496460,#b6c6c4) }
-a { color:light-dark(#086651,#96dec5); text-underline-offset:3px }
+a { color:light-dark(#086651,#96dec5); text-underline-offset:3px; overflow-wrap:anywhere }
+a:hover { color:light-dark(#064d40,#caffeb) }
+a:focus-visible { outline:3px solid #e99c31; outline-offset:3px }
+section h2:not(:first-child) { margin-top:22px; padding-top:18px; border-top:1px solid light-dark(#d5dcd7,#455156) }
+main { margin-top:18px }
+@media(max-width:520px){section{padding:16px}h1{font-size:28px;margin-bottom:18px}}
 </style>
 </head>
 <body>
