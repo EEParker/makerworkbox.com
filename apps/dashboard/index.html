@@ -9,17 +9,26 @@
 body { margin:0; background:#f5f6f2; color:#142e2b; font:16px system-ui,sans-serif }
 a { color:inherit; text-decoration:none }
 :focus-visible { outline:3px solid #e99c31; outline-offset:-3px }
-header { position:sticky; top:0; z-index:2; background:#132f2d; color:white }
-header nav { display:flex; align-items:center; gap:4px; height:48px; padding:0 14px }
-header a {
-  display:flex; align-items:center; justify-content:center; gap:8px;
-  height:36px; padding:0 14px; border:0; border-radius:7px;
-  color:#d0dedc; background:none; font:600 14px system-ui; cursor:pointer;
-}
-header a:hover { background:#294744; color:white }
-header a[aria-current] { background:#ccf3df; color:#10382d }
-header svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7 }
-.brand { margin-right:16px; font-weight:700; color:white }
+:root { --bar:60px; --dock:0px }
+header { position:sticky; top:0; z-index:2; background:#112e2c; color:white; height:var(--bar); padding:0 clamp(10px,2vw,36px); gap:10px }
+header nav,header a,.rail { display:flex;align-items:center }
+header nav { gap:14px;justify-content:space-between }
+header a { justify-content:center;gap:8px;min-height:38px;border-radius:9px;color:#e1eeea;font:600 14px system-ui;white-space:nowrap }
+header a:hover { background:#294744 }
+header svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round }
+.brand { font-weight:720;letter-spacing:-.5px;font-size:17px;color:white }
+.brand svg { width:30px;height:30px;color:#9dedd0 }
+.rail { gap:3px;padding:4px;background:#091f20;border:1px solid #30504d;border-radius:14px }
+.rail a { padding:0 clamp(8px,1vw,19px);font-size:13px;--tint:#b6efcc }
+.rail [href="#bins"]{--tint:#a5e8e4}
+.rail [href="#storehouse"]{--tint:#f0dfaa}
+.rail [href="#labels"]{--tint:#ffc897}
+.rail [href="#kerfpath"]{--tint:#bbd8ff}
+.rail svg{color:var(--tint)}
+.rail a[aria-current]{background:var(--tint);color:#102a2a;box-shadow:inset 0 -3px #0002}
+.rail a[aria-current] svg{color:inherit}
+.info{width:38px;border:1px solid #54746d}
+.info[aria-current]{color:#132f2d;background:#ccf3df}
 [hidden] { display:none !important }
 main { max-width:1300px; margin:auto; padding:clamp(36px,10vh,112px) 5vw }
 h1 { font-size:clamp(36px,5vw,60px); letter-spacing:-.05em; font-weight:650; margin:8px 0 36px }
@@ -32,21 +41,13 @@ main a[href="#kerfpath"] svg { background:#e7eef7; stroke:#355678 }
 h2 { font-size:20px; letter-spacing:-.03em; margin:16px 0 7px }
 h2 span { float:right; font-weight:400 }
 p { font-size:15px; line-height:1.5; margin:0; color:#516464 }
-iframe { position:fixed; inset:48px 0 0; width:100%; height:calc(100% - 48px); border:0; background:white }
+iframe { position:fixed; inset:var(--bar) 0 var(--dock); width:100%; height:calc(100% - var(--bar) - var(--dock)); border:0; background:white }
 iframe[inert] { visibility:hidden }
 main a[href="#storehouse"] img { background:#f5efce }
-header nav { overflow-x:auto; scrollbar-width:thin }
-header a { flex-shrink:0 }
-header a[href='#about'] { margin-left:auto }
 main a[href="#bins"] img { background:#e1f1f3 }
 main img { display:block; object-fit:contain; min-width:0 }
 @media(min-width:761px) and (max-width:1110px) { main nav { grid-template-columns:repeat(2,1fr) } }
 @media(max-width:760px) {
-  header nav { gap:1px; padding:0 3px }
-  header a { font-size:13px; padding:0 clamp(4px,1.8vw,12px) }
-  header a span, header a[data-app] svg { display:none }
-  .brand { margin:0; position:sticky; left:0; background:#132f2d }
-  header nav {scroll-padding-inline-start:40px}
   main nav { grid-template-columns:1fr; gap:12px }
   main a { display:grid; grid-template-columns:28% 1fr; gap:4px 14px; padding:12px }
   main svg, main img { grid-row:span 2; height:100%; min-height:84px }
@@ -54,10 +55,18 @@ main img { display:block; object-fit:contain; min-width:0 }
   p { font-size:14px }
   h1 { margin-bottom:24px }
 }
-@media(max-width:410px) {
-  header a { font-size:12px; padding:0 4px }
+@media(max-width:1100px){.brand span{display:none}.rail a{padding:0 7px;gap:5px}header nav{gap:6px}}
+@media(max-width:850px){
+  :root{--bar:46px;--dock:calc(60px + env(safe-area-inset-bottom))}
+  .brand span{display:inline}
+  .rail{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);height:var(--dock);padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:2px}
+  .rail a{flex-direction:column;gap:3px;font-size:clamp(10px,2.85vw,12px);height:52px;padding:0}
+  .rail a span{display:none}
+  .rail a::after{content:attr(data-short)}
+  .rail svg{width:21px;height:21px}
+  main{padding-bottom:calc(var(--dock) + 24px)}
+  .info{border:0}
 }
-@media(min-width:761px) and (max-width:1189px) { header a { padding-inline:8px } }
 header{display:flex;align-items:center}
 header nav{flex:1;min-width:0}
 .appearance{display:flex;align-items:center;position:relative;margin-right:8px}
@@ -74,18 +83,20 @@ header nav{flex:1;min-width:0}
 <header>
 <nav id="tools" aria-label="Maker Workbox">
 <a class="brand" href="#home" aria-label="Maker Workbox home">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Maker Workbox</span></a>
-<a href="#gridclick" data-app="/gridclick/">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l10-6 10 6-10 6zM2 14l10 6 10-6M7 7l10 6M17 7L7 13"/></svg>Baseplates</a>
-<a href="#bins" data-app="/bins/">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 7l1 10 9 5 9-5 1-10M12 12v10M5 8.5 12 5l7 3.5"/></svg>Gridfinity bins</a>
-<a href="#storehouse" title="Bins compatible with Harbor Freight Storehouse organizers" data-app="/bins/storehouse.html">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 10v4h4v-4"/></svg>HF bins</a>
-<a href="#labels" data-app="/labels/">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h11l8 8-10 10-9-9z"/><circle cx="8" cy="9" r="1.5"/></svg>Labels</a>
-<a href="#kerfpath" data-app="/cut-optimizer/">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 10h20M14 10v10M8 4v6"/></svg>Cut optimizer</a>
-<a href="#about" data-app="/bins/about.html">About</a>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6.5 12 1l10 5.5v11L12 23 2 17.5zM2 6.5l10 5.6 10-5.6M12 12v11M7 4l10 5.5v5M7 15V9.3L17 4"/></svg><span>Maker Workbox</span></a>
+<div class="rail">
+<a aria-label="Baseplates" data-short="Plates" href="#gridclick" data-app="/gridclick/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l10-6 10 6-10 6zM2 14l10 6 10-6M7 7l10 6M17 7L7 13"/></svg><span>Baseplates</span></a>
+<a aria-label="Gridfinity bins" data-short="Gridfinity" href="#bins" data-app="/bins/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 7l1 10 9 5 9-5 1-10M12 12v10M5 8.5 12 5l7 3.5"/></svg><span>Gridfinity bins</span></a>
+<a aria-label="HF bins" data-short="HF bins" href="#storehouse" title="Bins compatible with Harbor Freight Storehouse organizers" data-app="/bins/storehouse.html">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 10v4h4v-4"/></svg><span>HF bins</span></a>
+<a aria-label="Labels" data-short="Labels" href="#labels" data-app="/labels/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h11l8 8-10 10-9-9z"/><circle cx="8" cy="9" r="1.5"/></svg><span>Labels</span></a>
+<a aria-label="Cut optimizer" data-short="Cuts" href="#kerfpath" data-app="/cut-optimizer/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 10h20M14 10v10M8 4v6"/></svg><span>Cut optimizer</span></a>
+</div>
+<a class="info" href="#about" data-app="/bins/about.html" aria-label="About" title="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg></a>
 </nav>
 <label class="appearance" title="Color theme">
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
@@ -126,14 +137,14 @@ function switchTool() {
     if (link === active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  active.scrollIntoView({block:'nearest', inline:'nearest'});
+  const title = active.getAttribute('aria-label');
   home.hidden = Boolean(url);
-  document.title = url ? active.innerText + ' · Maker Workbox' : 'Maker Workbox';
+  document.title = url ? title + ' · Maker Workbox' : 'Maker Workbox';
   if (url) {
     // Keep each app mounted so switching preserves unsaved inputs and previews.
     if (!frames.has(url)) {
       const frame = document.createElement('iframe');
-      frame.title = ({ '#bins': 'Bins', '#storehouse': 'Storehouse' })[active.hash] || active.innerText;
+      frame.title = ({ '#bins': 'Bins', '#storehouse': 'Storehouse' })[active.hash] || title;
       frame.src = url;
       frame.allow = 'fullscreen; clipboard-write';
       frames.set(url, frame);

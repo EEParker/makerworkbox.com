@@ -17,19 +17,9 @@ header small { color:var(--muted); font-size:12px }
 header a { margin-left:auto; flex-shrink:0 }
 h1 { font-size:19px; margin:0; letter-spacing:-.6px; line-height:1.2 }
 main { padding:0 18px 28px; }
-.experimental {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  padding: 11px 13px;
-  margin: 17px 0;
-  background: #fff6df;
-  border: 1px solid #eddaae;
-  border-radius: 8px;
-  color: #68491c;
-  font-size: 13px;
-}
+.samples {margin:14px 0;color:var(--muted);font-size:13px}
+.samples summary{cursor:pointer;font-weight:600}
+.samples[open] summary{margin-bottom:8px}
 .sample-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .sample-actions .button { padding: 5px 9px; }
 .workspace { display: grid; grid-template-columns: minmax(310px, 365px) minmax(0, 1fr); gap: 17px; align-items: start; }

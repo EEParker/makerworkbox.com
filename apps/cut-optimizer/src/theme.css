@@ -206,5 +206,7 @@ td input[aria-label$="length"],td input[aria-label$="width"],td input[aria-label
 
 @media screen and (max-width:620px){
   .main-content:has(.row-editor){display:flex;flex-direction:column}
-  .main-content:has(.row-editor) .material-colors{order:1}
+  .main-content:has(.row-editor) .content-toolbar{display:contents}
+  .main-content:has(.row-editor) .tabs{margin:4px 0 10px}
+  .main-content:has(.row-editor) :is(.material-colors,.plan-summary,.toolbar-actions){order:1}
 }
