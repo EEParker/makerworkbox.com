@@ -97,6 +97,13 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
   await light.dragTo(dark)
   await expect(dark).toBeChecked()
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  const github = page.locator('.repositories summary')
+  await github.click()
+  await expect(page.locator('.repositories a').evaluateAll(links=>links.map(link=>link.href))).resolves.toEqual([
+    'https://github.com/EEParker/makerworkbox.com','https://github.com/EEParker/makerworkbox-scad','https://github.com/sponsors/EEParker'
+  ])
+  await page.keyboard.press('Escape')
+  await expect(github).toBeFocused()
   for(const width of [320,360,375,851,941,1101,1181,1241,1341,1440]){
     await page.setViewportSize({width,height:740})
     await expect(group).toBeInViewport({ratio:1})

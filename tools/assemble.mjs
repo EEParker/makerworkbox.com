@@ -12,7 +12,7 @@ cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });
 cpSync('apps/cad/dist/app', 'dist/cad', { recursive: true });
 prepareExamples('dist/cad/assets');
-cpSync('apps/cad/dist/source.zip', 'dist/cad/source.zip');
+
 
 await build({
   configFile: false,

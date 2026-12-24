@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 
 test('all dashboard destinations and bundled assets resolve locally', () => {
   const home = readFileSync('dist/index.html', 'utf8');
@@ -20,8 +20,8 @@ test('all dashboard destinations and bundled assets resolve locally', () => {
   const pin = link.match(/^160000 ([a-f0-9]{40}) /)?.[1];
   assert.ok(pin, 'SCAD must be a pinned Git submodule');
   assert.equal(JSON.parse(readFileSync('apps/cad/dist/version.json')).commit, pin);
-  // git archive records the originating commit in the ZIP comment.
-  assert.equal(readFileSync('dist/cad/source.zip').subarray(-40).toString(), pin);
+  assert.ok(!existsSync('dist/cad/source.zip'));
+  assert.ok(readFileSync('dist/bins/about.html','utf8').includes('https://github.com/EEParker/makerworkbox-scad/tree/' + pin));
   assert.ok(readFileSync('dist/bins/lib/openscad/engine.wasm').equals(
     readFileSync('apps/cad/source/wasm/dist/engine.wasm')));
 

@@ -10,7 +10,7 @@ test('source and license downloads accompany the generated artifacts', () => {
     'notices/NOTICE.txt','notices/LGPL-3.0.txt',
     'notices/Planner-MIT.txt','notices/Cullenect-MIT.txt','tools/profiles.mjs'])
     assert.ok(source[file]?.length, file);
-  assert.match(readFileSync('dist/bins/sources/index.html', 'utf8'), /href="\/cad\/source\.zip"/);
+  assert.match(readFileSync('dist/bins/sources/index.html', 'utf8'), /href="https:\/\/github\.com\/EEParker\/makerworkbox-scad\/tree\/[a-f0-9]{40}"/);
   const models = archive('gridclick/model.zip');
   for (const name of ['LICENSE','gridfinity-rebuilt-openscad/LICENSE','Workshop-NOTICE.txt'])
     assert.ok(models[name]?.length, name);

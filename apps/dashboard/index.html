@@ -94,6 +94,19 @@ header nav{flex:1;min-width:0}
 [data-theme=dark] main a{background:#252b2f;border-color:#455156}
 [data-theme=dark] main a:hover{border-color:#87baa4}
 [data-theme=dark] main p{color:#b6c6c4}
+
+.repositories { position:relative; flex:none }
+.repositories summary { display:grid;place-items:center;width:32px;height:38px;cursor:pointer;border-radius:9px }
+.repositories summary::-webkit-details-marker { display:none }
+.repositories summary:hover,.repositories[open] summary { background:#294744 }
+.repositories div { position:absolute;right:0;top:calc(100% + 5px);padding:6px;background:#112e2c;border:1px solid #54746d;border-radius:12px;box-shadow:0 8px 26px #0003 }
+.repositories a { justify-content:flex-start;padding:3px 12px }
+.repositories a:last-child { color:#ffcfda }
+@media(max-width:850px){.repositories div{position:fixed;right:8px;top:var(--bar)}}
+@media(min-width:851px) and (max-width:1010px){header{gap:5px;padding:0 6px}.rail a{padding:0 3px;font-size:12px}}
+@media(min-width:1181px) and (max-width:1310px){header .brand span{display:none}}
+@media(max-width:455px){header .brand span{display:none}}
+@media(max-width:359px){header{padding:0 4px;gap:2px} header nav{gap:2px}.repositories summary{width:28px}}
 </style>
 </head>
 <body>
@@ -120,6 +133,16 @@ header nav{flex:1;min-width:0}
 </div>
 <a class="info" href="#about" data-app="/bins/about.html" aria-label="About" title="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg></a>
 </nav>
+<details class="repositories">
+<summary aria-label="GitHub repositories" title="GitHub repositories">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21v-3c-4 1-4-2-6-2.5M15 21v-3.5c0-1-.3-1.6-1-2 4-.5 6-2 6-6 0-1.4-.5-2.5-1.4-3.4.2-.9.2-2-.2-3.1-1.2 0-2.6.6-3.6 1.3a13 13 0 0 0-5.6 0C8.2 3.6 6.8 3 5.6 3c-.4 1.1-.4 2.2-.2 3.1C4.5 7 4 8.1 4 9.5c0 4 2 5.5 6 6-.7.4-1 1-1 2V21"/></svg>
+</summary>
+<div>
+<a href="https://github.com/EEParker/makerworkbox.com">Maker Workbox</a>
+<a href="https://github.com/EEParker/makerworkbox-scad">Maker Workbox SCAD</a>
+<a href="https://github.com/sponsors/EEParker">♡ Sponsor EEParker</a>
+</div>
+</details>
 <button id="printer-profile" type="button" aria-label="Printer settings" title="Printer settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM16 12h2"/></svg><span></span></button>
 <button disabled id="workbox" data-panel="projects" aria-label="Projects, layout, print queue and printers" title="Projects, layout, print queue and printers"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v12H3z M3 12h18"/></svg><span>Projects</span><b hidden></b></button>
 <div id="workbox-theme" class="appearance" role="radiogroup" aria-label="Color theme">
@@ -175,6 +198,14 @@ header nav{flex:1;min-width:0}
 <script src="/templates.js"></script>
 <script src="/cad.js"></script>
 <script>
+const repositories = document.querySelector('.repositories');
+document.addEventListener('pointerdown', e => { if (!repositories.contains(e.target)) repositories.open = false; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && repositories.open) {
+    repositories.open = false;
+    repositories.querySelector('summary').focus();
+  }
+});
 const home = document.querySelector('main');
 const links = [...document.querySelectorAll('header a[href^="#"]')];
 const frames = new Map();

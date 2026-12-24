@@ -12,7 +12,7 @@ npm run setup
 npm run build
 ```
 
-Setup initializes the pinned submodule and installs dependencies. The build compiles the engine and editor into ignored output under `apps/cad/dist`. It generates `/cad/source.zip` from that same revision for download alongside the editor. Keep the submodule clean. The dashboard applies the site theme and example controls during assembly.
+Setup initializes the pinned submodule and installs dependencies. The build compiles the engine and editor into ignored output under `apps/cad/dist`. The site links to the matching GitHub revision. The local packaging archive stays in the ignored build directory. Keep the submodule clean. The dashboard applies the site theme and example controls during assembly.
 
 ## Update the pin
 

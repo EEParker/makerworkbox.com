@@ -1,6 +1,11 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { strToU8, zipSync } from 'fflate';
 
+const {commit} = JSON.parse(readFileSync('../cad/dist/version.json','utf8'));
+const repo = 'https://github.com/EEParker/makerworkbox-scad';
+const revision = repo + '/tree/' + commit;
+const about = 'dist/bins/about.html';
+writeFileSync(about, readFileSync(about,'utf8').replaceAll(repo + '">Source', revision + '">Source'));
 const out = 'dist/bins/sources/';
 mkdirSync(out, { recursive:true });
 cpSync('notices', 'dist/bins/notices', {recursive:true});
@@ -17,7 +22,7 @@ for (const dir of ['src','scad','rust/src','gridclick','vendor','notices']) {
 }
 files['BUILD.txt'] = strToU8(`Use Node 24.2 or later, npm, Rust and the wasm32-unknown-unknown target.
 Put engine.js, engine.wasm and openscad.js of makerworkbox-scad into ../cad/dist/engine. Its
-source is a separate download, see the adjacent source index.
+source is linked in the adjacent source index.
 Run npm ci and npm run build in this directory. Serve dist as the site root and open /bins/ or /gridclick/.
 Read notices/NOTICE.txt and LICENSE for the applicable terms.
 `);
@@ -29,6 +34,6 @@ writeFileSync(out+'index.html', `<!doctype html>
 <h1>Workshop source downloads</h1>
 <ul>
 <li><a href="./workshop.zip">Workshop source and build scripts</a></li>
-<li><a href="/cad/source.zip">OpenSCAD engine and CAD editor</a>. The README has the build steps.</li>
+<li><a href="${revision}">OpenSCAD engine and CAD editor</a>. The README has the build steps.</li>
 <li><a href="../notices/NOTICE.txt">Notices</a></li>
 </ul></html>`);
