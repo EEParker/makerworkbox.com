@@ -1,6 +1,6 @@
 import {offcutAssessment} from './scoring';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowLeftRight, MoveHorizontal, MoveVertical, RotateCw, ArrowUpRight, Box, Check, FileJson, FolderOpen, Layers3, Leaf, LoaderCircle, Maximize2, Moon, Sun, Pencil, Play, Plus, Printer, Ruler, Settings2, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeftRight, MoveHorizontal, MoveVertical, RotateCw, ArrowUpRight, Box, Check, FileJson, FolderOpen, Layers3, Leaf, LoaderCircle, Maximize2, Pencil, Play, Plus, Printer, Ruler, Settings2, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import type { Project, MaterialRow, Layout, Placement, Result } from './engine';
 import { validate } from './engine';
 import { example, linearExample } from './example';
@@ -34,13 +34,10 @@ function GrainButton({value,label,stock,onChange}:{value:MaterialRow['grain'];la
 
 export default function App() {
   const [printPreview,setPrintPreview]=useState(false);
-  const [theme,setTheme]=useState<'light'|'dark'>(()=>{try{const t=localStorage.getItem('cutcraft.theme');if(t==='dark'||t==='light')return t;}catch{}return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';});
   const [profiles,setProfiles]=useState<BladeProfile[]>(readProfiles);
   const [activeBlade,setActiveBlade]=useState(initial[0]?.project.settings.bladeProfileId || '');
   const [pendingFields,setPendingFields]=useState<Set<string>>(new Set());
   const dimensionPending=(key:string,pending:boolean)=>setPendingFields(prev=>{if(prev.has(key)===pending)return prev;const next=new Set(prev);if(pending)next.add(key);else next.delete(key);return next;});
-  useEffect(()=>{document.documentElement.dataset.theme=theme;},[theme]);
-  const toggleTheme=()=>{const next=theme==='dark'?'light':'dark';setTheme(next);try{localStorage.setItem('cutcraft.theme',next);}catch{}};
   const [library, setLibrary] = useState<Saved[]>(initial);
   const [projectId, setProjectId] = useState(initial[0]?.id || uid());
   const [project, setProject] = useState<Project>(initial[0]?.project || structuredClone(example));
@@ -223,7 +220,7 @@ export default function App() {
     </article>;
   }
 
-  return <><style media={printPreview?'all':'print'}>{printStyles}</style>{printPreview&&<div className="print-preview-toolbar"><strong>Landscape print preview</strong><button onClick={()=>window.print()}>Print / Save PDF</button><button onClick={()=>setPrintPreview(false)}>Back to optimizer</button></div>}<header className="topbar"><div className="tool-title"><svg viewBox="0 0 32 32" width="35" height="35" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="2"/><path d="M3 15h26M19 5v22M11 15v12"/></svg><div><h1>Cut optimizer</h1><small>Sheet goods and linear stock</small></div></div><div className={`save-status ${storageError?'warning':''}`}><span/>{storageError?'Unsaved edit':'Saved on this device'}</div><button className="text-button" onClick={()=>download(`${project.name || 'kerfpath'}.json`,JSON.stringify(project,null,2))}><ArrowDownToLine size={16}/>Export project</button><button className="text-button" onClick={()=>setModal('tools')}><Settings2 size={16}/>Tools</button><button className="icon-button theme-toggle" aria-label={theme==='dark'?'Switch to light mode':'Switch to dark mode'} title={theme==='dark'?'Light mode':'Dark mode'} onClick={toggleTheme}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button></header>
+  return <><style media={printPreview?'all':'print'}>{printStyles}</style>{printPreview&&<div className="print-preview-toolbar"><strong>Landscape print preview</strong><button onClick={()=>window.print()}>Print / Save PDF</button><button onClick={()=>setPrintPreview(false)}>Back to optimizer</button></div>}<header className="topbar"><div className="tool-title"><svg viewBox="0 0 32 32" width="35" height="35" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="2"/><path d="M3 15h26M19 5v22M11 15v12"/></svg><div><h1>Cut optimizer</h1><small>Sheet goods and linear stock</small></div></div><div className={`save-status ${storageError?'warning':''}`}><span/>{storageError?'Unsaved edit':'Saved on this device'}</div><button className="text-button" onClick={()=>download(`${project.name || 'kerfpath'}.json`,JSON.stringify(project,null,2))}><ArrowDownToLine size={16}/>Export project</button><button className="text-button" onClick={()=>setModal('tools')}><Settings2 size={16}/>Tools</button></header>
     <div className="app-shell">
     <aside className="sidebar"><div className="workspace-label">PROJECTS</div><label className="sr-only" htmlFor="project-picker">Saved project</label><select id="project-picker" value={projectId} onChange={e=>{const saved=readSaved().find(s=>s.id===e.target.value);if(saved){setLibrary(readSaved());setProjectId(saved.id);update(saved.project);}}}><option value={projectId}>{project.name}</option>{readSaved().filter(s=>s.id!==projectId).map(s=><option key={s.id} value={s.id}>{s.project.name}</option>)}</select>
     <nav aria-label="Workspace"><button aria-label="Cutting layouts" title="Cutting layouts" className={tab==='layout'?'active':''} onClick={()=>setTab('layout')}><Layers3 size={18}/>Cutting layouts<span className="nav-dot"/></button><button aria-label="Edit parts" title="Edit parts" className={tab==='parts'?'active':''} onClick={()=>setTab('parts')}><Pencil size={18}/>Edit parts<span className="nav-count">{total}</span></button><button aria-label="Stock & offcuts" title="Stock & offcuts" className={tab==='stock'?'active':''} onClick={()=>setTab('stock')}><Box size={18}/>Stock & offcuts</button></nav>

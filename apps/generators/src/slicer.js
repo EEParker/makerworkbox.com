@@ -5,13 +5,13 @@ export function openSlicer(choices) {
   dialog.setAttribute('aria-labelledby', 'slicer-title');
   dialog.innerHTML = `
     <style>
-      .slicer-picker { margin:auto; background:white; color:#173431; border:1px solid #cfdad7;
+      .slicer-picker { margin:auto; background:light-dark(white,#252b2f); color:light-dark(#173431,#e6eeeb); border:1px solid light-dark(#cfdad7,#61787b);
         padding:22px; width:min(440px,94vw); border-radius:14px; font:14px/1.5 system-ui; box-shadow:0 12px 56px #142f3033 }
       .slicer-picker::backdrop { background:#0a262385 }
       .slicer-picker h2 { margin:0; font:650 20px/1.3 system-ui; color:inherit }
-      .slicer-picker p { margin:12px 0; font:14px/1.45 system-ui; color:#455e60 }
+      .slicer-picker p { margin:12px 0; font:14px/1.45 system-ui; color:light-dark(#455e60,#b6c6c4) }
       .slicer-picker :is(button,a,select) { display:flex; align-items:center; justify-content:center;
-        width:100%; padding:9px; margin:8px 0 0; background:white; color:#075944; border:1px solid #bfd3cc;
+        width:100%; padding:9px; margin:8px 0 0; background:light-dark(white,#252b2f); color:light-dark(#075944,#96dec5); border:1px solid light-dark(#bfd3cc,#61787b);
         border-radius:7px; cursor:pointer; font:600 14px/1.4 system-ui; text-decoration:none }
       .slicer-picker button.primary, .slicer-picker a:first-child {background:#086651;color:white}
       .slicer-picker button:disabled {opacity:.6;cursor:wait}

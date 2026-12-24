@@ -9,6 +9,14 @@ for (const name of ['gridclick', 'bins', 'storehouse', 'labels']) cpSync('apps/d
 cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });
 
+// Inline the shared controls so all tools, including deep links, have the same theme at first paint.
+const shared = '<script>' + readFileSync('apps/dashboard/theme.js', 'utf8') +
+  '</script><style>' + readFileSync('apps/dashboard/shared.css', 'utf8') + '</style>';
+for (const page of ['index', 'gridclick/index', 'bins/index', 'bins/storehouse', 'labels/index', 'cut-optimizer/index', 'bins/about']) {
+  const file = 'dist/' + page + '.html';
+  writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', () => shared + '</head>'));
+}
+
 const about = 'dist/bins/about.html';
 writeFileSync(about, readFileSync(about, 'utf8').replace(
   'Planner MIT license</a>',

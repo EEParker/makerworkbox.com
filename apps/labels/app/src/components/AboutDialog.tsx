@@ -6,7 +6,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   useDialog(dialogRef, onClose)
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4" role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <div ref={dialogRef} className="my-auto max-w-lg rounded-xl bg-white p-6 shadow-xl space-y-4 text-sm leading-relaxed">
+      <div ref={dialogRef} className="my-auto max-w-lg rounded-xl bg-slate-900 p-6 shadow-xl space-y-4 text-sm leading-relaxed">
         <h2 id="help-title" className="text-lg font-semibold">Print snap-in labels</h2>
         <p>Choose a Gridfinity or Harbor Freight bin. Match the Cullenect socket width shown in the bin designer. A 1U label measures 36 × 11 mm.</p>
         <p>Select a row to preview one label. Check rows and set quantities to build a plate. Paste labels to create several designs at once.</p>

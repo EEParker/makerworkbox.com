@@ -35,3 +35,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 @media (pointer:coarse) { .library .group button { opacity:1 } }
 @media (max-width:1023px) { .planner > div { min-width:0 } .planner .label-view { height:20rem } }
 @media (min-width:1024px) { .planner { grid-template-columns: minmax(22rem,28rem) minmax(0,1fr) } .label-view { min-height:0 } }
+
+:root[data-theme=dark] {
+  --color-slate-950:#1c2024; --color-slate-900:#252b2f; --color-slate-800:#303a3f;
+  --color-slate-700:#526569; --color-slate-600:#9fb2b5; --color-slate-500:#aababb;
+  --color-slate-400:#bbcbcc; --color-slate-300:#cedbdc; --color-slate-200:#e1ebeb; --color-slate-100:#f1f6f5;
+  --color-emerald-400:#96dec5; --color-emerald-300:#aff1d6;
+  --color-amber-200:#ffe1a8; --color-amber-400:#ffce86; --color-red-400:#ff9ba8;
+}
+[data-theme=dark] .border-slate-800 {border-color:#455156}
+[data-theme=dark] button.bg-slate-800 {background:#303a3f}
+[data-theme=dark] button.bg-slate-800:enabled:hover {color:white;background:#374c48;border-color:#96dec5}
+[data-theme=dark] .label-view {background:radial-gradient(#354448 .85px,transparent 1px) center / 18px 18px,#20262a}
+[data-theme=dark] header svg{stroke:#96dec5}

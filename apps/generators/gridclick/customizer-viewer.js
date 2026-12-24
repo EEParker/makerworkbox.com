@@ -43,6 +43,12 @@ export class CustomizerViewer {
       peel: new THREE.MeshStandardMaterial({ color: '#e69030', roughness: 0.85 }),
     };
     this.loader = new STLLoader();
+    new MutationObserver(() => {
+      if (this.grid) {
+        this.setGrid();
+        this.draw();
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     this.geometries = [];
     this.bounds = new THREE.Box3(new THREE.Vector3(-210, -126, 0), new THREE.Vector3(210, 126, 8));
     this.setGrid();
@@ -72,7 +78,8 @@ export class CustomizerViewer {
     const size = this.bounds.getSize(new THREE.Vector3());
     const steps = Math.max(8, Math.ceil(Math.max(size.x, size.y) / 42) + 4);
     const center = this.bounds.getCenter(new THREE.Vector3());
-    this.grid = new THREE.GridHelper(steps * 42, steps, 0x9fb8b4, 0xcddfdb);
+    const dark = document.documentElement.dataset.theme === 'dark';
+    this.grid = new THREE.GridHelper(steps * 42, steps, dark ? 0x54736e : 0x9fb8b4, dark ? 0x354447 : 0xcddfdb);
     this.grid.rotation.x = Math.PI / 2;
     this.grid.position.set(center.x, center.y, this.bounds.min.z - 0.3);
     this.scene.add(this.grid);

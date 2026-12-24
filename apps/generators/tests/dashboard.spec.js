@@ -49,3 +49,24 @@ test('the integrated planner and optimizer load under the dashboard', async ({ p
   await page.locator('header [href="#kerfpath"]').click();
   await expect(page.frameLocator('iframe[src="/cut-optimizer/"]').locator('#project-picker')).toBeVisible();
 });
+
+test('system theme and saved changes follow every open tool', async ({page}) => {
+  await page.emulateMedia({colorScheme:'dark'})
+  await page.goto('/')
+  const theme = page.getByLabel('Color theme')
+  await expect(theme).toHaveValue('system')
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  await page.emulateMedia({colorScheme:'light'})
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light')
+  for (const tool of ['bins','storehouse','labels','gridclick','kerfpath','about']) {
+    await page.locator('header [href="#'+tool+'"]').click()
+    await expect(page.frameLocator('iframe:not([inert])').locator('html')).toHaveAttribute('data-theme','light')
+  }
+  await theme.selectOption('dark')
+  for(const frame of page.frames())
+    await expect(frame.locator('html')).toHaveAttribute('data-theme','dark')
+  await page.reload()
+  await expect(theme).toHaveValue('dark')
+  await theme.selectOption('system')
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light')
+})

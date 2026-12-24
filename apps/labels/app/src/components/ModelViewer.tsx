@@ -13,13 +13,12 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
   useEffect(() => {
     const mount = mountRef.current!
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color('#f2f6f6')
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 3000)
     camera.up.set(0, 0, 1)
 
     let renderer: THREE.WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true })
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     } catch (err) {
       setStatus('error')
       setError('3D preview unavailable: no WebGL context. Downloads still work.')

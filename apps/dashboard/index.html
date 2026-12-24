@@ -58,6 +58,16 @@ main img { display:block; object-fit:contain; min-width:0 }
   header a { font-size:12px; padding:0 4px }
 }
 @media(min-width:761px) and (max-width:1189px) { header a { padding-inline:8px } }
+header{display:flex;align-items:center}
+header nav{flex:1;min-width:0}
+.appearance{display:flex;align-items:center;position:relative;margin-right:8px}
+.appearance svg{position:absolute;left:10px;pointer-events:none}
+.appearance select{font:600 13px system-ui;color:white;color-scheme:dark;background:#234440;border:1px solid #54746d;border-radius:7px;padding:0 6px 0 34px;height:36px;cursor:pointer}
+@media(max-width:1100px){.appearance select{appearance:none;width:38px;padding:0;color:transparent}.appearance option{color:white;background:#234440}}
+[data-theme=dark] body,[data-theme=dark] iframe{background:#1c2024;color:#e6eeeb}
+[data-theme=dark] main a{background:#252b2f;border-color:#455156}
+[data-theme=dark] main a:hover{border-color:#87baa4}
+[data-theme=dark] main p{color:#b6c6c4}
 </style>
 </head>
 <body>
@@ -77,6 +87,12 @@ main img { display:block; object-fit:contain; min-width:0 }
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 10h20M14 10v10M8 4v6"/></svg>Cut optimizer</a>
 <a href="#about" data-app="/bins/about.html">About</a>
 </nav>
+<label class="appearance" title="Color theme">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+  <select id="workbox-theme" aria-label="Color theme">
+    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+  </select>
+</label>
 </header>
 <main>
 <h1>Maker Workbox</h1>

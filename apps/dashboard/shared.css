@@ -1,0 +1,18 @@
+html[data-theme=light]{color-scheme:light}
+html[data-theme=dark]{color-scheme:dark}
+@media screen and (forced-colors:none) {
+  html body input[type=checkbox] {
+    appearance:none;display:inline-block;vertical-align:middle;cursor:pointer;
+    flex:none;width:36px;height:21px;min-width:36px;min-height:21px;
+    box-sizing:border-box;padding:0;border:1px solid transparent;border-radius:20px;
+    background:radial-gradient(circle at 9.5px center,white 6.5px,transparent 7.5px) #68797d;
+  }
+  html body input[type=checkbox]:checked {
+    background:radial-gradient(circle at calc(100% - 9.5px) center,white 6.5px,transparent 7.5px) #08755a;
+  }
+  html[data-theme=dark] body input[type=checkbox]:checked {
+    background:radial-gradient(circle at calc(100% - 9.5px) center,#10382d 6.5px,transparent 7.5px) #96dec5;
+  }
+  html body input[type=checkbox]:focus-visible {outline:2px solid light-dark(#086651,#99e1c9);outline-offset:3px}
+  html body input[type=checkbox]:disabled {opacity:.5;cursor:default}
+}

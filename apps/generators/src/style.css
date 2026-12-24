@@ -5,9 +5,9 @@
   font:
     14px system-ui,
     sans-serif;
-  color: #1c3235;
+  color: light-dark(#1c3235,#e6eeeb);
   --accent: #086651;
-  --line: #dbe3e1;
+  --line: light-dark(#dbe3e1,#455156);
 }
 body,
 h1,
@@ -38,10 +38,10 @@ header {
   gap: 12px;
   padding: 12px 22px;
   border-bottom: 1px solid var(--line);
-  background: white;
+  background:light-dark(white,#252b2f);
 }
 header > svg {
-  color: var(--accent);
+  color: light-dark(var(--accent),#96dec5);
 }
 h1 {
   font-size: 19px;
@@ -52,7 +52,7 @@ small,
 p,
 .help {
   font-size: 12px;
-  color: #566c6d;
+  color: light-dark(#566c6d,#afc0c1);
 }
 .actions {
   margin-left: auto;
@@ -69,8 +69,8 @@ select,
 .step,
 .segments,
 .views {
-  background: white;
-  border: 1px solid #cfdad7;
+  background:light-dark(white,#252b2f);
+  border: 1px solid light-dark(#cfdad7,#61787b);
   border-radius: 7px;
   min-height: 34px;
 }
@@ -83,7 +83,7 @@ button {
 }
 button:hover:not(:disabled),
 .segments label:hover {
-  background: #edf5f1;
+  background: light-dark(#edf5f1,#343e43);
 }
 button:disabled {
   opacity: 0.48;
@@ -92,14 +92,14 @@ button:disabled {
 button.primary {
   background: var(--accent);
   color: white;
-  border-color: var(--accent);
+  border-color: light-dark(var(--accent),#96dec5);
 }
 button.primary:hover:not(:disabled) {
   background: #095441;
 }
 a,
 .link {
-  color: var(--accent);
+  color: light-dark(var(--accent),#96dec5);
   font-size: 12px;
   font-weight: 600;
   text-underline-offset: 3px;
@@ -180,7 +180,7 @@ label {
   appearance: none;
 }
 .step:focus-within {
-  outline: 2px solid #08735f;
+  outline: 2px solid light-dark(#08735f,#96dec5);
 }
 #shelf-title,
 #lip-fit,
@@ -198,7 +198,7 @@ label {
   margin-left: auto;
 }
 .check input {
-  accent-color: var(--accent);
+  accent-color: light-dark(var(--accent),#96dec5);
   width: 16px;
   height: 16px;
   margin: 0;
@@ -239,18 +239,18 @@ select {
 }
 .segments label:has(:checked),
 .views button[aria-pressed='true'] {
-  background: #dbefe6;
-  color: #0b5746;
+  background: light-dark(#dbefe6,#26554b);
+  color: light-dark(#0b5746,#bff3dd);
   font-weight: 650;
 }
 .segments label:focus-within {
-  outline: 2px solid #08735f;
+  outline: 2px solid light-dark(#08735f,#96dec5);
 }
 aside {
   margin-top: 12px;
   border-radius: 7px;
-  background: #edf6f2;
-  color: #155844;
+  background: light-dark(#edf6f2,#233d38);
+  color: light-dark(#155844,#bbecd9);
   padding: 11px 12px;
   font-size: 13px;
 }
@@ -264,7 +264,7 @@ aside p {
   isolation: isolate;
   background:
     radial-gradient(#b8c8c680 0.8px, transparent 1px) 0 0/17px 17px,
-    #f2f6f6;
+    light-dark(#f2f6f6,#1c2024);
   overflow: hidden;
 }
 #scene {
@@ -304,7 +304,7 @@ canvas {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #ffffffee;
+  background: light-dark(#ffffffee,#252b2fee);
   border: 1px solid var(--line);
   padding: 7px 11px;
   border-radius: 20px;
@@ -325,7 +325,7 @@ canvas {
   left: 0;
   width: 100%;
   height: 10px;
-  accent-color: var(--accent);
+  accent-color: light-dark(var(--accent),#96dec5);
 }
 .busy canvas {
   opacity: 0.45;
@@ -336,8 +336,8 @@ canvas {
   right: 8%;
   top: 44%;
   padding: 14px;
-  background: white;
-  border: 1px solid #d6dedc;
+  background:light-dark(white,#252b2f);
+  border: 1px solid light-dark(#d6dedc,#536669);
   border-radius: 10px;
   text-align: center;
 }
@@ -457,7 +457,7 @@ canvas {
   border-radius: 4px;
 }
 .presets .covered {
-  background: #bce6da;
+  background: light-dark(#bce6da,#35645b);
   border-color: #76b6a5;
 }
 #custom-tape input {
@@ -475,7 +475,7 @@ canvas {
 #fit-note,
 #tuning + p {
   font-size: 12px;
-  color: #526866;
+  color: light-dark(#526866,#b6c6c4);
   margin-top: 9px;
   line-height: 1.45;
 }
