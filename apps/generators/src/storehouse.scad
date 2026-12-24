@@ -6,10 +6,10 @@ shelfZ=h-shelfDrop;
 $fn=32;
 eps=0.02;
 function grow(z)=flare*min(1,z/(h-eps));
-module ring(z,offset=0,bevel=0,section=undef,rearOnly=false) {
+module ring(z,offset=0,bevel=0,section=undef) {
     sectionZ=is_undef(section)?z:section;
     r=4-offset-bevel;
-    for(x=[-1,1],y=rearOnly?[1]:[-1,1])
+    for(x=[-1,1],y=[-1,1])
         translate([x*(w+grow(sectionZ)-8)/2,y*(d+grow(sectionZ)-8)/2,z])
             cylinder(r=r,h=eps);
 }
@@ -28,14 +28,24 @@ module outer() {
         ring(h-eps,-reinforcement,0,h);
     }
 }
-module cavity() {
-    // One continuous draft from the floor bevel to the open top.
+// Interior faces are vertical. Only the outside walls follow the case draft.
+function face(size,count,index,side,z)=
+    (index==1 && side<0) || (index==count && side>0)
+    ? side*((size+grow(z))/2-wall)
+    : ((index+(side-1)/2)/count-0.5)*(size-wall)-side*wall/2;
+module corners(col,row,z,bevel=0) {
+    radius=4-wall;
+    for(x=[-1,1],y=(scoop>0 && z<h-eps)?[1]:[-1,1])
+        translate([face(w,cols,col,x,z)-x*radius,face(d,rows,row,y,z)-y*radius,z])
+            cylinder(r=radius-bevel,h=eps);
+}
+module cavity(col,row) {
     hull() {
-        ring(wall,wall,1.35,rearOnly=scoop>0);
-        ring(wall+1.35,wall,rearOnly=scoop>0);
-        if(scoop>0) scoop_sections(scoop);
-        ring(h-eps,wall);
-        ring(h+eps,wall,0,h);
+        corners(col,row,wall,1.35);
+        corners(col,row,wall+1.35);
+        if(scoop>0) scoop_sections(scoop,col,row);
+        corners(col,row,h-eps);
+        corners(col,row,h+eps);
     }
 }
 // Retention profiles follow the Cullenect sockets in Gridfinity Extended
@@ -73,11 +83,11 @@ module shelf(i) {
 }
 // Sweep the side transition along the scoop. At the front it is a quarter
 // circle matching the corner radius. At the floor it is a 1.35 mm chamfer.
-module scoop_sections(r) {
-    t=flare/(2*(h-eps));
+module scoop_sections(r,col,row) {
     zc=wall+r;
-    yc=-d/2+wall-zc*t+r*sqrt(1+t*t);
-    start=180+atan(t);
+    frontDraft=row==1?flare/(2*(h-eps)):0;
+    yc=face(d,rows,row,-1,zc)+r*sqrt(1+frontDraft*frontDraft);
+    start=180+atan(frontDraft);
     for(i=[0:48]) {
         a=start+(270-start)*i/48;
         y=yc+r*cos(a);
@@ -91,7 +101,7 @@ module scoop_sections(r) {
             let(u=side==1?j/8:1-j/8,
                 inset=corner*(1-sin(90*u))+chamfer*(1-u),
                 rise=corner*(1-cos(90*u))+chamfer*u)
-            [side*(w/2-wall+(z-rise*sin(a))*t-inset),rise]];
+            [face(w,cols,col,side,z-rise*sin(a))-side*inset,rise]];
         multmatrix([[1,0,0,0],[0,-cos(a),sin(a),y],[0,-sin(a),-cos(a),z],[0,0,0,1]])
             linear_extrude(height=0.001) polygon(profile);
     }
@@ -100,22 +110,21 @@ module scoop_sections(r) {
 difference() {
     outer();
     difference() {
-        cavity();
-        if(cols>1) for(j=[1:cols-1]) {
-            x=(j/cols-0.5)*(w-wall);
-            // Trim the entire divider where it overlaps a shared shelf.
-            shared=labelCols==1 && (shelfWidth==0 || abs(x-centers[0]) < (shelfWidth+wall)/2);
-            difference() {
-                translate([x-wall/2,-d/2-flare,wall/2])
-                    cube([wall,d+2*flare,h-wall/2+1]);
-                if(ledge>0 && shared) for(i=[1:labelRows])
-                    translate([x-wall,slotRear(i)-pocketDepth-1,shelfZ])
-                        cube([2*wall,pocketDepth+1+(i==labelRows?setback:1),shelfDrop+1+eps]);
-            }
+        union() {
+            for(col=[1:cols],row=[1:rows]) cavity(col,row);
+            // Open the divider and its rounded corners above a shared shelf.
+            if(cols>1 && ledge>0 && labelCols==1)
+                for(j=[1:cols-1],i=[1:labelRows]) {
+                    x=(j/cols-0.5)*(w-wall);
+                    reach=wall/2+4-wall;
+                    front=slotRear(i)-pocketDepth-1;
+                    row=i==labelRows ? rows : i;
+                    if(shelfWidth==0 || abs(x-centers[0]) < (shelfWidth+wall)/2)
+                        hull() for(z=[shelfZ,h-eps,h+eps])
+                            translate([x-reach,front,z])
+                                cube([2*reach,face(d,rows,row,1,z)-front,eps]);
+                }
         }
-        if(rows>1) for(i=[1:rows-1])
-            translate([-w/2-flare,(i/rows-0.5)*(d-wall)-wall/2,wall/2])
-                cube([w+2*flare,wall,h-wall/2+1]);
         // Leave a full wall thickness below the recessed label.
         if(ledge>0) for(i=[1:labelRows]) shelf(i);
     }

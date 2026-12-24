@@ -533,6 +533,29 @@ for (const [profile, scoop] of [
     );
   });
 }
+for (const scoop of [0, 18]) {
+  test('HF divider floor transitions, scoop ' + scoop, async () => {
+    const s = { ...profiles.high, profile: 'high', width: 2, depth: 2, columns: 2,
+      rows: 2, wall: 1.2, ledge: 0, scoop };
+    const print = () => {};
+    const points = checkMesh(render(await createOpenSCAD({ print, printErr: print }), caseSource, s, storehouse));
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+    const edge = s.wall / 2;
+    for (const sign of [-1, 1]) {
+      // Both sides of the central width divider meet the rear floor bevel.
+      assert(points.some(([x,y,z]) => near(x * sign, edge + 1.35) && y > 30 && near(z, s.wall)));
+      assert(points.some(([x,y,z]) => near(x * sign, edge) && y > 30 && near(z, s.wall + 1.35)));
+      // The front compartment ends in a bevel. The next starts with a scoop or bevel.
+      assert(points.some(([x,y,z]) => x * sign > 10 && near(y, -edge - 1.35) && near(z, s.wall)));
+      assert(points.some(([x,y,z]) => x * sign > 10 && near(y, edge + (scoop || 1.35)) && near(z, s.wall)));
+      if (scoop) {
+        const arc = points.filter(([x,y,z]) => x * sign > 0 && x * sign < 5 && y > 0 && y < edge + scoop &&
+          near(Math.hypot(y - edge - scoop, z - s.wall - scoop), scoop));
+        assert(arc.length > 30);
+      }
+    }
+  });
+}
 test('Both rows gain clearance from the drafted walls', () => {
   const model = storehouse({
     ...profiles.tall,

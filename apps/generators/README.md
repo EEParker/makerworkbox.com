@@ -41,7 +41,7 @@ The medium presets use measured heights. Both large revisions share a 94 mm body
 
 Select the opposite corner in the 10 × 4 footprint grid or enter width and depth directly. Depths over four rows are custom sizes. Check the opening, handle recess and print bed before printing.
 
-Enter divider counts from zero to nine in each direction. For screws and nuts, set **Across width** to 1, **Along length** to 0 and keep **One shared label**. Choose a front scoop radius to round the inside of each front compartment.
+Enter divider counts from zero to nine in each direction. For screws and nuts, set **Across width** to 1, **Along length** to 0 and keep **One shared label**. Choose a front scoop radius to round the front of every compartment. A 1.35 mm chamfer joins the floor to the remaining walls and dividers.
 
 The label shelf sits 1.5 mm below the bin rim to clear the lid dividers. Pocket depths are measured from the shelf.
 
