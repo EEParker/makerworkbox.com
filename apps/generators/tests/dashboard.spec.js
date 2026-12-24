@@ -8,7 +8,7 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
   await expect(page.locator('header button, header [target=_blank]')).toHaveCount(0);
   await expect(page.locator('header nav')).toBeInViewport();
   const storage = page.frameLocator('iframe[title="Storehouse"]');
-  await expect(storage.locator('#measure')).toContainText('46.25 mm', { timeout: 20000 });
+  await expect(storage.locator('#measure')).toContainText('49.25 mm', { timeout: 20000 });
   await page.locator('header a[href="#gridclick"]').click();
   const grid = page.frameLocator('iframe[src="/gridclick/"]');
   await expect(grid.getByRole('progressbar')).toBeVisible();

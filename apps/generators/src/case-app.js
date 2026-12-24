@@ -1,7 +1,8 @@
 import { designer } from './designer.js';
 import { profiles, storehouse, labelSpans } from './storehouse.js';
 const $ = (s) => document.querySelector(s);
-const defaults = { ...profiles.short, wall: 1.2, reinforcement: 0.8 };
+const defaultProfile = profiles[$('[name=profile]').value];
+const defaults = { ...defaultProfile, wall: 1.2, reinforcement: 0.8 };
 for (const [key, title, min, max] of [
   ['height', 'Body height', 20, 105],
   ['wall', 'Wall & floor', 1, 2.4],
@@ -78,7 +79,7 @@ designer({
       if (!args.has('depth')) f.depth.value = 2;
     }
     form.addEventListener('reset', () => {
-      previous = profiles.short;
+      previous = defaultProfile;
     });
     f.profile.addEventListener('input', () => apply(false));
   },
