@@ -6,6 +6,7 @@ import { AboutDialog } from './components/AboutDialog'
 import { AccessoriesDialog } from './components/AccessoriesDialog'
 import { BulkPasteDialog } from './components/BulkPasteDialog'
 import { LabelDialog } from './components/LabelDialog'
+import { MoreActions } from './components/MoreActions'
 import { LabelList } from './components/LabelList'
 import { PlatePreview, PlateView } from './components/PlatePreview'
 import { Preview } from './components/Preview'
@@ -196,19 +197,39 @@ export default function App() {
     // h-screen there left the editor laid out past the bottom edge with nothing scrollable,
     // i.e. genuinely unreachable (CULL-RULE-10).
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100 lg:h-screen">
-      <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-800 px-4 py-2.5">
+      <header className="planner-header border-b border-slate-800">
         <svg width="35" height="35" viewBox="0 0 32 32" fill="none" stroke="#086651" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h15l12 12-13 13L3 16z"/><circle cx="10" cy="11" r="2.3"/><path d="m13 18 6-6m-3 9 6-6"/></svg>
-        <div><h1 className="font-semibold text-lg">Label planner</h1><div className="text-xs text-slate-400">Saved in this browser · Back up before switching devices</div></div>
-        <button className={btn} onClick={() => setAboutOpen(true)} title="How to size and print labels">Help</button>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <button className={btn} onClick={() => setGridOpen(true)}>Quick edit &amp; defaults</button>
-          <button className={btnPrimary} onClick={() => setNewOpen(true)}>+ New label</button>
-          <button className={btn} onClick={() => setBulkOpen(true)}>Paste labels</button>
-          <button className={btn} onClick={() => setAccessoriesOpen(true)}>Socket models</button>
-          <button className={btn} onClick={backupLibrary} title="Save all labels as a JSON file">Back up library</button>
-          <button className={btn} onClick={() => fileRef.current?.click()} title="Replace the library from a JSON backup">Restore library</button>
-          <input ref={fileRef} type="file" accept="application/json" className="hidden"
-                 onChange={(e) => { const f = e.target.files?.[0]; if (f) importLibrary(f); e.target.value = '' }} />
+        <div className="planner-title">
+          <h1 className="font-semibold text-lg">Label planner</h1>
+          <p className="text-xs text-slate-400">Saved in this browser</p>
+        </div>
+        <MoreActions>
+          <button onClick={() => setBulkOpen(true)}>Paste labels</button>
+          <button onClick={() => setAccessoriesOpen(true)}>Socket models</button>
+          <hr/>
+          <button onClick={backupLibrary}>Back up library</button>
+          <button onClick={() => fileRef.current?.click()}>Restore library</button>
+          <hr/>
+          <button disabled={!labels.length || !!busy} onClick={() => downloadPlate(true)}>Download all labels</button>
+          <button disabled={!labels.length || !!busy}
+            onClick={() => openSlicer([slicerChoice('All labels', 'all-labels', plateModel(true))])}>
+            Open all in slicer
+          </button>
+          <hr/>
+          <button disabled={!selectedId || !!busy} onClick={() => downloadOne('3mf')}>Download label 3MF</button>
+          <button title="Turn off AMS and choose a raised or recessed surface for STL."
+            disabled={ams || !selectedId || selected?.surface === 'flush' || !!busy}
+            onClick={() => downloadOne('stl')}>Download label STL</button>
+          <hr/>
+          <button onClick={() => setAboutOpen(true)}>Help</button>
+        </MoreActions>
+        <input ref={fileRef} type="file" accept="application/json" className="hidden"
+          onChange={e => { const f = e.target.files?.[0]; if (f) importLibrary(f); e.target.value = '' }} />
+        <div className="plate-actions">
+          <button className={btn} disabled={estimating || !!busy || (!selectedId && !estimate?.fits)} onClick={openProject}>Open in slicer</button>
+          <button className={btnPrimary} disabled={!estimate?.fits || !!busy} onClick={() => downloadPlate()}>
+            {busy ? 'Rendering…' : `Download plate 3MF (${estimate?.parts ?? 0})`}
+          </button>
         </div>
       </header>
       {progress!==null && <progress className="w-full h-1 shrink-0" aria-label="Generating labels" value={progress} max={1} />}
@@ -219,17 +240,12 @@ export default function App() {
         {/* Stacked, the list is capped so it can't push the preview off-screen; as a grid
             column it just fills the row. */}
         <div className="library flex flex-col h-[42vh] border-r border-slate-800 p-4 lg:h-auto lg:min-h-0">
-          <p className="mb-2 text-xs text-slate-400">Select a label to preview it. Check labels to add them to the plate.</p>
-          <h2 className="mb-3 text-sm font-semibold">Label library <span className="text-slate-400">· {labels.length}</span></h2>
-          <div className="mb-3 flex flex-wrap gap-2">
-            <button className={btn} disabled={!labels.length || !!busy} onClick={() => downloadPlate(true)}>
-              {busy === 'all' ? 'Rendering…' : 'Download all labels'}
-            </button>
-            <button className={btn} disabled={!labels.length || !!busy}
-              onClick={() => openSlicer([slicerChoice('All labels', 'all-labels', plateModel(true))])}>
-              Open all in slicer
-            </button>
+          <h2 className="sr-only">Label library</h2>
+          <div className="library-actions">
+            <button className={btn} onClick={() => setNewOpen(true)}>+ New label</button>
+            <button className={btn} onClick={() => setGridOpen(true)}>Quick edit &amp; defaults</button>
           </div>
+          <p className="mb-2 text-xs text-slate-400" id="selection-guide">Select a label to preview it. Check boxes to add labels to the plate.</p>
           <LabelList
             ams={ams}
             labels={labels}
@@ -239,7 +255,11 @@ export default function App() {
             onSelect={select}
             onOpen={edit}
             onToggle={toggle}
-            onToggleAll={(on) => setChecked(on ? new Set(labels.map((l) => l.id)) : new Set())}
+            onToggleAll={(ids, on) => setChecked(prev => {
+              const next = new Set(prev)
+              for (const id of ids) on ? next.add(id) : next.delete(id)
+              return next
+            })}
             onQty={setQty}
             onDuplicate={(id) => { const l = labels.find((x) => x.id === id); if (l) addLabel(l) }}
             onDelete={removeLabel}
@@ -301,21 +321,9 @@ export default function App() {
                     : <span className="text-amber-400">{estimate.message}</span>
                 ) : <span className="text-slate-600">{estimating ? 'Checking plate…' : checked.size ? 'Plate unavailable' : 'Nothing selected'}</span>}
               </div>
-              <div className="ml-auto flex flex-wrap gap-2">
-                <button className={btn} title="Turn off AMS and choose a raised or recessed surface for STL." disabled={ams || !selectedId || selected?.surface === 'flush' || busy === 'stl'} onClick={() => downloadOne('stl')}>
-                  Download label STL
-                </button>
-                <button className={btn} disabled={!selectedId || busy === '3mf'} onClick={() => downloadOne('3mf')}>
-                  {busy === '3mf' ? 'Rendering…' : 'Download label 3MF'}
-                </button>
-                <button className={btn} disabled={!estimate?.fits} onClick={() => setPlatePreview(true)}>
-                  Preview checked labels
-                </button>
-                <button className={btn} disabled={estimating || (!selectedId && !estimate?.fits)} onClick={openProject}>Open in slicer</button>
-                <button className={btnPrimary} disabled={!estimate?.fits || busy === 'plate'} onClick={() => downloadPlate()}>
-                  {busy === 'plate' ? 'Rendering…' : `Download plate 3MF (${estimate?.parts ?? 0})`}
-                </button>
-              </div>
+              <button className={btn+' ml-auto'} disabled={!estimate?.fits} onClick={() => setPlatePreview(true)}>
+                Preview checked labels
+              </button>
             </div>
           </div>
         </div>

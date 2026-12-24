@@ -67,7 +67,7 @@ export function LabelDialog({ mode, initial, meta, knownTags = [], onCancel, onS
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
                   <label className={cap} htmlFor="nl-t1">Text</label>
-                  <input id="nl-t1" autoFocus className={field} placeholder="M3 x 12"
+                  <input id="nl-t1" data-initial-focus="true" className={field} placeholder="M3 x 12"
                          value={label.text1.text}
                          onChange={(e) => set('text1', { ...label.text1, text: e.target.value })} />
                 </div>

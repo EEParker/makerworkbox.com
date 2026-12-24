@@ -61,3 +61,37 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 .label-grid td button{padding:5px;font-size:18px}
 @media(max-width:760px){.label-grid :is(select,input){font-size:16px}}
 @media(max-width:1023px){.library{min-height:380px}}
+
+.planner-header,.plate-actions,.library-actions{display:flex;align-items:center;gap:8px}
+.planner-header{flex:none;padding:12px 18px;position:relative;z-index:5}
+.planner-title{margin-right:auto}
+.library-actions{justify-content:space-between;margin-bottom:12px}
+.library-actions button:first-child{color:var(--color-emerald-400);border-color:var(--color-emerald-400);font-weight:600}
+.planner-header button,.library-actions button{min-height:36px}
+.more-actions{position:relative}
+#label-actions{
+  position:absolute;right:0;top:calc(100% + 6px);width:236px;max-height:calc(100dvh - 76px);
+  overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--color-slate-700);
+  border-radius:12px;background:var(--color-slate-900);box-shadow:0 8px 32px #0003
+}
+#label-actions button{display:block;text-align:left;width:100%;padding:8px 12px;font-size:14px;border-radius:6px}
+#label-actions button:disabled{opacity:.48}
+#label-actions button:enabled:hover,#label-actions button:focus-visible{background:var(--color-slate-800)}
+#label-actions hr{border-color:var(--color-slate-700);margin:4px 8px}
+html[data-theme] body .library input[type=checkbox]:is(:checked,:not(:checked)){
+  appearance:auto;background:revert;border:revert;border-radius:revert;
+  width:19px;height:19px;min-height:19px;min-width:19px;margin:4px;
+  accent-color:light-dark(#086651,#96dec5)
+}
+@media(max-width:760px){
+  .planner-header{padding:8px 12px;flex-wrap:wrap}
+  .planner-title p{display:none}
+  .planner-header>svg{width:28px;height:28px}
+  .plate-actions{width:100%}
+  .plate-actions button{flex:auto}
+  .planner-header button,.library-actions button{min-height:42px;font-size:13px;padding-inline:8px}
+  .library{padding:12px}
+  .library-actions{margin-bottom:8px}
+  .library input[placeholder]{font-size:16px;min-width:0}
+  #label-actions button{min-height:44px}
+}

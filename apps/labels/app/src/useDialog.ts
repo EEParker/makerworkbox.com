@@ -20,10 +20,10 @@ export function useDialog(ref: React.RefObject<HTMLElement | null>, onClose: () 
   useEffect(() => {
     previouslyFocused.current = document.activeElement as HTMLElement | null
 
-    // Let an autoFocus field win; otherwise focus the dialog's first control.
+    // Move focus after capturing the opener so Escape can restore it.
     const node = ref.current
     if (node && !node.contains(document.activeElement)) {
-      const first = node.querySelector<HTMLElement>(FOCUSABLE)
+      const first = node.querySelector<HTMLElement>('[data-initial-focus]') ?? node.querySelector<HTMLElement>(FOCUSABLE)
       ;(first ?? node).focus()
     }
 

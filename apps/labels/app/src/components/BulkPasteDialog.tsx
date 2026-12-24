@@ -82,7 +82,7 @@ export function BulkPasteDialog({ meta, knownTags = [], onCancel, onDone }: {
               </p>
               <textarea
                 id="bulk-text"
-                autoFocus
+                data-initial-focus="true"
                 spellCheck={false}
                 className={`${field} h-64 resize-y font-mono text-[13px] leading-relaxed`}
                 placeholder={SAMPLE}

@@ -12,7 +12,7 @@ interface Props {
   onSelect: (id: string) => void
   onOpen: (id: string) => void
   onToggle: (id: string) => void
-  onToggleAll: (on: boolean) => void
+  onToggleAll: (ids: string[], on: boolean) => void
   onQty: (id: string, qty: number) => void
   onDuplicate: (id: string) => void
   onDelete: (id: string) => void
@@ -63,9 +63,11 @@ export function LabelList(props: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <label className="flex shrink-0 items-center gap-1.5 text-xs text-slate-400" title="Include all on the plate">
-          <input type="checkbox" checked={allChecked} onChange={(e) => props.onToggleAll(e.target.checked)} />
-          all
+        <label className="flex shrink-0 items-center gap-1.5 text-xs text-slate-400" title="Include all visible labels on the plate">
+          <input type="checkbox" aria-label="Select all visible labels" checked={allChecked} disabled={!visible.length}
+            ref={node => { if (node) node.indeterminate = !allChecked && visible.some(l => checked.has(l.id)) }}
+            onChange={e => props.onToggleAll(visible.map(l => l.id), e.target.checked)} />
+          All
         </label>
       </div>
 
@@ -88,7 +90,7 @@ export function LabelList(props: Props) {
         </div>
       )}
 
-      <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
+      <ul aria-describedby="selection-guide" className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
         {visible.map((l, index) => {
           const active = l.id === selectedId
           return (

@@ -14,7 +14,7 @@ Open **Labels** in the MakerWorkbox dashboard. You can design Cullenect snap lab
 | Legacy Gridfinity V1, 1U | Gridfinity | On |
 | Storehouse snap label | Harbor Freight | Optional at 1U |
 
-For a batch, select **Paste labels**. Enter one label per line. Separate the two text fields with a tab or a vertical bar, such as `M3 | 12 mm`. The planner skips blank lines and lines starting with `#`.
+For a batch, select **More > Paste labels**. Enter one label per line. Separate the two text fields with a tab or a vertical bar, such as `M3 | 12 mm`. The planner skips blank lines and lines starting with `#`.
 
 ## Edit the library
 
@@ -26,19 +26,19 @@ Gridfinity widths step by 1U. HF widths step by 0.1U (4.2 mm). A saved custom wi
 
 ## Print a label or plate
 
-Choose **Download all labels** or **Open all in slicer** to use the entire library, including quantities, regardless of filters or checkboxes. The project must fit one plate. For larger jobs, check a subset and export each plate separately.
+Select **More > Download all labels** or **More > Open all in slicer** to use the entire library, including quantities, regardless of filters or checkboxes. The project must fit one plate. For larger jobs, check a subset and export each plate separately.
 
-Select a row to preview one label. Check rows to include them on a plate. Set the bed dimensions and gap, then select **Preview checked labels** to check quantities and placement.
+Select a row to preview one label. Check rows to include them on a plate. **All** beside the search field selects only the visible rows. Use **Download plate 3MF** in the header to export the checked labels. Set the bed dimensions and gap, then select **Preview checked labels** to check quantities and placement.
 
 - **Flush multicolor 3MF** — Enable **Bambu AMS**. Slot 1 holds the white body. Slots 2–4 hold up to three marking colors. The finished face prints against the bed with 0.4 mm inlays. The planner reserves 30 mm in front and 40 mm behind AMS labels. Select your printer in the slicer. Check the printable area, filament mapping and prime tower position before slicing. The file omits machine and process presets.
-- **Single-material STL** — Turn off **Bambu AMS** and save a raised or recessed surface. Select **Download label STL**. Flush inlays require 3MF.
-- **Fit test** — Open **Socket models** and choose a socket and width. Print one test piece before making a batch.
+- **Single-material STL** — Turn off **Bambu AMS** and save a raised or recessed surface. Select **More > Download label STL**. Flush inlays require 3MF.
+- **Fit test** — Open **More > Socket models** and choose a socket and width. Print one test piece before making a batch.
 
 The AMS option overrides saved surface styles for 3MF export. With AMS off, keep flush and non-flush designs on separate plates. Use [Open in slicer](../generators/README.md#open-a-3mf-in-a-desktop-slicer) for a temporary transfer.
 
 ## Move your library
 
-Labels and bed settings stay in the current browser profile on this site. Select **Back up library** before changing browsers, switching sites or clearing site data. **Restore library** replaces the current labels with the contents of a JSON backup. Bed settings stay separate.
+Labels and bed settings stay in the current browser profile on this site. Select **More > Back up library** before changing browsers, switching sites or clearing site data. **More > Restore library** replaces the current labels with the contents of a JSON backup. Bed settings stay separate.
 
 ## Build and test
 

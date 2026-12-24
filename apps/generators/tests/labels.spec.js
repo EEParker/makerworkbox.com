@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test'
 import { unzipSync, strFromU8 } from 'fflate'
 import { readFileSync } from 'node:fs'
+async function more(page, name) {
+  await page.getByRole('button', {name:'More',exact:true}).click()
+  await page.getByRole('button', {name,exact:true}).click()
+}
+
 test('WASM label library, flush inlays, plate and backup work without API calls', async ({ page }) => {
   await page.route('**/engine/fonts.json', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 650))
@@ -18,7 +23,8 @@ test('WASM label library, flush inlays, plate and backup work without API calls'
   await page.goto('/labels/')
   async function download(name) {
     const pending = page.waitForEvent('download', { timeout: 24000 })
-    await page.getByRole('button', { name }).click()
+    if (typeof name === 'string') await more(page,name)
+    else await page.getByRole('button', { name }).click()
     const file = await pending
     return readFileSync(await file.path())
   }
@@ -74,7 +80,8 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   const button = (name) => page.getByRole('button', { name, exact: true })
   const download = async (name) => {
     const pending = page.waitForEvent('download', { timeout: 15000 })
-    await button(name).click()
+    if (name === 'STL') await button(name).click()
+    else await more(page,name)
     return readFileSync(await (await pending).path())
   }
   const old = await download('Back up library')
@@ -96,12 +103,12 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   expect(items.at(-1)).toMatchObject({ target: 'hf', surface: 'emboss', backward_compatible: true, text1: {font:'IBM Plex Mono'}, text2: {font:'IBM Plex Mono'} })
   const all = strFromU8(unzipSync(await download('Download all labels'))['3D/3dmodel.model'])
   expect(all.match(/<item /g)).toHaveLength(7)
-  await button('Open all in slicer').click()
+  await more(page,'Open all in slicer')
   await expect(page.locator('#slicer-title')).toContainText('All labels')
   await button('Close').click()
   await page.getByLabel(/Bambu AMS/).uncheck()
   for (const name of ['Download label STL', 'STL']) {
-    if (name === 'STL') await button('Socket models').click()
+    if (name === 'STL') await more(page,'Socket models')
     const stl = await download(name)
     if (name === 'Download label STL') {
       const xs = []
@@ -119,9 +126,9 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   }
   await page.reload()
   page.once('dialog', (d) => d.accept())
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({ name: 'labels.json', mimeType: 'application/json', buffer: old })
+  const chooser = page.waitForEvent('filechooser')
+  await more(page,'Restore library')
+  await (await chooser).setFiles({ name: 'labels.json', mimeType: 'application/json', buffer: old })
   await expect(page.getByText('Imported 6 labels.')).toBeVisible()
   expect(JSON.parse(await download('Back up library')).labels.map((l) => l.name)).toEqual(
     JSON.parse(old).labels.map((l) => l.name),
@@ -131,7 +138,7 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
 test('different font families render distinct solid lettering', async ({page}) => {
   await page.goto('/labels/')
   const pending = page.waitForEvent('download')
-  await page.getByRole('button', {name:'Back up library'}).click()
+  await more(page,'Back up library')
   const label = JSON.parse(readFileSync(await (await pending).path())).labels[0]
   const families = JSON.parse(readFileSync('../labels/app/src/catalog.json')).fonts
   const meshes = await page.evaluate(async ({label, families}) => {
@@ -222,4 +229,45 @@ test('quick edit protects concurrent changes and landscape keeps rows reachable'
   await expect(page.getByRole('alert')).toContainText('another tab')
   await page.reload()
   await expect(page.getByText('Another tab saved this').first()).toBeVisible()
+})
+
+test('More supports keyboard navigation and selection affects only visible labels', async ({page})=>{
+  await page.goto('/labels/')
+  const trigger = page.getByRole('button',{name:'More', exact:true})
+  await trigger.press('Enter')
+  await trigger.press('ArrowDown')
+  const paste = page.getByRole('button',{name:'Paste labels'})
+  await expect(paste).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(paste).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await more(page,'Paste labels')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  const all = page.getByLabel('Select all visible labels')
+  await expect(all).toHaveCSS('appearance','auto')
+  await expect(page.getByLabel(/Bambu AMS/)).toHaveCSS('appearance','none')
+  await page.getByPlaceholder(/Search.*labels/).fill('Ferrules')
+  await all.uncheck()
+  await page.getByPlaceholder(/Search.*labels/).clear()
+  await expect(all).toHaveJSProperty('indeterminate', true)
+  await expect(page.getByRole('button',{name:'Download plate 3MF (5)'})).toBeEnabled()
+})
+
+test.describe('touch navigation',()=>{
+  test.use({viewport:{width:375,height:812},hasTouch:true,isMobile:true})
+  for (const colorScheme of ['light','dark']) test('compact label header in '+colorScheme,async({page})=>{
+    await page.emulateMedia({colorScheme})
+    await page.goto('/#labels')
+    const app = page.frameLocator('iframe[src="/labels/"]')
+    const first = app.locator('.library li').first()
+    await expect(first).toBeInViewport({ratio:1})
+    const box = await first.boundingBox()
+    expect(box.y + box.height).toBeLessThan(406)
+    await expect(app.locator('html')).toHaveAttribute('data-theme',colorScheme)
+    await app.getByRole('button',{name:'More',exact:true}).tap()
+    await app.getByRole('button',{name:'Help',exact:true}).tap()
+    await expect(app.getByRole('dialog')).toBeVisible()
+  })
 })
