@@ -1,4 +1,6 @@
-import { profiles } from './bins/storehouse.js';
+import { profiles, storehouse } from './bins/storehouse.js';
+import { colorDefaults, colors, colorFields, showColors } from './bins/colors.js';
+import { parameters } from './bins/model.js';
 import { enqueue } from './queue.js';
 
 const fresh = () => ({ profile: 'gf', width: 420, depth: 294, height: 4, bins: [] });
@@ -8,25 +10,46 @@ let plan = fresh(),
 function grid(p) {
   return p.profile === 'gf' ? [Math.floor(p.width / 42), Math.floor(p.depth / 42)] : [p.width, p.depth];
 }
+const fronts = (p) => p.profile !== 'gf' && p.width === 10 && p.depth === 4;
+const span = (b) => (b.section ? [b.d, b.w] : [b.w, b.d]);
+const defaults = { ...colorDefaults, label: 'named', position: 'center', scoop: 0, tape: 9 };
 function fits(p, b, skip = -1) {
-  const [cols, rows] = grid(p);
+  if (b.section !== undefined && (!fronts(p) || !['left', 'right'].includes(b.section))) return false;
+  const [cols, rows] = b.section ? [2, 2] : grid(p);
+  const [w, d] = span(b);
   const max = p.profile === 'gf' ? 7 : 10;
   return (
-    [b.x, b.y, b.w, b.d].every(Number.isInteger) &&
-    b.w > 0 &&
-    b.d > 0 &&
-    b.w <= max &&
-    b.d <= max &&
+    [b.x, b.y, w, d].every(Number.isInteger) &&
+    w > 0 &&
+    d > 0 &&
+    w <= max &&
+    d <= max &&
     b.x >= 0 &&
     b.y >= 0 &&
-    b.x + b.w <= cols &&
-    b.y + b.d <= rows &&
-    !p.bins.some(
-      (a, i) => i !== skip && b.x < a.x + a.w && b.x + b.w > a.x && b.y < a.y + a.d && b.y + b.d > a.y,
-    )
+    b.x + w <= cols &&
+    b.y + d <= rows &&
+    !p.bins.some((a, i) => {
+      if (i === skip || a.section !== b.section) return false;
+      const [aw, ad] = span(a);
+      return b.x < a.x + aw && b.x + w > a.x && b.y < a.y + ad && b.y + d > a.y;
+    })
   );
 }
 export function validatePlan(p) {
+  const o = p.options === undefined ? defaults : p.options;
+  if (
+    !o ||
+    !['plain', 'single', 'shelf', 'rim', 'band'].includes(o.paint ?? 'plain') ||
+    ![o.bodyColor, o.accent].every(
+      (c) => c === undefined || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)),
+    ) ||
+    (o.band !== undefined && (!Number.isFinite(o.band) || o.band < 0.2)) ||
+    !['named', 'snap', 'adhesive', 'none'].includes(o.label) ||
+    !['left', 'center', 'right', 'fill'].includes(o.position) ||
+    ![6, 9, 12, 18, 24].includes(o.tape) ||
+    !(p.profile === 'gf' ? [0, 1] : [0, 12, 18, 24, 32, 40]).includes(o.scoop)
+  )
+    throw Error('Invalid planner options.');
   const gf = p.profile === 'gf',
     [cols, rows] = grid(p);
   if (
@@ -38,7 +61,22 @@ export function validatePlan(p) {
     p.height > 20 ||
     !Array.isArray(p.bins) ||
     p.bins.length > 576 ||
-    !p.bins.every((b, i) => typeof b.text === 'string' && b.text.length <= 60 && fits(p, b, i))
+    !p.bins.every(
+      (b, i) =>
+        (b.custom === undefined ||
+          (b.custom &&
+            typeof b.custom === 'object' &&
+            !Array.isArray(b.custom) &&
+            Object.entries(b.custom).every(
+              ([k, v]) =>
+                /^[a-z][a-zA-Z0-9]{0,30}$/.test(k) &&
+                ['boolean', 'number', 'string'].includes(typeof v) &&
+                String(v).length <= 60,
+            ))) &&
+        typeof b.text === 'string' &&
+        b.text.length <= 60 &&
+        fits(p, b, i),
+    )
   )
     throw Error('Check the grid size and make sure all bins fit without overlapping.');
   return p;
@@ -54,28 +92,42 @@ try {
   plan = validatePlan(JSON.parse(localStorage.getItem(key)));
 } catch {}
 function settings(b) {
-  const { profile, height } = plan;
-  const common = { width: b.w, depth: b.d, columns: 1, rows: 1, units: 1 };
+  const { profile, height, options: o = defaults } = plan;
+  const snap = o.label === 'snap' || (o.label === 'named' && !!b.text.trim());
+  const tape = o.label === 'adhesive';
+  const common = {
+    paint: o.paint,
+    bodyColor: o.bodyColor,
+    accent: o.accent,
+    band: o.band,
+    columns: 1,
+    rows: 1,
+    units: 1,
+    position: o.position,
+    ledge: o.tape,
+    ...b.custom,
+    width: b.w,
+    depth: b.d,
+  };
   return profile === 'gf'
     ? {
-        ...common,
         height,
-        style: b.text ? 'cullenect' : 'disabled',
+        style: tape ? 'adhesive' : snap ? 'cullenect' : 'disabled',
         wall: 'back',
-        position: 'center',
         lip: 'normal',
+        scoop: !!o.scoop,
+        ...common,
       }
     : {
-        ...common,
-        profile,
         ...profiles[profile],
         wall: 1.2,
         reinforcement: 0.8,
         slope: 45,
-        scoop: 0,
-        label: b.text ? 'v2' : 'none',
+        scoop: o.scoop,
+        label: tape ? 'adhesive' : snap ? 'v2' : 'none',
         distribution: 'one',
-        ledge: 0,
+        ...common,
+        profile,
       };
 }
 export function layout({ body, close, note, open }) {
@@ -88,19 +140,59 @@ export function layout({ body, close, note, open }) {
   <label>${gf ? 'Depth (mm)' : 'Rows'}<input type="number" id="deep" value="${plan.depth}"></label>
   ${gf ? '<label>Height (U)<input type="number" id="high" value="' + plan.height + '"></label>' : ''}
   <button id="apply">Apply size</button></div>
-  <p>${gf ? '42 mm grid · ' + +(plan.width - cols * 42).toFixed(2) + ' × ' + +(plan.depth - rows * 42).toFixed(2) + ' mm remaining along the edges.' : 'Adjust the usable grid to your case. Leave cells clear around the handle and lid obstructions.'}</p>
-  <div class="wb-layout"><div><div id="wb-board" aria-label="Bin layout"></div>
+  <p>${gf ? '42 mm grid · ' + +(plan.width - cols * 42).toFixed(2) + ' × ' + +(plan.depth - rows * 42).toFixed(2) + ' mm remaining along the edges.' : 'The 10 × 4 case includes two rotated 2 × 2 sections beside the handle. Custom sizes use a rectangular grid.'}</p>
+  <div class="row card wb-defaults">
+  <strong>All bins</strong>
+  <label>Labels<select id="label-type"><option value="named">Snap on named bins</option><option value="snap">Snap on all bins</option><option value="adhesive">Adhesive</option><option value="none">None</option></select></label>
+  <label>Position<select id="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="fill">Full width</option></select></label>
+  <label>Tape (mm)<select id="tape">${[6, 9, 12, 18, 24].map((n) => '<option>' + n + '</option>').join('')}</select></label>
+  <label>Finger scoop<select id="scoops"><option value="0">None</option>${gf ? '<option value="1">Rounded</option>' : [12, 18, 24, 32, 40].map((n) => '<option value="' + n + '">' + n + ' mm radius</option>').join('')}</select></label>
+  <div id="planner-colors">${colorFields(!gf)}</div></div>
+  <div class="wb-layout"><div><div id="case-grid"><div id="wb-board" class="wb-grid" aria-label="Bin layout"></div>
+  ${fronts(plan) ? '<div class="fronts"><div id="left" class="wb-grid" aria-label="Front left"></div><span>Handle<br>↻ 90°</span><div id="right" class="wb-grid" aria-label="Front right"></div></div>' : ''}</div>
   <p id="summary"></p></div><div class="wb-options">
   <div class="row"><button id="add" class="primary">+ Add bin</button>
   <label>Width (cells)<input type="number" min="1" id="bw"></label>
   <label>Depth (cells)<input type="number" min="1" id="bd"></label>
-  <label class="grow">Snap label text (optional)<input maxlength="60" id="caption" placeholder="M3 screws"></label></div>
-  <div class="row"><button id="rotate">Rotate</button><button id="copy">Duplicate</button><button id="remove">Remove</button><button id="edit">Open in designer</button>
+  <label class="grow">Label text (optional)<input maxlength="60" id="caption" placeholder="M3 screws"></label></div>
+  <div class="row"><button id="rotate">Rotate</button><button id="copy">Duplicate</button><button id="remove">Remove</button><button id="edit">Edit bin</button><button id="inherit" hidden>Use defaults</button>
   ${gf ? '<button id="base">Create baseplate</button>' : ''}</div>
-  <p>Tap an empty cell to add a bin. Drag a bin or use its arrow keys to move it. Named bins get a 1 U snap socket.</p>
+  <p>Drag across empty cells to draw a bin. Drag a bin to move it, or drag its lower right corner to resize. Arrow keys move a selected bin.</p>
   </div></div><div class="row card"><div class="grow"><strong>Parts list</strong><small id="list"></small></div>
   <button id="save">Save project</button><button id="labels">Make labels</button><button class="primary" id="batch">Queue bins</button></div>
   <button id="csv">Download parts CSV</button>`;
+  const palette = $('#planner-colors');
+  for (const input of palette.querySelectorAll('select,input')) {
+    input.value = (plan.options ?? defaults)[input.name] ?? colorDefaults[input.name];
+    input.onchange = () => {
+      const value = input.type === 'number' ? input.valueAsNumber : input.value;
+      if (input.type === 'number' && !(value >= 0.2)) {
+        input.value = (plan.options ?? defaults).band;
+        return;
+      }
+      plan.options = { ...defaults, ...plan.options, [input.name]: value };
+      paint();
+    };
+  }
+  for (const [id, name] of [
+    ['#label-type', 'label'],
+    ['#align', 'position'],
+    ['#tape', 'tape'],
+    ['#scoops', 'scoop'],
+  ]) {
+    $(id).value = (plan.options ?? defaults)[name];
+    $(id).onchange = () => {
+      plan.options = {
+        ...(plan.options ?? defaults),
+        [name]: ['scoop', 'tape'].includes(name) ? Number($(id).value) : $(id).value,
+      };
+      paint();
+    };
+  }
+  $('#inherit').onclick = () => {
+    delete current().custom;
+    paint();
+  };
   $('#system').value = plan.profile;
   $('#system').onchange = (e) => {
     const profile = e.target.value;
@@ -130,12 +222,110 @@ export function layout({ body, close, note, open }) {
       note('Use 1–24 cells per side and 3–20 U height. ' + e.message);
     }
   };
-  const board = $('#wb-board');
-  board.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
-  board.style.gridTemplateRows = 'repeat(' + rows + ',1fr)';
-  const ratio = (cols / rows) * (gf ? 1 : profiles[plan.profile].pitchX / profiles[plan.profile].pitchY);
-  board.style.aspectRatio = ratio;
-  board.style.width = 'min(100%,' + ratio * 44 + 'dvh)';
+  const board = $('#case-grid');
+  const pitch = gf ? 1 : profiles[plan.profile].pitchX / profiles[plan.profile].pitchY;
+  const grids = new Map();
+  function region(section, el, width, depth, aspect) {
+    el.style.gridTemplateColumns = 'repeat(' + width + ',minmax(0,1fr))';
+    el.style.gridTemplateRows = 'repeat(' + depth + ',minmax(0,1fr))';
+    el.style.aspectRatio = aspect;
+    grids.set(section, { section, el, width, depth });
+  }
+  region(undefined, $('#wb-board'), cols, rows, (cols * pitch) / rows);
+  if (fronts(plan)) {
+    board.style.setProperty('--front-width', 200 / (cols * pitch) + '%');
+    for (const side of ['left', 'right']) region(side, $('#' + side), 2, 2, 1 / pitch);
+  }
+  board.style.width =
+    'min(100%,' + ((cols * pitch) / (rows + (fronts(plan) ? 2 * pitch : 0))) * 52 + 'dvh)';
+  function area(el, b) {
+    const [w, d] = span(b);
+    el.style.gridArea = [b.y + 1, b.x + 1, 'span ' + d, 'span ' + w].join('/');
+  }
+  function gesture(e, b, i) {
+    if (!e.isPrimary || e.button !== 0 || board.onpointermove) return;
+    const create = i === plan.bins.length;
+    const resize = e.target.classList.contains('grip');
+    const moving = !resize && !create;
+    const original = grids.get(b.section);
+    note();
+    const preview = document.createElement('div');
+    preview.className = 'drag-preview';
+    const summary = $('#summary'),
+      before = summary.textContent;
+    const cell = (region, event) => {
+      const r = region.el.getBoundingClientRect();
+      return [
+        Math.floor(((event.clientX - r.left) * region.width) / r.width),
+        Math.floor(((event.clientY - r.top) * region.depth) / r.height),
+      ];
+    };
+    const [sx, sy] = cell(original, e);
+    board.setPointerCapture(e.pointerId);
+    function candidate(ev) {
+      const region = moving
+        ? [...grids.values()].find((g) => {
+            const [x, y] = cell(g, ev);
+            return x >= 0 && y >= 0 && x < g.width && y < g.depth;
+          })
+        : original;
+      if (!region) return;
+      const [x, y] = cell(region, ev);
+      if (x < 0 || y < 0 || x >= region.width || y >= region.depth) return;
+      if (moving) {
+        const next = { ...b, section: region.section };
+        const [w, d] = span(next);
+        next.x = x - Math.min(sx - b.x, w - 1);
+        next.y = y - Math.min(sy - b.y, d - 1);
+        return next;
+      }
+      if (resize && (x < b.x || y < b.y)) return;
+      const w = Math.abs(b.x - x) + 1,
+        d = Math.abs(b.y - y) + 1;
+      return {
+        ...b,
+        x: Math.min(x, b.x),
+        y: Math.min(y, b.y),
+        w: b.section ? d : w,
+        d: b.section ? w : d,
+      };
+    }
+    function move(ev) {
+      if (ev.pointerId !== e.pointerId) return;
+      const next = candidate(ev);
+      preview.remove();
+      if (!next) {
+        summary.textContent = 'Outside the grid';
+        return;
+      }
+      const valid = fits(plan, next, i);
+      const size = next.w + ' × ' + next.d;
+      summary.textContent = size + (valid ? ' cells' : ' · Does not fit');
+      const g = grids.get(next.section),
+        [w, d] = span(next);
+      if (next.x < 0 || next.y < 0 || next.x + w > g.width || next.y + d > g.depth) return;
+      preview.textContent = size;
+      preview.classList.toggle('blocked', !valid);
+      area(preview, next);
+      g.el.append(preview);
+    }
+    function finish(ev) {
+      if (ev.pointerId !== e.pointerId) return;
+      preview.remove();
+      summary.textContent = before;
+      board.onpointermove =
+        board.onpointerup =
+        board.onpointercancel =
+        board.onlostpointercapture =
+          null;
+      if (ev.type !== 'pointerup') return;
+      const next = candidate(ev);
+      if (!next) return note('Keep the bin inside one section.');
+      if (place(next, i)) board.querySelector('.chosen').focus({ preventScroll: true });
+    }
+    board.onpointermove = move;
+    board.onpointerup = board.onpointercancel = board.onlostpointercapture = finish;
+  }
   function place(b, i) {
     if (!fits(plan, b, i)) {
       note('That bin overlaps another bin or extends past the edge.');
@@ -147,9 +337,12 @@ export function layout({ body, close, note, open }) {
     return true;
   }
   function add(b) {
-    for (let y = 0; y < rows; y++)
-      for (let x = 0; x < cols; x++)
-        if (fits(plan, { ...b, x, y })) return place({ ...b, x, y }, plan.bins.length);
+    for (const { section, width, depth } of grids.values())
+      for (let y = 0; y < depth; y++)
+        for (let x = 0; x < width; x++) {
+          const next = { ...b, x, y, section };
+          if (fits(plan, next)) return place(next, plan.bins.length);
+        }
     note('No available space for this bin.');
   }
   const current = () => plan.bins[selected];
@@ -173,13 +366,45 @@ export function layout({ body, close, note, open }) {
     paint();
   };
   $('#edit').onclick = () => {
-    const s = settings(current());
-    if (!gf) {
-      delete s.columns;
-      delete s.rows;
+    const bin = current(),
+      original = JSON.stringify(settings(bin));
+    const args = settings(bin);
+    for (const k of Object.keys(args)) {
+      if (args[k] === true) args[k] = 'on';
+      if (args[k] === false) delete args[k];
     }
-    close();
-    window.openTool(gf ? '#bins' : '#storehouse', s);
+    const token = crypto.randomUUID();
+    window.layoutEdit = {
+      token,
+      apply(next, initial) {
+        const index = plan.bins.indexOf(bin);
+        if (index < 0 || JSON.stringify(settings(bin)) !== original)
+          throw Error('This bin changed in the planner. Reopen it from the layout.');
+        if (!gf && next.profile !== plan.profile) throw Error('Choose the same case as the layout.');
+        const custom = { ...bin.custom };
+        for (const k of new Set([...Object.keys(initial), ...Object.keys(next)])) {
+          if (
+            ['width', 'depth', 'profile', 'across', 'along'].includes(k) ||
+            Object.is(initial[k], next[k])
+          )
+            continue;
+          if (next[k] === undefined) {
+            if (typeof initial[k] === 'boolean') custom[k] = false;
+            else delete custom[k];
+          } else if (typeof next[k] !== 'number' || Number.isFinite(next[k])) custom[k] = next[k];
+        }
+        const updated = { ...bin, w: next.width, d: next.depth, custom };
+        if (!Object.keys(custom).length) delete updated.custom;
+        if (!fits(plan, updated, index))
+          throw Error('This size overlaps another bin or extends past the edge.');
+        (gf ? parameters : storehouse)(settings(updated));
+        plan.bins[index] = updated;
+        selected = index;
+        delete window.layoutEdit;
+        location.hash = '#planner';
+      },
+    };
+    window.openTool(gf ? '#bins' : '#storehouse', { ...args, layoutEdit: token });
   };
   if (gf)
     $('#base').onclick = () => {
@@ -188,10 +413,30 @@ export function layout({ body, close, note, open }) {
       close();
       window.openTool('#gridclick', { plate_size: [plan.width, plan.depth] });
     };
+  function matchingLabels() {
+    return plan.bins.flatMap((b) => {
+      const s = settings(b);
+      if (!b.text.trim() || (gf ? s.style !== 'cullenect' : s.label !== 'v2')) return [];
+      const count = gf
+        ? 1
+        : (['columns', 'each'].includes(s.distribution) ? s.columns : 1) *
+          (['rows', 'each'].includes(s.distribution) ? s.rows : 1);
+      return Array.from({ length: Math.min(201, count) }, () => ({
+        text: b.text.trim(),
+        units: s.units,
+      }));
+    });
+  }
   $('#labels').onclick = () => {
-    const texts = plan.bins.map((b) => b.text.trim()).filter(Boolean);
+    const labels = matchingLabels();
+    const texts = labels.map((b) => b.text);
     try {
-      window.makeLabels({ system: gf ? 'gf' : 'hf', units: 1, texts });
+      window.makeLabels({
+        system: gf ? 'gf' : 'hf',
+        units: 1,
+        texts,
+        widths: labels.map((b) => b.units),
+      });
       close();
     } catch (e) {
       note(e.message);
@@ -202,19 +447,23 @@ export function layout({ body, close, note, open }) {
     const data = plan.bins.map((b) =>
       [
         plan.profile,
+        b.section || 'main',
         b.x + 1,
         b.y + 1,
         b.w,
         b.d,
-        gf ? plan.height * 7 : profiles[plan.profile].height,
+        settings(b).height * (gf ? 7 : 1),
         '"' + b.text.replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""') + '"',
       ].join(','),
     );
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
-      new Blob([['system,column,row,width_cells,depth_cells,body_mm,label', ...data].join('\r\n')], {
-        type: 'text/csv',
-      }),
+      new Blob(
+        [['system,section,column,row,width_cells,depth_cells,body_mm,label', ...data].join('\r\n')],
+        {
+          type: 'text/csv',
+        },
+      ),
     );
     a.download = 'bin-layout.csv';
     a.click();
@@ -223,17 +472,21 @@ export function layout({ body, close, note, open }) {
   function groups() {
     const map = new Map();
     for (const b of plan.bins) {
+      const s = settings(b);
+      const type = gf ? s.style : s.label;
       const name =
-        (gf ? 'Gridfinity' : 'HF ' + plan.profile) + ' ' + b.w + ' × ' + b.d + (b.text ? ' · snap' : '');
-      if (!map.has(name))
-        map.set(name, {
-          name,
-          kind: 'bin',
-          model: gf ? 'bins' : 'storehouse',
-          settings: settings(b),
-          qty: 0,
-        });
-      map.get(name).qty++;
+        (gf ? 'Gridfinity' : 'HF ' + plan.profile) +
+        ' ' +
+        b.w +
+        ' × ' +
+        b.d +
+        (['v2', 'cullenect'].includes(type) ? ' · snap' : type === 'adhesive' ? ' · tape' : '') +
+        (s.scoop ? ' · scoop' + (gf ? '' : ' ' + s.scoop + ' mm') : '') +
+        (b.custom ? ' · custom' : '');
+      const key = JSON.stringify(s);
+      if (!map.has(key))
+        map.set(key, { name, kind: 'bin', model: gf ? 'bins' : 'storehouse', settings: s, qty: 0 });
+      map.get(key).qty++;
     }
     return [...map.values()];
   }
@@ -248,47 +501,86 @@ export function layout({ body, close, note, open }) {
     } catch {
       note('Storage full. This layout is only available in this tab.');
     }
-    board.replaceChildren();
+    for (const { el } of grids.values()) el.replaceChildren();
+    const o = plan.options ?? defaults;
+    showColors(palette);
+    $('#tape').parentElement.hidden = o.label !== 'adhesive';
+    $('#align').disabled = o.label === 'none';
+    $('#inherit').hidden = !current()?.custom;
     const chosen = current();
     for (const id of ['#bw', '#bd', '#caption', '#remove', '#copy', '#rotate', '#edit'])
       $(id).disabled = !chosen;
     $('#bw').value = chosen?.w ?? '';
     $('#bd').value = chosen?.d ?? '';
     if (document.activeElement !== $('#caption')) $('#caption').value = chosen?.text ?? '';
-    const free = cols * rows - plan.bins.reduce((n, b) => n + b.w * b.d, 0);
+    const free = cols * rows + (fronts(plan) ? 8 : 0) - plan.bins.reduce((n, b) => n + b.w * b.d, 0);
     $('#summary').textContent =
-      cols + ' × ' + rows + ' grid · ' + plan.bins.length + ' bins · ' + free + ' empty cells';
+      cols +
+      ' × ' +
+      rows +
+      ' grid · ' +
+      plan.bins.length +
+      (plan.bins.length === 1 ? ' bin · ' : ' bins · ') +
+      free +
+      ' empty cells';
     $('#list').textContent =
       groups()
         .map((g) => g.qty + ' × ' + g.name)
         .join(' / ') || 'Add your first bin to begin.';
-    $('#labels').disabled = !plan.bins.some((b) => b.text.trim());
+    $('#labels').disabled = !matchingLabels().length;
     $('#batch').disabled = $('#csv').disabled = !plan.bins.length;
-    function tile(b) {
+    for (const b of plan.bins) {
+      try {
+        (gf ? parameters : storehouse)(settings(b));
+        colors(settings(b), !gf);
+      } catch (err) {
+        note((b.text || b.w + ' × ' + b.d) + ' · ' + err.message);
+        $('#batch').disabled = true;
+        break;
+      }
+    }
+    function tile(b, i) {
       const el = document.createElement('button');
-      el.style.gridArea = [b.y + 1, b.x + 1, 'span ' + b.d, 'span ' + b.w].join('/');
-      board.append(el);
+      area(el, b);
+      grids.get(b.section).el.append(el);
+      el.onpointerdown = (e) => gesture(e, b, i);
+      el.onclick = () => {
+        if (place(b, i)) board.querySelector('.chosen').focus({ preventScroll: true });
+      };
       return el;
     }
-    for (let y = 0; y < rows; y++)
-      for (let x = 0; x < cols; x++) {
-        const b = { x, y, w: 1, d: 1, text: '' };
-        if (!fits(plan, b)) continue;
-        const el = tile(b);
-        el.setAttribute('aria-label', 'Add at column ' + (x + 1) + ' row ' + (y + 1));
-        el.onclick = () => place(b, plan.bins.length);
-      }
+    for (const { section, width, depth } of grids.values())
+      for (let y = 0; y < depth; y++)
+        for (let x = 0; x < width; x++) {
+          const b = { x, y, section, w: 1, d: 1, text: '' };
+          if (!fits(plan, b)) continue;
+          tile(b, plan.bins.length).setAttribute(
+            'aria-label',
+            (section ? 'Front ' + section + ' · ' : '') + 'Add at column ' + (x + 1) + ' row ' + (y + 1),
+          );
+        }
     plan.bins.forEach((b, i) => {
-      const el = tile(b);
+      const el = tile(b, i);
       el.className = 'tile' + (i === selected ? ' chosen' : '');
-      if (b.d > b.w) el.classList.add('vertical');
+      const [w, d] = span(b);
+      if (d > w) el.classList.add('vertical');
       el.textContent = b.text || b.w + ' × ' + b.d;
+      try {
+        const c = colors(settings(b), !gf);
+        if (c) {
+          el.style.background = c.body;
+          const rgb = c.body.match(/[0-9a-f]{2}/gi).map((hex) => parseInt(hex, 16));
+          el.style.color = rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 > 150 ? '#111' : 'white';
+          if (c.accent) el.style.boxShadow = 'inset 0 0 0 4px ' + c.accent;
+        }
+      } catch {}
       el.title = el.textContent + ' · ' + b.w + ' × ' + b.d;
-      el.onclick = () => {
-        selected = i;
-        paint();
-        board.querySelector('.chosen').focus();
-      };
+      if (i === selected) {
+        const grip = document.createElement('span');
+        grip.className = 'grip';
+        grip.title = 'Drag to resize';
+        el.append(grip);
+      }
       el.onkeydown = (e) => {
         const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
           e.key
@@ -297,33 +589,6 @@ export function layout({ body, close, note, open }) {
         e.preventDefault();
         if (place({ ...b, x: b.x + delta[0], y: b.y + delta[1] }, i))
           board.querySelector('.chosen').focus();
-      };
-      el.onpointerdown = (e) => {
-        if (!e.isPrimary || e.button !== 0) return;
-        el.setPointerCapture(e.pointerId);
-        const rect = board.getBoundingClientRect();
-        let next;
-        el.onpointermove = (ev) => {
-          const dx = Math.round(((ev.clientX - e.clientX) * cols) / rect.width),
-            dy = Math.round(((ev.clientY - e.clientY) * rows) / rect.height);
-          next = { ...b, x: b.x + dx, y: b.y + dy };
-          el.style.transform = 'translate(' + (dx * 100) / b.w + '%,' + (dy * 100) / b.d + '%)';
-          el.classList.toggle('blocked', !fits(plan, next, i));
-        };
-        el.onpointercancel = paint;
-        el.onpointerup = () => {
-          el.onpointermove = null;
-          if (next) {
-            el.style.transform = '';
-            el.classList.remove('blocked');
-            if (!place(next, i)) {
-              el.addEventListener('click', (ev) => ev.stopImmediatePropagation(), {
-                once: true,
-                capture: true,
-              });
-            }
-          }
-        };
       };
     });
   }

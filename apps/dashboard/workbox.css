@@ -158,17 +158,78 @@
   bottom: 0;
   z-index: 2;
 }
-#wb-board {
+#wb.planning {
+  position: fixed;
+  inset: var(--bar) 0 var(--dock);
+  margin: auto;
+  width: min(100%, 1120px);
+  max-width: 100%;
+  height: calc(100dvh - var(--bar) - var(--dock));
+  max-height: none;
+  overflow: auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  isolation: isolate;
+}
+.planning #dismiss,
+.planning [data-panel='layout'] {
+  display: none;
+}
+.planning .wb-head {
+  justify-content: flex-end;
+}
+.rail [href='#planner'] {
+  --tint: #d6cef9;
+}
+@media (min-width: 851px) and (max-width: 1180px) {
+  .rail a {
+    padding: 0 5px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .rail a span,
+  .brand span {
+    display: none;
+  }
+  .rail a::after {
+    content: attr(data-short);
+  }
+  header nav {
+    gap: 4px;
+  }
+}
+@media (max-width: 359px) {
+  .rail a {
+    font-size: 9px;
+  }
+}
+#case-grid {
+  margin: 14px auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#case-grid .fronts {
+  margin-top: 4px;
+  display: grid;
+  grid-template-columns: var(--front-width) 1fr var(--front-width);
+  align-items: center;
+  text-align: center;
+  font: 600 13px system-ui;
+  color: var(--muted);
+}
+#wb .wb-grid {
+  touch-action: none;
   position: relative;
   display: grid;
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
   background: var(--line);
-  margin: 16px auto;
-  max-height: 44dvh;
+  width: 100%;
 }
-#wb-board button {
+#wb .wb-grid button {
   padding: 1px;
   min-height: 0;
   min-width: 0;
@@ -178,7 +239,8 @@
   white-space: nowrap;
   font-size: clamp(10px, 1.5vw, 15px);
 }
-#wb-board .tile {
+#wb .wb-grid .tile {
+  position: relative;
   background: #bbe7d5;
   color: #143c34;
   border: 2px solid var(--surface);
@@ -187,16 +249,49 @@
   user-select: none;
   z-index: 1;
 }
-#wb-board .chosen {
+#wb .wb-grid .chosen {
   background: #146753;
   color: white;
 }
-#wb-board .blocked {
+#wb .wb-grid .blocked {
   background: #f7b6a9;
   color: #630a01;
 }
-#wb-board .target {
-  background: #73ccb2;
+#wb .wb-grid .grip {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: min(25px, 47%);
+  height: min(25px, 47%);
+  background: linear-gradient(135deg, transparent 52%, white 53% 61%, transparent 62% 72%, white 73%);
+  cursor: nwse-resize;
+}
+#wb .drag-preview {
+  pointer-events: none;
+  z-index: 2;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid #176952;
+  border-radius: 6px;
+  font: 700 13px system-ui;
+  color: #143c34;
+  background: #89e1c4ec;
+}
+#wb .wb-grid .blocked {
+  border-color: #b93219;
+}
+#wb .wb-grid button:not(.tile) {
+  cursor: crosshair;
+}
+#wb .wb-defaults {
+  align-items: center;
+}
+#wb .wb-defaults label {
+  min-width: 0;
+}
+#wb .wb-options {
+  min-width: 0;
 }
 #wb progress {
   width: 100%;
@@ -250,7 +345,7 @@
 #wb .row:has(input) {
   align-items: end;
 }
-#wb-board .vertical {
+#wb .wb-grid .vertical {
   writing-mode: vertical-rl;
 }
 #wb .wb-options label.grow {
@@ -274,5 +369,32 @@
   }
   #wb #summary {
     text-align: center;
+  }
+}
+#planner-colors {
+  display: contents;
+}
+#wb .wb-grid .chosen {
+  outline: 2px solid #e99c31;
+  outline-offset: -2px;
+}
+#wb input[type='color'] {
+  width: 50px;
+  padding: 3px;
+}
+@media (max-width: 799px) {
+  #wb-body:has(.wb-layout) {
+    display: flex;
+    flex-direction: column;
+  }
+  #wb .wb-defaults {
+    order: 1;
+  }
+  #wb .wb-defaults ~ .card,
+  #wb #csv {
+    order: 2;
+  }
+  .planning #wb-body > p {
+    font-size: 12px;
   }
 }

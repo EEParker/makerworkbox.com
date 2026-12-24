@@ -53,6 +53,11 @@ designer({
     ['chambers', 'along', 'Along length', 0, 9, 0],
   ],
   configure(form, f, args) {
+    if (args.has('ledge') && Number(args.get('ledge'))>0 &&
+        ![...f.ledge.options].some(o=>o.value===args.get('ledge'))) {
+      f.ledge.value='custom';
+      f.customTape.value=args.get('ledge');
+    }
     if (!f.position.value) f.position.value = 'fill';
     if (!args.has('label') && args.get('ledge') === '0') f.label.value = 'none';
     // Migrate saved links that counted compartments instead of dividers.

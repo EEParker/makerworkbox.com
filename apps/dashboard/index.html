@@ -59,7 +59,7 @@ main img { display:block; object-fit:contain; min-width:0 }
 @media(max-width:850px){
   :root{--bar:46px;--dock:calc(60px + env(safe-area-inset-bottom))}
   .brand span{display:inline}
-  .rail{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);height:var(--dock);padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:2px}
+  .rail{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:var(--dock);padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:2px}
   .rail a{flex-direction:column;gap:3px;font-size:clamp(10px,2.85vw,12px);height:52px;padding:0}
   .rail a span{display:none}
   .rail a::after{content:attr(data-short)}
@@ -97,6 +97,7 @@ header nav{flex:1;min-width:0}
 <a class="brand" href="#home" aria-label="Maker Workbox home">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6.5 12 1l10 5.5v11L12 23 2 17.5zM2 6.5l10 5.6 10-5.6M12 12v11M7 4l10 5.5v5M7 15V9.3L17 4"/></svg><span>Maker Workbox</span></a>
 <div class="rail">
+<a aria-label="Planner" data-short="Planner" href="#planner"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M9 3v18M9 11h13M16 11v10"/></svg><span>Planner</span></a>
 <a aria-label="Baseplates" data-short="Plates" href="#gridclick" data-app="/gridclick/">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l10-6 10 6-10 6zM2 14l10 6 10-6M7 7l10 6M17 7L7 13"/></svg><span>Baseplates</span></a>
 <a aria-label="Gridfinity bins" data-short="Gridfinity" href="#bins" data-app="/bins/">
@@ -166,8 +167,8 @@ function switchTool() {
     else link.removeAttribute('aria-current');
   }
   const title = active.getAttribute('aria-label');
-  home.hidden = Boolean(url);
-  document.title = url ? title + ' · Maker Workbox' : 'Maker Workbox';
+  home.hidden = Boolean(url) || hash === '#planner';
+  document.title = home.hidden ? title + ' · Maker Workbox' : 'Maker Workbox';
   if (url) {
     // Keep each app mounted so switching preserves unsaved inputs and previews.
     if (!frames.has(url)) {

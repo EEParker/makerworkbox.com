@@ -84,8 +84,8 @@ export default function App() {
     setRequests(rest)
     const base = matching(withDefaults(api.defaults()), request)
     if (request.texts.length) {
-      api.createMany(request.texts.map(text => ({
-        ...structuredClone(base), name: text, text1: { ...base.text1, text },
+      api.createMany(request.texts.map((text, i) => ({
+        ...structuredClone(base), width_u: request.widths?.[i] ?? base.width_u, name: text, text1: { ...base.text1, text },
       }))).then(created => {
         setLabels(prev => [...prev, ...created])
         setChecked(prev => new Set([...prev, ...created.map(l => l.id)]))

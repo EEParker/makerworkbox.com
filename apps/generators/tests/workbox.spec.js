@@ -60,7 +60,7 @@ test('layout rejects overlaps, restores named designs, backs up and builds plate
     .locator('#wb [type=file]')
     .setInputFiles({ name: 'workbox.json', mimeType: 'application/json', buffer: readFileSync(backup) });
   await reloaded;
-  await expect(page.locator('#wb')).not.toBeVisible({ timeout: 10000 });
+  await expect(page.locator('#wb.planning #wb-board')).toBeVisible({ timeout: 10000 });
   await page.click('#workbox');
   await expect(page.locator('#recent')).toContainText('Parts');
   expect(
@@ -76,7 +76,7 @@ test('phone case layout persists and hands off matching labels', async ({ page }
   await page.fill('#caption', 'M4');
   expect(await page.locator('#wb').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.reload();
-  await page.click('main [data-panel=layout]');
+  await expect(page.locator('a[href="#planner"]')).toHaveAttribute('aria-current','page');
   await expect(page.locator('.tile')).toHaveText('M4');
   await page.click('#labels');
   const labels = page.frameLocator('iframe[title=Labels]');
@@ -270,6 +270,6 @@ test('queue settings survive reloads, stale tabs and a failed workbox restore', 
   await expect(page.locator('#wb-note')).toContainText('Restore failed');
   expect(await page.evaluate(() => localStorage.getItem('makerworkbox.projects.v1'))).toBe(before);
   await page.reload();
-  await page.click('main [data-panel=queue]');
+  await panel(page, 'queue');
   await expect(page.locator('#jobs input')).toHaveValue('5');
 });

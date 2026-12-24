@@ -42,7 +42,7 @@ export function printerNotes(p: Printer | null, ams: boolean) {
 }
 
 const key = 'makerworkbox.handoff'
-export interface Handoff { target: Label['target']; width_u: number; texts: string[]; count: number }
+export interface Handoff { target: Label['target']; width_u: number; texts: string[]; count: number; widths?: number[] }
 
 /** Read and remove a request from the bin designers or dashboard. */
 export function takeHandoff(): Handoff | null {
@@ -50,9 +50,11 @@ export function takeHandoff(): Handoff | null {
     const raw = sessionStorage.getItem(key)
     if (!raw) return null
     sessionStorage.removeItem(key)
-    const { system, units, texts, count } = JSON.parse(raw)
+    const { system, units, texts, count, widths } = JSON.parse(raw)
     if (!['gf', 'hf'].includes(system) || !Number.isFinite(units) || !Array.isArray(texts) || !Number.isInteger(count) || count < 1 || count > 200) return null
-    return { target: system === 'hf' ? 'hf' : 'gridfinity', width_u: units, texts: texts.filter(t => typeof t === 'string'), count }
+    if (widths !== undefined && (!Array.isArray(widths) || widths.length !== texts.length ||
+        widths.some(n => !Number.isFinite(n) || n < 0.25 || n > 8))) return null
+    return { widths, target: system === 'hf' ? 'hf' : 'gridfinity', width_u: units, texts: texts.filter(t => typeof t === 'string'), count }
   } catch { return null }
 }
 export function onHandoff(receive: () => void) {

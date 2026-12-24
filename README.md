@@ -1,14 +1,14 @@
 # Maker Workbox
 
-Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens GridClick, Gridfinity bins, HF-compatible bins, Label Planner, Cut Optimizer and About. It keeps each tool open while you switch between them.
+Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens the Planner, GridClick, Gridfinity bins, HF-compatible bins, Label Planner, Cut Optimizer and About. It keeps each tool open while you switch between them.
 
 ## Plan a project
 
 1. Open **Projects > Printers** to save a printer, bed size, build height, nozzle, layer height, AMS preference and slicer.
-2. Select **Layout**. Enter drawer dimensions or select an HF case and adjust the usable grid. Leave cells free around the case handle.
-3. Select empty cells to add bins. Drag a bin or use the arrow keys to move it. Enter label text to add a 1 U socket. Select **Make labels** to add the named labels to the library.
-4. Select **Queue bins**. For a custom design, use **Open in designer**, edit the bin and select **+ Queue** instead. Designer edits are independent of the layout.
-5. Add finished baseplates with **+ Queue** and checked label plates with **More > Add plate to queue**. Build the multi-plate 3MF and verify printer, filament slots, exclusion zones and tower placement in the slicer.
+2. Open [Planner](https://makerworkbox.com/#planner). Enter drawer dimensions or select an HF case. The 10 × 4 case has two 2 × 2 sections beside the handle. The planner rotates these sections 90° and shows bin sizes in print orientation.
+3. Drag across empty cells to draw a bin with a mouse or finger. Drag the bin to move it or use the arrow keys. Drag the selected bin’s lower right corner to resize it.
+4. Set labels, scoops and colors under **All bins**. To customize one bin, select **Edit bin**, adjust its settings and select **Return to layout**. Select **Use defaults** to remove overrides. **Make labels** sends named snap sockets to the label library.
+5. Select **Queue bins**. Add finished baseplates with **+ Queue** and checked label plates with **More > Add plate to queue**. Build the multi-plate 3MF and verify printer, filament slots, exclusion zones and tower placement in the slicer.
 
 The queue rotates and packs bins on up to 36 plates. Baseplate segments and label plates keep their original arrangements. The active queue survives reloads in this browser. **Save project** captures a separate copy with the layout and generator settings. Save again to update it. Rebuild the combined 3MF after reopening. Queues stay local and are excluded from links and JSON backups. **Copy link** includes the project name, layout text and design settings. **Back up workbox** also includes the label library, cut projects and printer and saw profiles.
 
