@@ -122,7 +122,7 @@ test('reject impossible labels', () => {
   }
 });
 
-import { profiles, storehouse } from '../dist/bins/storehouse.js';
+import { labelSpans, profiles, storehouse } from '../dist/bins/storehouse.js';
 function checkMesh(data) {
   const xml = strFromU8(unzipSync(make3mf(data))['3D/3dmodel.model']);
   const vertices = Array.from(xml.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"/g), (m) =>
@@ -568,4 +568,39 @@ test('Reject impossible scoop and label combinations', () => {
     () => storehouse({ ...s, width: 1, columns: 3, label: 'v2', distribution: 'each' }),
     /No snap label/,
   );
+});
+
+for (const label of ['v2', 'adhesive']) {
+  for (const position of ['left','center','right','fill']) {
+    test('HF '+label+' shelf position '+position, async () => {
+      const s = {...profiles.high, profile:'high', width:4, depth:2, columns:2, rows:2,
+        label, position, units:1, tapeLength:25, wall:1.2, ledge:12, distribution:'each'};
+      const {centers, rimW, h, pocketWidth, pocketDepth, setback, shelfDrop, recess, shelfWidth} = storehouse(s);
+      const print=()=>{};
+      const points=checkMesh(render(await createOpenSCAD({print,printErr:print}),caseSource,s,storehouse));
+      const near=(a,b)=>Math.abs(a-b)<0.001;
+      assert.equal(shelfDrop,1.5);
+      assert.equal(pocketWidth,label==='v2'?36.3:position==='fill'?rimW/2-8:25.5);
+      for (const [index,center] of centers.entries()) {
+        const middle = (index===0?-1:1)*rimW/4;
+        if (position==='left') assert(center<middle-10);
+        else if (position==='right') assert(center>middle+10);
+        else assert(near(center,middle));
+        for (const rear of [-s.wall/2-1, (s.depth*s.pitchY-s.gapY)/2-setback]) {
+          for (const sign of [-1,1]) {
+            assert(points.some(([x,y,z])=>near(x,center+sign*pocketWidth/2)&&near(y,rear-0.5)&&near(z,h-shelfDrop-recess)));
+          }
+          if (position!=='fill') {
+            const front=rear-pocketDepth-1;
+            assert(points.some(([x,y,z])=>near(Math.abs(x-center),shelfWidth/2)&&near(y,front)&&near(z,h-shelfDrop)));
+          }
+        }
+      }
+    });
+  }
+}
+
+test('HF tape accepts an exact fit at a tenth of a millimeter', () => {
+  const s = { ...profiles.tall, width: 1, wall: 1.6, reinforcement: 0.8 };
+  assert.equal(labelSpans(s, 1).maxTape, 29);
 });

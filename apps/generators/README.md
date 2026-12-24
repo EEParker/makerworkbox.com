@@ -45,6 +45,8 @@ Enter divider counts from zero to nine in each direction. For screws and nuts, s
 
 The label shelf sits 1.5 mm below the bin rim to clear the lid dividers. Pocket depths are measured from the shelf.
 
+Under **Shelf width and position**, choose **Left**, **Center**, or **Right** to position a short shelf in each label area. For adhesive labels, set **Cut length (mm)** or leave it blank for up to 30 mm. **Full width** extends the shelf across the bin and uses the available width for adhesive labels. Snap sockets keep the selected label width.
+
 - **Adhesive labels** recess tape by 0.5 mm. Select a tape width or enter a custom size. Allow 0.4 mm total clearance across the tape.
 - **Snap labels** use Cullenect V2. Choose **Harbor Freight** in [Label Planner](../labels/README.md) and match the displayed U width. The 1.5 mm pocket accommodates the label and raised text.
 - **None** removes the shelf. With labels enabled, select a shared label or separate pockets per row, column or compartment. Shelves rise from a wall or divider at 45° to 60° from the print bed. A steeper angle consumes more vertical space.

@@ -120,3 +120,30 @@ test('Front scoop with a shared label for two compartments', async ({ page }, in
   await expect(page.locator('#notice')).toContainText('smaller scoop');
   await expect(page.locator('#mf')).toBeDisabled();
 });
+
+test('HF shelf alignment, tape length, snap width and reset', async ({page}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/bins/storehouse.html?width=3');
+  const position = page.getByRole('group',{name:'Shelf width and position'});
+  const ready = () => expect(page.locator('#status')).toContainText('Ready',{timeout:16000});
+  await expect(position.getByLabel('Full width')).toBeChecked();
+  await position.getByText('Left').click();
+  await page.getByLabel('Cut length (mm)').fill('35');
+  await ready();
+  await expect(page.locator('#pocket')).toContainText('35.5 × 9.4');
+  await position.getByText('Center').click();
+  await ready();
+  await page.selectOption('[name=label]','v2');
+  await position.getByText('Right').click();
+  await ready();
+  await expect(page.locator('#tape-length')).toBeHidden();
+  await page.reload();
+  await ready();
+  await expect(position.getByLabel('Right')).toBeChecked();
+  await expect(page.locator('#pocket')).toContainText('36.3 × 11.3');
+  await page.selectOption('[name=label]','none');
+  await expect(position).toBeHidden();
+  await page.click('#restore');
+  await ready();
+  await expect(position.getByLabel('Full width')).toBeChecked();
+});

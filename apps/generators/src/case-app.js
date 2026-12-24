@@ -53,6 +53,7 @@ designer({
     ['chambers', 'along', 'Along length', 0, 9, 0],
   ],
   configure(form, f, args) {
+    if (!f.position.value) f.position.value = 'fill';
     if (!args.has('label') && args.get('ledge') === '0') f.label.value = 'none';
     // Migrate saved links that counted compartments instead of dividers.
     for (const [old, key] of [
@@ -95,6 +96,9 @@ designer({
     $('#custom-tape').hidden = !custom || s.label !== 'adhesive';
     s.ledge = custom ? s.customTape : Number(s.ledge);
     s.units = Number(f.units.value);
+    $('#placement').hidden = s.label === 'none';
+    $('#tape-length').hidden = s.label !== 'adhesive' || s.position === 'fill';
+    if (!f.tapeLength.value) delete s.tapeLength;
     s.slope = Number(s.slope);
     s.scoop = Number(s.scoop);
     $('#slope').hidden = s.label === 'none';
@@ -121,7 +125,9 @@ designer({
     for (const n of [s.across, s.along])
       if (!Number.isInteger(n) || n < 0 || n > 9)
         throw Error('Use 0–9 dividers in each direction.');
-    const { maxSocket } = labelSpans(s, split);
+    const { maxSocket, maxTape } = labelSpans(s, split);
+    f.tapeLength.max = maxTape;
+    f.tapeLength.placeholder = 'Auto · ' + Math.min(30, maxTape);
     for (const option of f.units.options)
       option.disabled = 42 * Number(option.value) - 5.7 > maxSocket;
     const sku = profiles[s.profile].sku;
@@ -151,7 +157,7 @@ designer({
       dims(pocketWidth, pocketDepth, recess);
     $('#label-help').textContent = snap
       ? 'Cullenect V2 · ' + s.units + ' U snap label.'
-      : 'Cut ' + s.ledge + ' mm tape to ' + Math.floor(pocketWidth - 0.5) + ' mm or shorter.';
+      : 'Cut ' + s.ledge + ' mm tape to ' + Math.floor((pocketWidth - 0.5 + 1e-6) * 10) / 10 + ' mm or shorter.';
     $('#label-help').textContent += ' The shelf sits ' + shelfDrop + ' mm below the rim for lid clearance.';
     $('#base').textContent = 'Bottom face · ' + dims(w - 2 * baseBevel, d - 2 * baseBevel);
     $('#rim').textContent = 'Rim and height · ' + dims(rimW, rimD, h);
@@ -165,6 +171,7 @@ designer({
       [s.width, s.depth, s.height].join('x'),
       s.columns + 'x' + s.rows + 'parts',
       s.label === 'v2' ? 'v2-' + s.units + 'u' : s.label,
+      ...(s.label !== 'none' && s.position !== 'fill' ? [s.position] : []),
       ...(s.scoop ? ['r' + s.scoop] : []),
     ].join('-'),
 });

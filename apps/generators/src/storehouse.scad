@@ -1,6 +1,6 @@
 // Storehouse replacement bin. XY dimensions refer to the base before beveling.
 w=37.2; d=52.7; h=46.25; wall=1.2; reinforcement=0.8; flare=0.7; baseBevel=0.35; cols=1; rows=1; ledge=11.4;
-scoop=0; slope=45; centers=[0]; labelCols=1; labelRows=1;
+scoop=0; slope=45; shelfWidth=0; centers=[0]; labelCols=1; labelRows=1;
 label="adhesive"; pocketWidth=30.83; pocketDepth=9.4; recess=0.5; setback=3; shelfDrop=1.5;
 shelfZ=h-shelfDrop;
 $fn=32;
@@ -54,15 +54,21 @@ module label_cut() {
 // Each interior shelf projects toward the front from a length divider.
 function divider(i)=(i/rows-0.5)*(d-wall);
 function slotRear(i)=i==labelRows?(d+flare)/2+reinforcement-setback:divider(i)-wall/2-1;
+// Zero width is the original continuous shelf, clipped by the cavity.
+module shelf_span() {
+    if(shelfWidth==0) translate([-w,0,0]) children();
+    else for(c=centers) translate([c-shelfWidth/2,0,0]) children();
+}
+spanWidth=shelfWidth==0 ? 2*w : shelfWidth;
 module shelf(i) {
     front=slotRear(i)-pocketDepth-1;
     support=i==labelRows?ledge:pocketDepth+2;
     overlap=i==labelRows?wall+1:wall/2;
     // Rise from the supporting wall at the chosen angle above the print bed.
     rise=support*tan(slope);
-    hull() {
-        translate([-w,front,shelfZ-wall-recess]) cube([2*w,support+overlap,wall+recess]);
-        translate([-w,front+support,shelfZ-wall-recess-rise]) cube([2*w,overlap,wall]);
+    shelf_span() hull() {
+        translate([0,front,shelfZ-wall-recess]) cube([spanWidth,support+overlap,wall+recess]);
+        translate([0,front+support,shelfZ-wall-recess-rise]) cube([spanWidth,overlap,wall]);
     }
 }
 // Sweep the side transition along the scoop. At the front it is a quarter
@@ -95,14 +101,17 @@ difference() {
     outer();
     difference() {
         cavity();
-        if(cols>1) difference() {
-            for(i=[1:cols-1])
-                translate([(i/cols-0.5)*(w-wall)-wall/2,-d/2-flare,wall/2])
+        if(cols>1) for(j=[1:cols-1]) {
+            x=(j/cols-0.5)*(w-wall);
+            // Trim the entire divider where it overlaps a shared shelf.
+            shared=labelCols==1 && (shelfWidth==0 || abs(x-centers[0]) < (shelfWidth+wall)/2);
+            difference() {
+                translate([x-wall/2,-d/2-flare,wall/2])
                     cube([wall,d+2*flare,h-wall/2+1]);
-            // Keep the approach to a shared label clear across width dividers.
-            if(ledge>0 && labelCols==1) for(i=[1:labelRows])
-                translate([-w,slotRear(i)-pocketDepth-1,shelfZ])
-                    cube([2*w,pocketDepth+1+(i==labelRows?setback:1),shelfDrop+1+eps]);
+                if(ledge>0 && shared) for(i=[1:labelRows])
+                    translate([x-wall,slotRear(i)-pocketDepth-1,shelfZ])
+                        cube([2*wall,pocketDepth+1+(i==labelRows?setback:1),shelfDrop+1+eps]);
+            }
         }
         if(rows>1) for(i=[1:rows-1])
             translate([-w/2-flare,(i/rows-0.5)*(d-wall)-wall/2,wall/2])

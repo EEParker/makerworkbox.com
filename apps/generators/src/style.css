@@ -231,6 +231,11 @@ select {
   font-size: 12px;
   min-height: 26px;
 }
+#placement .segments label {
+  padding-inline: 4px;
+  white-space: nowrap;
+  flex: 1 0 auto;
+}
 .segments input {
   position: absolute;
   opacity: 0;
@@ -458,6 +463,7 @@ canvas {
   background: light-dark(#bce6da,#35645b);
   border-color: #76b6a5;
 }
+#tape-length input,
 #custom-tape input {
   width: 60%;
   padding: 7px;

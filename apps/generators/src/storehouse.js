@@ -28,6 +28,8 @@ export function labelSpans(s, count) {
   const minSpan = Math.min(...spans);
   const margin = Math.max(0.8 + (lidClearance + snapDepth) * tangent, count > 1 ? s.wall / 2 + 0.2 : 0);
   return {
+    spans,
+    maxTape: Math.floor((minSpan - 2 * (s.wall + (s.reinforcement ?? 0.8) + 2) - 0.5 + 1e-6) * 10) / 10,
     centers: spans.map((size, i) => edges[i] + size / 2),
     minSpan,
     maxSocket: minSpan - 2 * margin,
@@ -88,8 +90,23 @@ export function storehouse(s) {
     throw Error('Choose a label layout.');
   const labelCols = ['each', 'columns'].includes(distribution) ? s.columns : 1;
   const labelRows = ['each', 'rows'].includes(distribution) ? s.rows : 1;
-  const { centers, minSpan: spanX, maxSocket } = labelSpans(s, labelCols);
-  const pocketWidth = snap ? 42 * units - 5.7 : spanX - 2 * (s.wall + s.reinforcement + 2);
+  const position = s.position ?? 'fill';
+  if (!['left', 'center', 'right', 'fill'].includes(position)) throw Error('Choose a shelf position.');
+  const { centers: midpoints, spans, minSpan, maxSocket, maxTape } = labelSpans(s, labelCols);
+  const full = position === 'fill';
+  const tapeLength = s.tapeLength ?? Math.min(30, maxTape);
+  if (style === 'adhesive' && !full && (!Number.isFinite(tapeLength) || tapeLength < 5 || tapeLength > maxTape))
+    throw Error(maxTape < 5 ? 'Use fewer labels or a wider bin.' : 'Choose a tape length from 5 to ' + maxTape + ' mm.');
+  const pocketWidth = snap ? 42 * units - 5.7 : full
+    ? minSpan - 2 * (s.wall + s.reinforcement + 2) : tapeLength + 0.5;
+  // Place each pocket relative to its actual divider span. Keep the chosen
+  // socket width even when a full shelf runs from wall to wall.
+  const direction = position === 'left' ? -1 : position === 'right' ? 1 : 0;
+  const centers = midpoints.map((mid, i) => {
+    const outside = direction < 0 ? i === 0 : i === labelCols - 1;
+    const edge = outside ? s.wall + s.reinforcement : s.wall / 2;
+    return mid + direction * Math.max(0, (spans[i] - pocketWidth) / 2 - edge - 1);
+  });
   if (!snap && style !== 'none' && pocketWidth < 5) throw Error('Use fewer labels or a wider bin.');
   const pocketDepth = snap ? 11.3 : s.ledge + 0.4;
   const setback = snap ? 4 : s.wall + s.reinforcement + 1;
@@ -142,6 +159,7 @@ export function storehouse(s) {
     scoop: s.scoop,
     label: style,
     centers,
+    shelfWidth: full ? 0 : pocketWidth + 2,
     labelCols,
     labelRows,
     slope: s.slope,
