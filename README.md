@@ -1,6 +1,6 @@
 # Maker Workbox
 
-Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens the Planner, GridClick, Gridfinity bins, HF-compatible bins, Label Planner, Cut Optimizer and About. It keeps each tool open while you switch between them.
+Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens the Planner, GridClick, Gridfinity bins, HF-compatible bins, Cases, Label Planner, Cut Optimizer and About. It keeps each tool open while you switch between them.
 
 ## Plan a project
 
@@ -60,6 +60,7 @@ Copyright © 2026 EEParker for MakerWorkbox contributions. Third-party component
 | Dashboard, Cut Optimizer, generator application, Rust planner, Worker, tools and other original files | [GPL-3.0-or-later](LICENSE) |
 | Label Planner, including MakerWorkbox changes | [MIT](apps/labels/LICENSE) · [Notices](apps/labels/NOTICE) |
 | Cullenect model | [MIT](apps/labels/scad/LICENSE.upstream) |
+| [Rugged cases and clear lid](apps/generators/src/cases/models/) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with [MIT Gridfinity Rebuilt libraries](apps/generators/src/cases/models/gridfinity-rebuilt-openscad/LICENSE) |
 | Gridfinity Extended cup | [GPL-3.0](apps/generators/vendor/Gridfinity-LICENSE.txt) with [LGPL routines](apps/generators/notices/NOTICE.txt) |
 | GridFlock and Gridfinity Rebuilt sources | [GridFlock MIT option](apps/generators/vendor/gridclick/LICENSE) and [Rebuilt MIT](apps/generators/vendor/gridclick/gridfinity-rebuilt-openscad/LICENSE) · [Threads and other notices](apps/generators/notices/NOTICE.txt) |
 

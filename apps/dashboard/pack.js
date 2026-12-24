@@ -72,6 +72,7 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
   const plates = [],
     bins = [],
     materials = [];
+  const credits = new Set();
   const flush = new Map();
   let tower = false;
   let machine = customBed(width,depth,printer);
@@ -87,6 +88,8 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     const files = unzipSync(new Uint8Array(await job.blob.arrayBuffer()));
     const text = (path) => (files[path] ? strFromU8(files[path]) : '');
     const model = text('3D/3dmodel.model');
+    const credit = model.match(/<metadata name="Attribution">[^<]+<\/metadata>/)?.[0];
+    if (credit) credits.add(credit);
     const settings = text('Metadata/model_settings.config');
     const profile = JSON.parse(text('Metadata/project_settings.config') || '{}');
     archive = {
@@ -234,7 +237,8 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
       ),
     );
   archive['3D/3dmodel.model'] = strToU8(
-    '<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">BambuStudio-2.0.0.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><resources><basematerials id="1">' +
+    '<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">BambuStudio-2.0.0.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>' +
+      [...credits].join('') + '<resources><basematerials id="1">' +
       bases +
       '</basematerials>' +
       resources +

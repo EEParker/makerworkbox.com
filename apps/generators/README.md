@@ -6,6 +6,18 @@ In Gridfinity bins, select the opposite corner in the footprint grid to choose a
 
 Both bin designers run OpenSCAD WASM in a browser worker. GridClick uses Rust WASM and Manifold for lightweight baseplates. You can switch tools without losing the current preview. To bookmark a design, configure it on the standalone [baseplate](https://makerworkbox.com/gridclick/), [Gridfinity](https://makerworkbox.com/bins/) or [HF](https://makerworkbox.com/bins/storehouse.html) page.
 
+## Print a case
+
+Open [Cases](https://makerworkbox.com/#cases). The rugged preset has a 6 × 5 grid, a 4 U base, a 2 U lid, a wedge seal, two clip latches and six M3 × 30 mm screws. Adjust the footprint in 42 mm cells and heights in 7 mm units.
+
+Choose clip or draw latches. Use **Resize to fit handle** to increase the base height and width as needed. Side stacking clips connect matching cases independently of the exterior stacking plates. Enable clips on both cases. The set includes the clips and lists the screw quantities. Enable the slide-in label holder and enter text, or leave it empty for a blank nameplate.
+
+Choose **Clear acrylic lid** for one continuous laser-cut sheet. The default is 1/16 inch (1.5875 mm). Measure the sheet and enter its actual thickness. Download the SVG in millimeters at 100% scale. Apply kerf compensation in the laser software.
+
+Use a fixed layer height including the first layer. In the slicer, add a pause at the indicated height before the first retaining layer. The files do not include an automatic pause. Check the preview for supports inside the pocket. Insert the sheet flat and verify nozzle clearance before resuming. The optional grid starts the second direction one layer later. Use a solid lid for external stacking plates.
+
+Select a part to preview it, download STL or 3MF, or open it in a slicer. The open and closed assemblies are for inspection. **Download set** saves a ZIP with one 3MF per unique part, copy counts, hardware and a design link. **Queue set** adds the required quantities for a multi-plate project. Check the outside dimensions against your printer and use the same stacking setting for both halves.
+
 ## Choose bin colors
 
 Under **Filament colors**, choose a single color, the stacking lip or rim, the area above the label shelf, or a top band of a specific height. Choose body and accent colors. Use 3MF to keep the separate parts and assign matching filaments in your slicer. The slicer rounds the color change to a printable layer. STL exports only the shape.

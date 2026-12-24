@@ -36,9 +36,9 @@ function open(tab) {
   dialog.scrollTop = 0;
 }
 const initialized = initializeQueue();
-window.enqueuePrint = async (job) => {
+window.enqueuePrint = async (...jobs) => {
   await initialized;
-  enqueue(job);
+  enqueue(...jobs);
   open('queue');
 };
 await initialized;

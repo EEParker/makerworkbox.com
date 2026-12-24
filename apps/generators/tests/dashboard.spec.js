@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('Workshop keeps the configured bin open while editing labels', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('main img')).toHaveCount(4);
+  await expect(page.locator('main img')).toHaveCount(5);
   await expect.poll(() => page.locator('main img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
   await page.locator('main a[href="#storehouse"]').click();
   await expect(page.locator('header button:not(#workbox), header [target=_blank]')).toHaveCount(0);

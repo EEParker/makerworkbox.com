@@ -2,7 +2,9 @@ import { zipSync, strToU8 } from './lib/fflate.js';
 
 // Binary STL stores every vertex three times or more. Index identical positions
 // so adjacent triangles share vertices in the 3MF solid.
-export function make3mf(bytes) {
+export function make3mf(bytes, attribution = '') {
+  const credit = attribution ? '<metadata name="Attribution">' +
+    attribution.replaceAll('&','&amp;').replaceAll('<','&lt;') + '</metadata>' : '';
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   const vertices = [],
     triangles = [],
@@ -29,7 +31,7 @@ export function make3mf(bytes) {
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="r1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
       ),
       '3D/3dmodel.model': strToU8(
-        `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh><vertices>${vertices.join('')}</vertices><triangles>${triangles.join('')}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`,
+        `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">${credit}<resources><object id="1" type="model"><mesh><vertices>${vertices.join('')}</vertices><triangles>${triangles.join('')}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`,
       ),
     },
     { level: 3 },

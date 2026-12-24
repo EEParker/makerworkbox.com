@@ -1,0 +1,89 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { unzipSync, strFromU8 } from 'fflate';
+const ready = async (page) => expect(page.locator('#status')).toHaveText('Ready', { timeout: 20000 });
+test('rugged case and hardware, previews and downloadable set', async ({ page }, info) => {
+  page.on('pageerror', (e) => console.log(e.message));
+  await page.goto('/bins/cases/');
+  await ready(page);
+  await expect(page.locator('#summary')).toContainText('Closed case');
+  await expect(page.locator('#hardware')).toContainText('6 M3×30');
+
+  await expect(page.locator('#mf')).toBeDisabled();
+  await page.screenshot({ path: info.outputPath('case.png') });
+  const event = page.waitForEvent('download');
+  await page.click('#kit');
+  const files = unzipSync(readFileSync(await (await event).path()));
+  expect(Object.keys(files).filter((k) => k.endsWith('.3mf'))).toHaveLength(4);
+  expect(strFromU8(files['Parts.txt'])).toContain('2 × rugged-6x5-4u-2u-latch');
+  for (const [k, data] of Object.entries(files))
+    if (k.endsWith('.3mf')) {
+      const xml = strFromU8(unzipSync(data)['3D/3dmodel.model']);
+      expect(xml).toContain('CC BY-SA 4.0');
+      expect(xml).toContain('<triangle v1=');
+    }
+  await page.getByText('Nameplate', { exact: true }).first().click();
+  await expect(page.locator('#measure')).toContainText('× 4 mm');
+  await page.fill('[name=text]', 'Bit set');
+  await page.reload();
+  await expect(page.locator('[name=text]')).toHaveValue('Bit set');
+  await page.fill('[name=width]', '5');
+  await page.click('button[type=reset]');
+  await ready(page);
+  await expect(page.locator('#measure')).toHaveText('269 × 245.4 × 35.5 mm');
+});
+test('phone clear lid and printer queue', async ({ page }, info) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#cases');
+  const app = page.frameLocator('iframe[title=Cases]');
+  await app.locator('[name=text]').fill('HiddenText');
+  await app.locator('[name=label]').uncheck();
+  await app.locator('[name=width]').fill('4');
+  await app.locator('[name=depth]').fill('3');
+  await app.locator('[name=window]').check();
+  await ready(app);
+  expect(await app.locator('body').evaluate((el) => el.ownerDocument.location.search)).not.toContain(
+    'HiddenText',
+  );
+  await expect(app.locator('#sheet-note')).toContainText('154 × 112 × 1.5875 mm');
+  await expect(app.locator('#sheet-note')).toContainText('layer 12 at Z = 2.4 mm');
+  await expect(app.locator('[name=stack]')).toBeDisabled();
+  await page.screenshot({ path: info.outputPath('clear.png') });
+  const cut = page.waitForEvent('download');
+  await app.locator('#svg').click();
+  expect(readFileSync(await (await cut).path(), 'utf8')).toContain('width="154mm" height="112mm"');
+  await app.getByText('Lid', { exact: true }).click();
+  await ready(app);
+  const kit = page.waitForEvent('download');
+  await app.locator('#kit').click();
+  const files = unzipSync(readFileSync(await (await kit).path()));
+  expect(strFromU8(files['Panel.svg'])).toContain('rx="3"');
+  expect(strFromU8(files['Parts.txt'])).toContain('Pause after layer 12');
+  await app.locator('#queue').click();
+  await expect(page.locator('#jobs input')).toHaveCount(3, { timeout: 20000 });
+  await expect(page.locator('#jobs')).toContainText('Pause after layer 12');
+  await page.click('#build-batch');
+  await expect(page.locator('#result strong')).toBeVisible({ timeout: 15000 });
+  const download = page.waitForEvent('download');
+  await page.click('#result .primary');
+  const bundle = unzipSync(readFileSync(await (await download).path()));
+  expect(strFromU8(bundle['3D/3dmodel.model'])).toContain('CC BY-SA 4.0');
+});
+
+test('side clips, handle and case label can be previewed individually', async ({ page }) => {
+  await page.goto('/bins/cases/');
+  await page.locator('#fit-handle').click();
+  await expect(page.locator('[name=bottom]')).toHaveValue('6');
+  await page.locator('[name=clips]').check();
+  await expect(page.locator('#hardware')).toContainText('16 M3×30 + 2 M3×44');
+  await expect(page.locator('#contents')).toContainText('4 × Stacking clip');
+  await page.getByRole('button', { name: 'Stacking clip', exact: true }).click();
+  await ready(page);
+  await page.getByRole('button', { name: 'Handle', exact: true }).click();
+  await ready(page);
+  await page.fill('[name=text]', 'Drivers');
+  await ready(page);
+  await expect(page.locator('#summary')).toContainText('Nameplate');
+  await page.getByRole('button', { name: 'Closed case', exact: true }).click();
+  await ready(page);
+});

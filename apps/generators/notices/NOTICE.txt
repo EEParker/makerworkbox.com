@@ -12,6 +12,18 @@ The downloadable Workshop sources include the build scripts and Rust code.
 The 2026-12-24 revision introduces a procedural 42 mm grid seat, regenerates
 the sample projects and selects installed printer profiles by name.
 
+Gridfinity rugged cases
+Gridfinity Rugged Storage Box by smkent (bulbasaur0)
+https://github.com/smkent/monoscad/tree/75d44f287daa04e555bb1436125bb62afc413a97/gridfinity/rugged-box
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Maker Workbox uses the original rugged box model and library, with browser
+rendering parameters, part selection and hardware checks. The clear lid adaptation
+adds a captured window with optional staggered grid ribs. The case models,
+adaptations and case illustration are distributed under CC BY-SA 4.0.
+Gridfinity Rebuilt by Kenneth Hodson, based on Gridfinity by Zachary Freedman
+and Voidstar Lab LLC, MIT. See src/cases/models/gridfinity-rebuilt-openscad/LICENSE.
+https://github.com/kennetek/gridfinity-rebuilt-openscad/tree/0b7bf6ee7897e68b5c308e5926cd2cb507737822
+
 Gridfinity bins
 Gridfinity Extended by ostat, GNU GPL v3
 https://github.com/ostat/gridfinity_extended_openscad/tree/94d5a3e2d39e0b90894c042a255fc487cfcc9197

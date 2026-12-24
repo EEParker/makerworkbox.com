@@ -22,7 +22,7 @@ export function viewer(host, elevation = 0.93) {
     roughness: 0.66,
     side: T.DoubleSide,
   });
-  let mesh,
+  let insert, mesh,
     edges,
     mode = 'iso';
   const draw = () => renderer.render(scene, camera);
@@ -65,7 +65,7 @@ export function viewer(host, elevation = 0.93) {
   const stroke = new T.LineBasicMaterial({ color: 0x114b52, transparent: true, opacity: 0.34 });
   return {
     view,
-    update(bytes, palette) {
+    update(bytes, palette, sheet) {
       const geometry = new STLLoader().parse(bytes.buffer);
       geometry.computeBoundingBox();
       const centerZ=geometry.boundingBox.getCenter(new T.Vector3()).z;
@@ -79,6 +79,19 @@ export function viewer(host, elevation = 0.93) {
       };
       material.customProgramCacheKey=()=>JSON.stringify(palette);
       material.needsUpdate=true;
+      if (insert) {
+        scene.remove(insert);
+        insert.geometry.dispose();
+        insert.material.dispose();
+        insert = undefined;
+      }
+      if (sheet) {
+        insert = new T.Mesh(new T.BoxGeometry(sheet.x, sheet.y, sheet.thickness),
+          new T.MeshStandardMaterial({ color:0xb4e8fa, transparent:true, opacity:0.28, roughness:0.15, depthWrite:false }));
+        insert.position.set(...sheet.position).sub(geometry.boundingBox.getCenter(new T.Vector3()));
+        insert.rotation.x=sheet.angle;
+        scene.add(insert);
+      }
       geometry.center();
       if (mesh) {
         scene.remove(mesh, edges);

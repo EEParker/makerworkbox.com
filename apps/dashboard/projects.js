@@ -13,7 +13,7 @@ const keys = [
   'cutcraft.projects.v1',
   'cutcraft.blades.v1',
 ];
-const tools = ['#bins', '#storehouse', '#gridclick'];
+const tools = ['#bins', '#storehouse', '#gridclick', '#cases'];
 const read = () => JSON.parse(localStorage.getItem(projectsKey) || '[]');
 // Browser-local queue keys never leave the device.
 function portable({ queueId, queued, ...project }) {

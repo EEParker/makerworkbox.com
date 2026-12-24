@@ -179,10 +179,13 @@
 .planning .wb-head {
   justify-content: flex-end;
 }
+.rail [href='#cases'] { --tint: #f4cddf; }
+@media (max-width: 400px) { .rail a {font-size: 9px;} }
+@media (min-width: 851px) and (max-width: 975px) { .rail svg {display:none;} }
 .rail [href='#planner'] {
   --tint: #d6cef9;
 }
-@media (min-width: 851px) and (max-width: 1180px) {
+@media (min-width: 851px) and (max-width: 1340px) {
   .rail a {
     padding: 0 5px;
     gap: 4px;

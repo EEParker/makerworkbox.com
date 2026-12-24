@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cases · Maker Workbox</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script type="importmap">
+      { "imports": { "three": "../lib/three.module.js" } }
+    </script>
+    <script type="module" src="./app.js"></script>
+    <style>
+      #options input:not([type='checkbox']) {
+        width: 100%;
+        min-width: 0;
+        background: light-dark(white, #252b2f);
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        padding: 7px;
+      }
+      .pair label,
+      .text {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+      }
+      .text {
+        margin-top: 10px;
+      }
+      #parts {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+        margin: 12px 0;
+      }
+      #parts button[aria-pressed='true'] {
+        color: light-dark(#154b3d, #d8f6ea);
+        background: light-dark(#d9f3e7, #185443);
+        border-color: light-dark(#14795b, #8bdeb9);
+      }
+      #hardware {
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      #options p {
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      #options summary {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #case-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #case-actions button {
+        flex: auto;
+      }
+      #stop {
+        pointer-events: auto;
+      }
+      @media (max-width: 740px) {
+        header .actions {
+          flex: initial;
+          margin-left: auto;
+        }
+        header small {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Cases</h1>
+        <small>Gridfinity rugged case · M3 hardware</small>
+      </div>
+      <div class="actions">
+        <button id="queue" hidden>+ Queue set</button
+        ><button class="primary" id="kit">Download set</button>
+      </div>
+    </header>
+    <main>
+      <form id="options" autocomplete="off">
+        <section>
+          <div class="row">
+            <h2>Design</h2>
+            <button class="link" type="reset">Reset</button>
+          </div>
+          <div id="rugged">
+            <div class="pair">
+              <label
+                >Width (cells)<input required name="width" type="number" min="2" max="10" value="6"
+              /></label>
+              <label
+                >Depth (cells)<input required name="depth" type="number" min="1" max="10" value="5"
+              /></label>
+              <label
+                >Base (U)<input required name="bottom" type="number" min="3" max="30" value="4"
+              /></label>
+              <label
+                >Lid (U)<input required name="lid" type="number" min="1" max="10" value="2"
+              /></label>
+            </div>
+            <p id="inside"></p>
+          </div>
+          <label class="check"><input name="window" type="checkbox" />Clear acrylic lid</label>
+          <div id="panel" hidden>
+            <p>One full-size insert. Measure your 1/16″ acrylic before cutting.</p>
+            <div class="pair">
+              <label
+                >Sheet (mm)<input
+                  required
+                  name="sheet"
+                  type="number"
+                  min="1"
+                  max="3"
+                  step="any"
+                  value="1.5875"
+              /></label>
+              <label
+                >Gap per side (mm)<input
+                  required
+                  name="play"
+                  type="number"
+                  min="0.1"
+                  max="0.6"
+                  step="0.05"
+                  value="0.25"
+              /></label>
+              <label
+                >Layer (mm)<input
+                  required
+                  name="layer"
+                  type="number"
+                  min="0.1"
+                  max="0.32"
+                  step="0.01"
+                  value="0.2"
+              /></label>
+            </div>
+            <label class="check"><input name="bars" type="checkbox" checked />Grid over acrylic</label>
+            <p id="sheet-note"></p>
+            <button type="button" id="svg">Download cut SVG</button>
+            <p>
+              Cut on the outline at 100%. Apply kerf compensation in your laser software. External
+              stacking plates require a solid lid.
+            </p>
+          </div>
+        </section>
+        <section>
+          <h2>Latches and handle</h2>
+          <label class="field"
+            >Front latches<select name="latch">
+              <option value="clip">Clip</option>
+              <option value="draw">Draw · 9 U or taller</option>
+            </select></label
+          >
+          <label class="field"
+            >Screws<select name="screw">
+              <option value="30">M3 × 30 mm</option>
+              <option value="40">M3 × 40 mm</option>
+            </select></label
+          >
+          <label class="check"><input name="handle" type="checkbox" />Carry handle</label>
+          <p id="handle-help">Requires 4 cells across, a 6 U base and longer front screws.</p>
+          <button type="button" id="fit-handle">Resize to fit handle</button>
+          <label class="check"><input name="clips" type="checkbox" />Side stacking clips</label>
+          <p id="clips-help"></p>
+          <label class="check"><input name="stack" type="checkbox" />Stackable exterior</label>
+          <p id="stack-help" hidden>
+            Print both halves with this setting. External stacking surfaces need supports.
+          </p>
+        </section>
+        <section>
+          <h2>Case label</h2>
+          <label class="check"
+            ><input name="label" type="checkbox" checked />Slide-in label holder</label
+          >
+          <p id="label-help">Requires two front latches. Leave the text empty for a blank nameplate.</p>
+          <div id="lettering">
+            <label class="text">Label text<input name="text" maxlength="60" value="Tool kit" /></label>
+            <label class="text"
+              >Text size (mm)<input
+                type="number"
+                name="size"
+                min="3"
+                max="20"
+                step="0.1"
+                value="8"
+                required
+            /></label>
+          </div>
+        </section>
+
+        <section>
+          <h2>Parts and preview</h2>
+          <div id="parts"></div>
+          <div id="case-actions">
+            <button type="button" id="stl">STL</button><button type="button" id="mf">3MF</button
+            ><button type="button" id="slicer">Open in slicer</button>
+          </div>
+          <p id="part-help"></p>
+          <aside id="bed-warning" hidden></aside>
+          <p id="hardware"></p>
+          <p id="contents"></p>
+        </section>
+        <div id="features">
+          <section>
+            <h2>Shell</h2>
+            <label class="field"
+              >Grid base<select name="base">
+                <option value="minimal">Minimal</option>
+                <option value="thick">Thick</option>
+                <option value="enabled">Magnetic · open</option>
+                <option value="enabled_full">Magnetic · filled</option>
+              </select></label
+            >
+            <label class="field"
+              >Seal<select name="seal">
+                <option value="wedge">Wedge</option>
+                <option value="square">Square</option>
+                <option value="filament-1.75mm">1.75 mm filament</option>
+                <option value="none">None</option>
+              </select></label
+            >
+            <details>
+              <summary>Reinforcement and hinges</summary>
+              <label class="check"
+                ><input name="corners" type="checkbox" checked />Reinforced corners</label
+              >
+              <label class="check"><input name="grip" type="checkbox" checked />Front lid grip</label>
+              <label class="check"><input name="stops" type="checkbox" checked />Hinge end stops</label>
+              <label class="check"
+                ><input name="third" type="checkbox" />Third hinge · 5 cells or wider</label
+              >
+            </details>
+          </section>
+        </div>
+      </form>
+      <div id="viewport">
+        <div id="scene"></div>
+        <div class="toolbar">
+          <div>
+            <b id="summary"></b>
+            <p id="measure"></p>
+          </div>
+          <div class="views">
+            <button data-view="iso" aria-pressed="true">3D</button><button data-view="top">Top</button
+            ><button data-view="front">Front</button>
+          </div>
+        </div>
+        <div id="notice" role="alert" hidden></div>
+        <progress id="generation" aria-label="Case generation"></progress>
+        <div class="statusbar">
+          <span id="status" role="status"></span><button id="retry" hidden>Retry</button
+          ><button id="stop" hidden>Cancel</button>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

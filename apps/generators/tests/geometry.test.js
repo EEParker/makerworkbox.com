@@ -656,3 +656,48 @@ for (const hf of [true,false]) {
     }
   });
 }
+
+import {stacking,generate as makeCase,sources as caseFiles} from '../dist/bins/cases/case-model.js';
+const rugged = {width:6,depth:5,bottom:4,lid:2,base:'minimal',stack:false,seal:'wedge',corners:true,
+  grip:true,stops:true,latch:'clip',third:false,handle:false,label:true,text:'Tool kit',size:8,screw:30};
+const clearLid={...rugged,window:true,sheet:1.5875,layer:0.2,play:0.25,bars:true};
+const models=Object.fromEntries(caseFiles.map(name=>[name,readFileSync('dist/bins/cases/models/'+name,'utf8')]));
+for(const [s,part,bounds,hardware] of [
+  [{...rugged,clips:true},'stacking_latch'],
+  [{...rugged,clips:true},'bottom',null,'14 M3x30'],
+  [{...rugged,bottom:6,clips:true,handle:true},'bottom',null,'18 M3x30 without handle, or 16 M3x30 + 2 M3x44 with handle'],
+  [rugged,'bottom',[269,245.4,35.5],'6 M3x30'],
+  [rugged,'top',[269,245.4,25.15]],
+  [rugged,'latch',[9,31.75,21.6]],
+  [clearLid,'top',[269,245.4,25.15]],
+  [{...clearLid,bars:false,width:2,depth:1,label:false},'top'],
+  [{...clearLid,width:4,depth:5,sheet:2.8},'top'],
+  [{...rugged,width:4,bottom:7,latch:'draw',handle:true},'handle'],
+  [{...rugged,width:2,depth:1,stack:true,label:false},'bottom']
+]){
+  test((s.window?'window':'rugged')+' case '+(s.width??2)+' '+part,async()=>{
+    const log=[], print=line=>log.push(line);
+    const result=makeCase(await createOpenSCAD({print,printErr:print}),models,null,s,part,log);
+    checkMesh(result.mesh);
+    if(s.window) assert.equal(result.sheet.x,s.width*42-14);
+    if(bounds) bounds.forEach((n,i)=>assert(Math.abs(n-result.dims[i])<0.02));
+    if(hardware) assert.equal(result.hardware,hardware);
+  });
+}
+
+import {panel} from '../dist/bins/cases/panel.js';
+test('one acrylic sheet, pocket depth and slicer pause track actual layer height',()=>{
+  const cut=panel(clearLid);
+  assert.equal(cut.pause,12);
+  assert.equal(cut.defs.Seat_Z,0.6);
+  assert.equal(cut.defs.Resume_Z,2.4);
+  assert.match(cut.svg,/width="238mm" height="196mm"/);
+  assert.match(panel({...clearLid,layer:0.32,sheet:2.5}).note,/0.38 mm.*sag/);
+  assert.throws(()=>panel({...clearLid,stack:true}),/solid lid/);
+  assert.equal(panel(rugged),null);
+});
+
+test('side clips count mirrored mounting positions and stow screws',()=>{
+  assert.deepEqual(Array.from({length:10},(_,i)=>stacking({...rugged,clips:true,depth:i+1}).count),[0,2,4,4,4,6,8,8,8,10]);
+  assert.equal(stacking({...rugged,clips:true,bottom:6}).screws,12);
+});
