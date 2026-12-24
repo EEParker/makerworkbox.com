@@ -1,6 +1,10 @@
 {
   "defaults": {
     "printer": "h3c",
+    "printer_bed": [
+      256,
+      256
+    ],
     "body_material": "PLA",
     "peel_material": "auto",
     "original_grid": true,
@@ -62,6 +66,17 @@
     "separate_edge_padding": false
   },
   "printers": {
+    "custom": {
+      "bed_size": [
+        246.0,
+        216.0
+      ],
+      "volume": [
+        256.0,
+        256.0,
+        1000.0
+      ]
+    },
     "h3c": {
       "bed_size": [
         320.0,
@@ -100,7 +115,8 @@
     "printer": [
       "h3c",
       "x2d",
-      "x1c"
+      "x1c",
+      "custom"
     ],
     "body_material": [
       "PLA",
@@ -124,6 +140,11 @@
     ]
   },
   "bounds": {
+    "printer_bed": [
+      56,
+      510,
+      false
+    ],
     "plate_size": [
       42,
       900,

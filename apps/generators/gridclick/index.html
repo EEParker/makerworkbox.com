@@ -61,13 +61,16 @@
         <fieldset>
           <legend>Printer</legend>
           <label>Printer preset
-            <select name="printer"><option value="h3c">Bambu Lab H3C · 0.4 mm</option><option value="x2d">Bambu Lab X2D · 0.4 mm</option><option value="x1c">Bambu Lab X1C · 0.4 mm</option></select>
+            <select name="printer"><option value="h3c">Bambu Lab H3C · 0.4 mm</option><option value="x2d">Bambu Lab X2D · 0.4 mm</option><option value="x1c">Bambu Lab X1C · 0.4 mm</option><option value="custom">Other printer</option></select>
           </label>
           <div class="pair">
             <label>Usable bed width <small>mm</small><input name="bed_size_0" type="number" min="46" max="500" step="any" value="320" required></label>
             <label>Usable bed depth <small>mm</small><input name="bed_size_1" type="number" min="46" max="500" step="any" value="280" required></label>
           </div>
+          <input name="printer_bed_0" type="hidden" value="256"><input name="printer_bed_1" type="hidden" value="256">
           <p class="hint" id="printer-help">Presets allow space for bed margins and a prime tower.</p>
+          <p class="notice warning" id="printer-warning" role="status" hidden></p>
+          <button type="button" class="secondary" id="shared-printer" hidden>Choose shared printer</button>
         </fieldset>
 
         <fieldset>

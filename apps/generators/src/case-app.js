@@ -1,6 +1,12 @@
 import { designer } from './designer.js';
 import { profiles, storehouse, labelSpans } from './storehouse.js';
+import { bedWarning, labelButton } from './printer.js';
 const $ = (s) => document.querySelector(s);
+const checkBed = bedWarning($('#bed-warning'));
+let sockets = 1;
+const showPlanner = labelButton($('#case-planner'), () => ({
+  system: 'hf', units: Number($('[name=units]').value), texts: [], count: sockets,
+}));
 const defaultProfile = profiles[$('[name=profile]').value];
 const defaults = { ...defaultProfile, wall: 1.2, reinforcement: 0.8 };
 for (const [key, title, min, max] of [
@@ -111,7 +117,7 @@ designer({
     $('#label-guide').hidden = s.label === 'none';
     $('#pocket').textContent = '';
     $('#label-help').textContent = '';
-    $('#case-planner').hidden = !snap || !window.frameElement || !parent.document.querySelector('a[data-app][href="#labels"]');
+    showPlanner(false);
     for (const n of [s.across, s.along])
       if (!Number.isInteger(n) || n < 0 || n > 9)
         throw Error('Use 0–9 dividers in each direction.');
@@ -134,13 +140,17 @@ designer({
     $('#base').textContent = $('#rim').textContent = '';
     const { w, d, h, baseBevel, rimW, rimD, pocketWidth, pocketDepth, recess, shelfDrop, labelCols, labelRows } =
       storehouse(s);
+    checkBed(rimW, rimD);
+    showPlanner(snap);
+    sockets = labelCols * labelRows;
+    $('#case-planner').textContent = sockets === 1 ? 'Make matching label →' : `Make ${sockets} matching labels →`;
     const dims = (...values) => values.map((v) => +v.toFixed(2)).join(' × ') + ' mm';
     $('#pocket').textContent =
       (labelCols * labelRows === 1 ? 'Inset' : labelCols * labelRows + ' insets') +
       ' · ' +
       dims(pocketWidth, pocketDepth, recess);
     $('#label-help').textContent = snap
-      ? 'Cullenect V2 · ' + s.units + ' U. Choose Harbor Freight in Label Planner.'
+      ? 'Cullenect V2 · ' + s.units + ' U snap label.'
       : 'Cut ' + s.ledge + ' mm tape to ' + Math.floor(pocketWidth - 0.5) + ' mm or shorter.';
     $('#label-help').textContent += ' The shelf sits ' + shelfDrop + ' mm below the rim for lid clearance.';
     $('#base').textContent = 'Bottom face · ' + dims(w - 2 * baseBevel, d - 2 * baseBevel);

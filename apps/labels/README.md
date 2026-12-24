@@ -4,8 +4,8 @@ Open **Labels** in the MakerWorkbox dashboard. You can design Cullenect snap lab
 
 ## Match a label to a bin
 
-1. In the [bin designer](../generators/README.md), note the socket width in U. A 1U label is 36 × 11 mm. The label width can differ from the bin width.
-2. Select **+ New label** and choose the bin system. Match the socket using the table below.
+1. In either [bin designer](../generators/README.md), choose **Snap labels** and select **Make matching label**. The planner fills in the system and socket width. Multiple sockets open in Quick edit.
+2. To start from Labels instead, select **+ New label** and match the socket using the table below. A 1 U label is 36 × 11 mm.
 3. Enter the text and choose an optional icon. Check the preview for overlap and missing characters. Set the quantity and select **Add label**.
 
 | Bin socket | Bin system | Underside grooves |

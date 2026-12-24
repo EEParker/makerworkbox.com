@@ -13,7 +13,7 @@ export function openSlicer(choices) {
       .slicer-picker :is(button,a,select) { display:flex; align-items:center; justify-content:center;
         width:100%; padding:9px; margin:8px 0 0; background:light-dark(white,#252b2f); color:light-dark(#075944,#96dec5); border:1px solid light-dark(#bfd3cc,#61787b);
         border-radius:7px; cursor:pointer; font:600 14px/1.4 system-ui; text-decoration:none }
-      .slicer-picker button.primary, .slicer-picker a:first-child {background:#086651;color:white}
+      .slicer-picker button.primary, .slicer-picker .slicer-links a:first-child {background:#086651;color:white}
       .slicer-picker button:disabled {opacity:.6;cursor:wait}
       .slicer-picker :is(button,a):hover {box-shadow:inset 0 0 0 1px #086651}
       .slicer-picker [hidden] { display:none }
@@ -21,13 +21,21 @@ export function openSlicer(choices) {
     <h2 id="slicer-title">Open in slicer</h2>
     <select aria-label="3MF project"></select>
     <p role="status">Checking direct links…</p>
-    <button type="button" class="primary" hidden>Prepare slicer links</button>
+    <button type="button" class="prepare primary" hidden>Prepare slicer links</button>
     <div class="slicer-links"></div>
     <button type="button" class="manual">Download 3MF for PrusaSlicer or Cura</button>
     <button type="button" class="close-picker">Close</button>`;
   const find = (selector) => dialog.querySelector(selector);
   const select = find('select'), status = find('p'), links = find('.slicer-links');
-  const prepare = find('.primary'), manual = find('.manual');
+  const prepare = find('.prepare'), manual = find('.manual');
+  const preferred = window.currentPrinter?.()?.slicer;
+  const desktop = { prusa: 'PrusaSlicer', cura: 'Cura' }[preferred];
+  if (desktop) {
+    manual.textContent = 'Download 3MF for ' + desktop;
+    manual.classList.add('primary');
+    prepare.classList.remove('primary');
+    status.after(manual);
+  }
   choices.forEach(({ title }, i) => select.add(new Option(title, String(i))));
   select.hidden = choices.length === 1;
   if (select.hidden) find('h2').textContent = 'Open in slicer · ' + choices[0].title;
@@ -72,7 +80,9 @@ export function openSlicer(choices) {
       const {key, ttl} = await response.json();
       if (!/^(?:[a-f0-9]{32}){1,2}$/.test(key) || ttl !== 300) throw Error('Invalid transfer response.');
       const url = location.origin + '/slicer/projects/' + key + '/' + name + '.3mf';
-      for (const [title, scheme] of [['OrcaSlicer','orcaslicer'], ['Bambu Studio','bambustudio'], ['Creality Print','crealityprintlink']]) {
+      const apps = [['OrcaSlicer','orcaslicer','orca'], ['Bambu Studio','bambustudio','bambu'], ['Creality Print','crealityprintlink','creality']];
+      apps.sort((a, b) => (b[2] === preferred) - (a[2] === preferred));
+      for (const [title, scheme] of apps) {
         const a = document.createElement('a');
         a.textContent = 'Open in ' + title;
         a.href = scheme + '://open?file=' + url;

@@ -1,3 +1,4 @@
+import { customBed } from './bed.js';
 import { normalizeProfile } from './compat.js';
 import { Zip, ZipDeflate, strToU8 } from '../bins/lib/fflate.js';
 
@@ -154,10 +155,21 @@ function partSettings(id, body) {
   );
 }
 
+// Strip the source machine preset before applying the custom bed.
+const machine = /^(printer_|print_settings_id|nozzle_diameter|extruder_type|printable_|wipe_tower_)/;
 function projectSettings(s, profiles, peel, depth, count) {
-  const pairs = profiles[s.printer];
+  const custom = s.printer === 'custom';
+  const pairs = profiles[custom ? 'x1c' : s.printer];
   const profile = { ...pairs['PLA-PETG'], ...pairs[s.body_material + '-' + peel] };
   profile.layer_height = profile.initial_layer_print_height = String(s.original_layer);
+  if (custom) {
+    for (const key of Object.keys(profile)) if (machine.test(key)) delete profile[key];
+    const [w,d] = s.bed_size.map((n,i)=>Math.max(n+10,s.printer_bed[i]));
+    Object.assign(profile,customBed(w,d,s.device));
+    profile.filament_settings_id = profile.filament_type.map((type,i) =>
+      profile.filament_is_support[i] === '1' ? 'Bambu Support For PLA/PETG' : 'Generic ' + type);
+    return normalizeProfile(profile);
+  }
   profile.wipe_tower_x = Array(count).fill(profile.wipe_tower_x[0]);
   // Reserve the rear strip on H3C. A front tower intersects large baseplates.
   const y = depth + 5;
@@ -172,7 +184,9 @@ export function project(state, s, presets, profiles, progress) {
   if (!plates.size || plates.size > 36) throw Error('Choose between 1 and 36 build plates.');
   const stream = archive();
   const { write, finish } = stream;
-  const preset = presets[s.printer];
+  const custom = s.printer === 'custom';
+  const bed = s.bed_size.map((n, i) => Math.max(n + 10, s.printer_bed?.[i] ?? 0));
+  const preset = custom ? { bed_size: s.bed_size, volume: [...bed, 1000] } : presets[s.printer];
   const split = preset.bed_size.map((max, i) => Math.min(max, s.bed_size[i]));
   if (split.some((n, i) => n !== s.bed_size[i]))
     state.warnings.push(

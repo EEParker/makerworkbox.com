@@ -5,7 +5,7 @@ import catalog from './catalog.json'
 
 const key = 'makerworkbox.labels.v1'
 const settingsKey = key + '.plate'
-function validate(item: Label): Label {
+export function validate(item: Label): Label {
   const base = emptyLabel()
   const l = {
     ...base,
@@ -248,6 +248,11 @@ export const api = {
     save([...library(), item])
     return item
   },
+  createMany: async (list: Label[]) => {
+    const items = list.map(stamp)
+    save([...library(), ...items])
+    return items
+  },
   update: async (id: string, l: Label) => {
     find(id)
     const item = stamp({ ...l, id })
@@ -337,9 +342,9 @@ export async function generate(model: Model, signal?: AbortSignal) {
       if (!(labelWidthMm(l) + 10 <= plate_x && amsFront + 11 + amsRear <= plate_y && plate_x <= 2000 && plate_y <= 2000))
         throw Error('Check the bed size. AMS labels need 5 mm on each side, 30 mm in front and 40 mm behind.')
     }
-    job = single(l, ams, false, fmt)
+    job = { ...single(l, ams, false, fmt), ...model.plate }
   }
-  return new Blob([await bytes(job, signal)], { type: fmt === 'stl' ? 'model/stl' : 'model/3mf' })
+  return new Blob([await bytes({ ...job, printer: window.currentPrinter?.() }, signal)], { type: fmt === 'stl' ? 'model/stl' : 'model/3mf' })
 }
 
 export function slicerChoice(title: string, name: string, model: Model) {

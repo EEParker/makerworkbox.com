@@ -1,3 +1,4 @@
+import { customBed } from '/gridclick/bed.js'
 import { zipSync, strToU8 } from '/bins/lib/fflate.js'
 const escape = (s) =>
   s
@@ -6,7 +7,7 @@ const escape = (s) =>
     .replaceAll('"', '&quot;')
     .replace(/[\x00-\x1f]/g, ' ')
 const meta = (key, v) => `<metadata key="${key}" value="${v}"/>`
-export function project(items, { placements, preview, ams }) {
+export function project(items, { placements, preview, ams, plate_x, plate_y, printer }) {
   let resources = '',
     build = '',
     objects = '',
@@ -64,7 +65,7 @@ export function project(items, { placements, preview, ams }) {
     )
     archive['Metadata/project_settings.config'] = strToU8(
       JSON.stringify({
-        // Leave the printer, bed, process and prime tower to the slicer.
+        ...customBed(plate_x ?? 250, plate_y ?? 250, printer),
         filament_diameter: colors.map(() => '1.75'),
         filament_is_support: colors.map(() => '0'),
         filament_colour: colors,

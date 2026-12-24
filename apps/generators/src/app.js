@@ -1,5 +1,6 @@
 import { designer } from './designer.js';
 import { parameters } from './model.js';
+import { bedWarning, labelButton } from './printer.js';
 const $ = (s) => document.querySelector(s);
 const steps = [
   ['dimensions', 'width', 'Width', 2, 7],
@@ -9,6 +10,10 @@ const steps = [
   ['chambers', 'rows', 'Rows', 1, 7],
   ['labelWidth', 'units', 'Label width (U)', 1, 7],
 ];
+const checkBed = bedWarning($('#bed-warning'));
+const showPlanner = labelButton($('#planner'), () => ({
+  system: 'gf', units: $('#units').valueAsNumber, texts: [],
+}));
 
 designer({
   steps,
@@ -20,7 +25,7 @@ designer({
     $('#socket').hidden = fields.style.value === 'disabled';
     $('#tape').hidden = !tape;
     $('#custom-tape').hidden = !tape || fields.ledge.value !== 'custom';
-    $('#planner').hidden = tape || !window.frameElement || !parent.document.querySelector('a[data-app][href="#labels"]');
+    showPlanner(false);
     const fillTape = tape && fields.position.value === 'fill';
     $('#labelWidth').hidden = fillTape;
     if ((fillTape || $('#socket').hidden) && !fields.units.validity.valid) fields.units.value = '1';
@@ -36,6 +41,7 @@ designer({
       }
     }
     const s = state();
+    checkBed(42 * s.width - 0.5, 42 * s.depth - 0.5);
     $('#lip-fit').hidden = s.lip === 'none';
     $('#top-fit').hidden = !s.relief;
     $('#summary').textContent = [s.width, s.depth, s.height].join(' × ') + ' U';
@@ -43,13 +49,14 @@ designer({
     $('#pitch').textContent = '42 mm grid · 7 mm height units, excluding lip';
     $('#size').textContent = $('#hint').textContent = '';
     const model = parameters(s);
+    showPlanner(s.style === 'cullenect');
     if (tape) {
       $('#size').textContent = model.label_relief[0] + ' × ' + +model.label_relief[1].toFixed(1) + ' mm inset';
       $('#hint').textContent = 'Cut ' + (s.ledge === 'custom' ? s.customTape : s.ledge) +
         ' mm tape to ' + (model.label_relief[0] - 0.5) + ' mm or shorter.';
     } else {
       $('#size').textContent = s.units + 'U label · ' + (42 * s.units - 6) + ' × 11 mm';
-      $('#hint').textContent = 'Cullenect V2 · Choose Gridfinity in Label Planner and match the label width.';
+      $('#hint').textContent = 'Cullenect V2 snap label';
     }
     return s;
   },

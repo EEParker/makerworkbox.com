@@ -13,6 +13,7 @@ import { Preview } from './components/Preview'
 import type { Label, PlateEstimate, PlateSettings } from './types'
 import { withDefaults } from './defaults'
 import { LabelGrid } from './components/LabelGrid'
+import { matching, onHandoff, printerNotes, takeHandoff, usePrinter, type Handoff } from './handoff'
 import { emptyLabel, labelTitle } from './types'
 
 const btn = 'rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-200 hover:border-slate-500 hover:text-white disabled:opacity-40'
@@ -32,7 +33,11 @@ export default function App() {
   const [allEstimate, setAllEstimate] = useState<PlateEstimate | null>(null)
   const [platePreview, setPlatePreview] = useState(false)
   const [checked, setChecked] = useState<Set<string>>(new Set())
-  const [plate, setPlate] = useState<PlateSettings>({ plate_x: 250, plate_y: 250, gap: 3 })
+  const [savedPlate, setPlate] = useState<PlateSettings>({ plate_x: 250, plate_y: 250, gap: 3 })
+  const printer = usePrinter()
+  // The shared printer sets the bed. The saved size returns when no printer is shared.
+  const plate = useMemo(() => printer ? { ...savedPlate, plate_x: printer.width, plate_y: printer.depth } : savedPlate,
+                        [savedPlate, printer])
   const [estimating, setEstimating] = useState(false)
   const [estimate, setEstimate] = useState<PlateEstimate | null>(null)
   const [busy, setBusy] = useState('')
@@ -41,7 +46,10 @@ export default function App() {
   const [newOpen, setNewOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const [ams, setAms] = useState(true)
+  const [ams, setAms] = useState(printer?.ams ?? true)
+  useEffect(() => { if (printer) setAms(printer.ams) }, [printer])
+  const [drafts, setDrafts] = useState<Label[]>([])
+  const [requests, setRequests] = useState<Handoff[]>([])
   const [accessoriesOpen, setAccessoriesOpen] = useState(false)
   const [activeTags, setActiveTags] = useState<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -62,19 +70,52 @@ export default function App() {
     return list
   }, [])
 
+  // Requests from the bin designers wait here while a dialog is open, so they never replace
+  // an unfinished edit or change the library underneath the quick edit grid.
+  const receive = useCallback(() => {
+    const request = takeHandoff()
+    if (request) setRequests(prev => [...prev, request])
+  }, [])
+  const dialogOpen = newOpen || bulkOpen || gridOpen || !!editing || accessoriesOpen || aboutOpen || platePreview
   useEffect(() => {
-    refresh(true).catch((e) => flash(`Could not load the library: ${e.message}`))
+    if (!requests.length) return
+    if (dialogOpen) { flash('Finish or close this first. Your matching labels open next.'); return }
+    const [request, ...rest] = requests
+    setRequests(rest)
+    const base = matching(withDefaults(api.defaults()), request)
+    if (request.texts.length) {
+      api.createMany(request.texts.map(text => ({
+        ...structuredClone(base), name: text, text1: { ...base.text1, text },
+      }))).then(created => {
+        setLabels(prev => [...prev, ...created])
+        setChecked(prev => new Set([...prev, ...created.map(l => l.id)]))
+        setSelectedId(created[0].id)
+        flash(`Added ${created.length} matching label${created.length === 1 ? '' : 's'}.`)
+      }).catch(e => flash(`Could not add labels: ${e.message}`))
+    } else if (request.count === 1) {
+      setDrafts([base])
+      setNewOpen(true)
+    } else {
+      setDrafts(Array.from({ length: request.count }, () => ({ ...structuredClone(base), id: crypto.randomUUID() })))
+      setGridOpen(true)
+    }
+  }, [requests, dialogOpen])
+
+  useEffect(() => {
+    const stop = onHandoff(receive)
+    refresh(true).catch((e) => flash(`Could not load the library: ${e.message}`)).then(receive)
     // Plate size is a property of your printer, so it shouldn't be re-entered every visit.
     api.settings().then((s) => { setPlate(s); settingsLoaded.current = true })
       .catch(() => { settingsLoaded.current = true })
-  }, [refresh])
+    return stop
+  }, [refresh, receive])
 
   // Persist plate settings after they settle, so typing a bed size isn't 3 writes per digit.
   useEffect(() => {
     if (!settingsLoaded.current) return      // don't save the defaults over the stored ones
-    const timer = setTimeout(() => { api.saveSettings(plate).catch(() => {}) }, 800)
+    const timer = setTimeout(() => { api.saveSettings(savedPlate).catch(() => {}) }, 800)
     return () => clearTimeout(timer)
-  }, [plate])
+  }, [savedPlate])
 
   // Plate estimate follows the checked set + plate settings.
   useEffect(() => {
@@ -300,18 +341,22 @@ export default function App() {
               <label className="font-semibold flex gap-2 items-center"><input type="checkbox" checked={ams} onChange={e=>setAms(e.target.checked)}/>Bambu AMS · Flush 3MF</label>
               <span className="text-slate-400">{ams?'Face down · Slot 1 white, slots 2–4 markings. Select your printer and check prime tower placement in the slicer.':'Use saved surfaces. For STL, choose raised or recessed text. Flush labels require a separate AMS plate.'}</span>
             </div>
+            {printerNotes(printer, ams).map(note => <p key={note} role="status" className="mb-2 text-xs text-amber-400">{note}</p>)}
             <div className="flex flex-wrap items-end gap-3">
               <div>
                 <div className="text-[11px] uppercase tracking-wide text-slate-400">Build plate</div>
                 <div className="mt-1 flex items-center gap-1 text-sm">
+                  {printer ? <span>{printer.name} · {printer.width} × {printer.depth}</span> : <>
                   <input className="w-16 rounded border border-slate-700 bg-slate-800 px-1.5 py-1 text-center" type="number"
-                         aria-label="Bed width (mm)" value={plate.plate_x} onChange={(e) => setPlate({ ...plate, plate_x: Number(e.target.value) })} />
+                         aria-label="Bed width (mm)" value={plate.plate_x} onChange={(e) => setPlate({ ...savedPlate, plate_x: Number(e.target.value) })} />
                   <span className="text-slate-500">×</span>
                   <input className="w-16 rounded border border-slate-700 bg-slate-800 px-1.5 py-1 text-center" type="number"
-                         aria-label="Bed depth (mm)" value={plate.plate_y} onChange={(e) => setPlate({ ...plate, plate_y: Number(e.target.value) })} />
+                         aria-label="Bed depth (mm)" value={plate.plate_y} onChange={(e) => setPlate({ ...savedPlate, plate_y: Number(e.target.value) })} />
+                  </>}
                   <span className="text-slate-500">mm · gap</span>
                   <input className="w-14 rounded border border-slate-700 bg-slate-800 px-1.5 py-1 text-center" type="number" step="0.5"
-                         value={plate.gap} onChange={(e) => setPlate({ ...plate, gap: Number(e.target.value) })} />
+                         aria-label="Gap (mm)" value={plate.gap} onChange={(e) => setPlate({ ...savedPlate, gap: Number(e.target.value) })} />
+                  {window.openPrinters && <button className={btn+' ml-1'} onClick={() => window.openPrinters?.()}>{printer ? 'Change printer' : 'Choose printer'}</button>}
                 </div>
               </div>
               <div className="text-sm text-slate-400">
@@ -330,25 +375,31 @@ export default function App() {
 
       </main>
 
-      {gridOpen && <LabelGrid labels={labels} close={()=>setGridOpen(false)} save={rows=>{
+      {gridOpen && <LabelGrid labels={labels} drafts={drafts} close={()=>{ setGridOpen(false); setDrafts([]) }} save={rows=>{
         setLabels(rows)
         setGridOpen(false)
+        if (drafts.length) {
+          setChecked(prev => new Set([...prev, ...drafts.map(l => l.id)]))
+          setSelectedId(drafts[0].id)
+          setDrafts([])
+        }
         flash('Saved labels and defaults.')
       }}/>}
 
       {newOpen && (
         <LabelDialog
           mode="create"
-          initial={withDefaults(api.defaults())}
+          initial={drafts[0] ?? withDefaults(api.defaults())}
           meta={meta}
           knownTags={knownTags}
-          onCancel={() => setNewOpen(false)}
+          onCancel={() => { setNewOpen(false); setDrafts([]) }}
           onSubmit={async (l) => {
             const created = await api.create(l)
             setLabels((prev) => [...prev, created])
             setChecked((prev) => new Set(prev).add(created.id))
             setSelectedId(created.id)
             setNewOpen(false)
+            setDrafts([])
             flash(`Added "${labelTitle(created)}".`)
           }}
         />

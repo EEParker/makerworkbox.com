@@ -16,6 +16,9 @@ const FOCUSABLE = [
  */
 export function useDialog(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
   const previouslyFocused = useRef<HTMLElement | null>(null)
+  // Callers pass inline callbacks. Rerunning the effect for each one would move focus mid-edit.
+  const close = useRef(onClose)
+  close.current = onClose
 
   useEffect(() => {
     previouslyFocused.current = document.activeElement as HTMLElement | null
@@ -29,7 +32,7 @@ export function useDialog(ref: React.RefObject<HTMLElement | null>, onClose: () 
 
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return
-      if (e.key === 'Escape') { onClose(); return }
+      if (e.key === 'Escape') { close.current(); return }
       if (e.key !== 'Tab' || !ref.current) return
 
       const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
@@ -52,5 +55,5 @@ export function useDialog(ref: React.RefObject<HTMLElement | null>, onClose: () 
       window.removeEventListener('keydown', onKey, true)
       previouslyFocused.current?.focus?.()
     }
-  }, [ref, onClose])
+  }, [ref])
 }

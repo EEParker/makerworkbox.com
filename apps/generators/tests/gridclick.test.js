@@ -197,3 +197,23 @@ test('GridClick stack limits, peel only and invalid combinations', () => {
   ])
     assert.throws(() => validate('export', { ...s, ...bad }, schema));
 });
+
+test('another printer exports its bed spacing without naming a machine preset', async () => {
+  const s = validate('export', {
+    ...schema.defaults, printer: 'custom', bed_size: [170, 170], printer_bed: [180, 180], plate_size: [252, 84],
+  }, schema);
+  const state = await render(s, noop, 'rust');
+  assert.ok(state.segments.length > 1);
+  const z = unzipSync(new Uint8Array(await project(state, s, schema.printers, profiles, noop).arrayBuffer()));
+  const settings = JSON.parse(strFromU8(z['Metadata/project_settings.config']));
+  assert.equal(settings.printer_model, 'Custom');
+  assert.deepEqual(settings.printable_area, ['0x0','180x0','180x180','0x180']);
+  assert.equal(settings.wipe_tower_x, undefined);
+  assert.deepEqual(settings.filament_settings_id, ['Generic PLA', 'Generic PETG']);
+  assert.equal(settings.layer_height, '0.2');
+  // Slicers space plates at 1.2 times the bed width.
+  const xs = [...strFromU8(z['3D/3dmodel.model']).matchAll(/<item [^>]*transform="1 0 0 0 1 0 0 0 1 (\S+)/g)].map((m) => +m[1]);
+  assert.ok(xs[0] >= 0 && xs[0] < 180);
+  assert.ok(xs[1] >= 216 && xs[1] < 396);
+  assert.ok(!state.warnings.some((w) => /preset|exceeds/.test(w)));
+});

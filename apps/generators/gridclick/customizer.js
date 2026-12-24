@@ -170,6 +170,32 @@ function applyOptions(settings) {
   syncControls();
 }
 
+// Presets are for 0.4 mm nozzles and stock beds. Anything else is a custom printer.
+function sharedSettings(p) {
+  const preset = printers[p.preset];
+  const stock = { x1c: [256, 256], x2d: [256, 256], h3c: [330, 320] }[p.preset];
+  if (preset && p.nozzle === 0.4 && p.width === stock[0] && p.depth === stock[1])
+    return { printer: p.preset, bed_size: preset.bed_size, printer_bed: defaults.printer_bed };
+  // Match the presets: 5 mm margins, with 35 mm behind for a prime tower.
+  return {
+    printer: 'custom',
+    bed_size: [Math.max(46, p.width - 10), Math.max(46, p.depth - (p.ams ? 40 : 10))],
+    printer_bed: [p.width, p.depth],
+  };
+}
+const dividesPlate = (layer) =>
+  layer >= 0.08 && layer <= 0.4 && Math.abs(4 / layer - Math.round(4 / layer)) < 1e-6;
+
+function usePrinter() {
+  const p = window.currentPrinter?.();
+  if (!p) return;
+  const next = sharedSettings(p);
+  writeField('printer', next.printer);
+  for (const name of ['bed_size', 'printer_bed'])
+    next[name].forEach((value, i) => writeField(`${name}_${i}`, value));
+  if (dividesPlate(p.layer)) writeField('original_layer', p.layer);
+}
+
 function readLocation() {
   const params = new URLSearchParams(location.search);
   function parse(value, type) {
@@ -179,6 +205,11 @@ function readLocation() {
     return value;
   }
   const settings = { ...defaults };
+  const shared = window.currentPrinter?.();
+  if (shared) {
+    if (!params.has('printer') && !params.has('bed_size')) Object.assign(settings, sharedSettings(shared));
+    if (!params.has('original_layer') && dividesPlate(shared.layer)) settings.original_layer = shared.layer;
+  }
   if (Object.hasOwn(printers, params.get('printer')))
     settings.bed_size = printers[params.get('printer')].bed_size;
   for (const [name, value] of Object.entries(settings)) {
@@ -215,7 +246,9 @@ function writeLocation(settings) {
     Object.entries(settings).filter(
       ([name, value]) =>
         (name === 'original_copies' ? settings.original_part === 'stack' : String(value) !== String(defaults[name])) ||
-        (name === 'bed_size' && settings.printer !== defaults.printer),
+        (name === 'bed_size' && settings.printer !== defaults.printer) ||
+        // A shared printer replaces the defaults, so a link must state its own.
+        (window.currentPrinter?.() && ['printer', 'bed_size', 'original_layer'].includes(name)),
     ),
   );
   if (byId('engine').value === 'scad')
@@ -241,8 +274,26 @@ function syncControls() {
     byId(`border-label-${index}`).textContent = `${edge} border`;
   });
   byId('stack-hint').hidden = field('original_part').value !== 'stack';
-  byId('printer-help').textContent =
-    field('printer').value === 'x2d'
+  const shared = window.currentPrinter?.();
+  const expected = shared && sharedSettings(shared);
+  const inUse = shared && expected.printer === field('printer').value &&
+    expected.bed_size.every((n, i) => n === field(`bed_size_${i}`).valueAsNumber);
+  field('printer').querySelector('[value=custom]').textContent =
+    expected?.printer === 'custom' ? shared.name : 'Other printer';
+  const notes = [];
+  if (shared && !inUse) notes.push(`These settings differ from your shared printer, ${shared.name}.`);
+  if (inUse) {
+    if (shared.nozzle !== 0.4) notes.push(`The joints are designed for a 0.4 mm nozzle. Print a joint sample with your ${shared.nozzle} mm nozzle first.`);
+    if (!dividesPlate(shared.layer)) notes.push(`${shared.layer} mm layers don’t divide the 4 mm plate evenly, so this uses ${field('original_layer').value} mm.`);
+    if (field('original_part').value === 'stack' && !shared.ams && shared.preset !== 'x2d')
+      notes.push('Stacks print two materials. Your printer has no multicolor unit.');
+  }
+  showNotice('printer-warning', notes.join('\n'));
+  byId('shared-printer').hidden = !window.openPrinters;
+  byId('shared-printer').textContent = shared ? 'Change shared printer' : 'Choose shared printer';
+  byId('printer-help').textContent = field('printer').value === 'custom'
+    ? 'Choose the printer in your slicer before slicing. The bed area leaves space for margins' + (shared && !shared.ams ? '.' : ' and a prime tower.')
+    : field('printer').value === 'x2d'
       ? 'Uses the area shared by both X2D nozzles, with space for a prime tower.'
       : 'Presets allow space for bed margins and a prime tower.';
 }
@@ -322,6 +373,7 @@ async function run(action) {
   if (working || !form.reportValidity()) return;
   const settings = readOptions();
   writeLocation(settings);
+  if (settings.printer === 'custom') settings.device = window.currentPrinter?.();
   const current = revision;
   working = true;
   previewButton.disabled = exportButton.disabled = true;
@@ -426,9 +478,12 @@ form.addEventListener('change', (event) => {
   if (!defaults || stackFields.has(event.target.name)) return;
   const name = event.target.name;
   if (name === 'printer' && printers[event.target.value]) {
-    printers[event.target.value].bed_size.forEach((value, index) =>
-      writeField(`bed_size_${index}`, value),
-    );
+    const shared = window.currentPrinter?.();
+    const mine = shared && sharedSettings(shared);
+    const next = mine?.printer === event.target.value ? mine
+      : { bed_size: printers[event.target.value].bed_size, printer_bed: defaults.printer_bed };
+    for (const key of ['bed_size', 'printer_bed'])
+      next[key].forEach((value, index) => writeField(`${key}_${index}`, value));
   }
   if (PLAN_FIELDS.test(name) && name !== 'original_segment') setSegments([], -1);
   syncControls();
@@ -440,6 +495,14 @@ form.addEventListener('submit', (event) => {
   run(event.submitter?.value || 'preview');
 });
 
+byId('shared-printer').addEventListener('click', () => window.openPrinters());
+window.addEventListener('printerchange', () => {
+  if (!defaults) return;
+  usePrinter();
+  setSegments([], -1);
+  syncControls();
+  invalidate();
+});
 byId('top').addEventListener('click', () => viewer?.setView('top'));
 byId('angle').addEventListener('click', () => viewer?.setView('angle'));
 initialize();

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import catalog from '../catalog.json'
 import { applySetting, changeDefaults, defaultsFor, different, settings } from '../defaults'
@@ -12,15 +12,18 @@ const options = {
   surface: {flush:'Flush',emboss:'Raised',deboss:'Recessed'},
 }
 
-export function LabelGrid({ labels, close, save }: {
-  labels:Label[], close:()=>void, save:(rows:Label[])=>void
+export function LabelGrid({ labels, drafts = [], close, save }: {
+  labels:Label[], drafts?:Label[], close:()=>void, save:(rows:Label[])=>void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [rows, setRows] = useState(labels)
+  const [rows, setRows] = useState([...labels, ...drafts])
   const [defaults, setDefaults] = useState(api.defaults)
   const originalDefaults = useRef(defaults)
   const [error,setError] = useState('')
   useDialog(ref,close)
+  useEffect(() => {
+    if (drafts.length) ref.current?.querySelector<HTMLInputElement>(`[aria-label="Row ${labels.length+1} text1"]`)?.focus()
+  }, [])
   function replace(row:Label) {
     setRows(prev => prev.map(l => l.id === row.id ? row : l))
   }
@@ -49,6 +52,7 @@ export function LabelGrid({ labels, close, save }: {
       className="label-grid flex max-h-full w-full max-w-[98rem] flex-col rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl sm:p-5">
       <h2 className="text-lg font-semibold">Quick edit &amp; defaults</h2>
       <p className="my-2 text-sm text-slate-400">Defaults apply to new labels and matching cells. Highlighted cells have overrides. Use ↶ to reset one.</p>
+      {drafts.length > 0 && <p className="mb-2 text-sm font-semibold">{drafts.length} new labels for your bin are at the end. Enter their text, then save. Cancel discards them.</p>}
       <div className="min-h-0 overflow-auto">
         <fieldset className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-800 p-3">
           <legend className="font-semibold">Library defaults</legend>

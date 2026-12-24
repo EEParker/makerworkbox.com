@@ -148,6 +148,7 @@ export function renderer(archive, schema, loadRust, factory = openScad) {
           (k) =>
             ![
               'printer',
+              'printer_bed',
               'body_material',
               'peel_material',
               'original_segment',
