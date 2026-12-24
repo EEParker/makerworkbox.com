@@ -12,7 +12,7 @@
   <header>
     <svg viewBox="0 0 32 32" width="35" height="35" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 13 16 6l14 7-14 7zM2 18l14 7 14-7M9 9.5l14 7M23 9.5l-14 7"/></svg>
     <div><h1>Baseplates</h1><small>Gridfinity · Interlocking drawer plates</small></div>
-    <a class="button secondary" href="./model.zip" download>Model source</a>
+    <button form="settings" value="export" type="submit" id="export-button" disabled>Build 3MF project</button>
   </header>
   <main>
     <details class="samples">
@@ -42,6 +42,7 @@
               <select name="alignment_1"><option value="0" selected>Front</option><option value="0.5">Center</option><option value="1">Back</option></select>
             </label>
           </div>
+          <details><summary>Advanced borders and chamfers</summary>
           <div id="manual-border-controls" hidden>
             <div class="pair">
               <label><span id="border-label-0">Width border</span> <small>mm</small><input name="manual_border_0" type="number" min="0" max="858" step="any" placeholder="Auto" aria-describedby="border-hint"></label>
@@ -56,6 +57,7 @@
             <label>Outer chamfer <small>mm</small><input name="original_chamfer" type="number" min="0" max="0.4" step="0.05" value="0.3" aria-describedby="chamfer-hint" required></label>
           </div>
           <p class="hint" id="chamfer-hint">Chamfers the top and bottom outer edges and protects the joint roots. Set to 0 to turn off.</p>
+          </details>
         </fieldset>
 
         <fieldset>
@@ -160,7 +162,6 @@
         <div class="actions">
           <button type="button" id="cancel" hidden>Cancel</button>
           <button form="settings" value="preview" type="submit" id="preview-button" class="secondary" disabled>Update preview</button>
-          <button form="settings" value="export" type="submit" id="export-button" disabled>Build 3MF project</button>
         </div>
         <details id="performance" hidden>
           <summary id="timing"></summary>

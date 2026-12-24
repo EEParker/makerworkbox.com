@@ -14,7 +14,7 @@ a { color: inherit; }
 header { display:flex; align-items:center; gap:12px; padding:12px 22px; background:light-dark(white,#252b2f); border-bottom:1px solid var(--line) }
 header svg { color:light-dark(var(--accent),#96dec5); flex-shrink:0 }
 header small { color:var(--muted); font-size:12px }
-header a { margin-left:auto; flex-shrink:0 }
+header #export-button { margin-left:auto; flex-shrink:0 }
 h1 { font-size:19px; margin:0; letter-spacing:-.6px; line-height:1.2 }
 main { padding:0 18px 28px; }
 .samples {margin:14px 0;color:var(--muted);font-size:13px}
