@@ -709,6 +709,48 @@ for(const [s,part,bounds,hardware] of [
   });
 }
 
+// Find the lowest horizontal surface above the sheet at a point in lid coordinates.
+function coverStart(mesh, x, y, resume) {
+  const stl = new DataView(mesh.buffer, mesh.byteOffset, mesh.byteLength);
+  let lowest = Infinity;
+  for (let offset = 96; offset + 36 <= stl.byteLength; offset += 50) {
+    const read = (n) => stl.getFloat32(offset + n, true);
+    const z = read(8);
+    if (z < resume - 0.001 || z >= lowest || z !== read(20) || z !== read(32)) continue;
+    const sides = [0, 12, 24].map((a) => {
+      const b = (a + 12) % 36;
+      return (read(b) - read(a)) * (y - read(a+4)) - (read(b+4) - read(a+4)) * (x - read(a));
+    });
+    if (sides.every(n => n >= 0) || sides.every(n => n <= 0)) lowest = z;
+  }
+  return lowest;
+}
+
+for (const [width, depth, stack, bars, layer] of [
+  [3, 2, false, true, 0.2], [2, 3, false, true, 0.28],
+  [3, 2, true, false, 0.2], [2, 1, false, true, 0.2], [1, 1, false, false, 0.2],
+]) {
+  test('acrylic resume rails '+width+'x'+depth+' stack='+stack, async () => {
+    const s = {...clearLid, width, depth, stack, bars, layer, label:false};
+    const {Panel_X, Panel_Y, Resume_Z} = panel(s).defs;
+    const log = [], print = line => log.push(line);
+    const {mesh} = makeCase(await createOpenSCAD({print,printErr:print}), models, null, s, 'top', log);
+    checkMesh(mesh);
+    const horizontal = width === 3 || width === 1;
+    const check = (x, y, delay) => {
+      const z = coverStart(mesh, x, y, Resume_Z);
+      assert(Math.abs(z - Resume_Z - delay*layer) < 0.001, [x,y,z,delay].join(','));
+    };
+    check(7, Panel_Y/2-1, horizontal ? 0 : 1);
+    check(Panel_X/2-1, 7, horizontal ? 1 : 0);
+    if (bars) {
+      const half = (horizontal ? Panel_X : Panel_Y)/2;
+      for (let i = -half+0.1; i < half; i += 1) horizontal ? check(i,0,0) : check(0,i,0);
+      if (depth > 1) horizontal ? check(21,7,1) : check(7,21,1);
+    }
+  });
+}
+
 import {panel} from '../dist/bins/cases/panel.js';
 test('one acrylic sheet, pocket depth and slicer pause track actual layer height',()=>{
   const cut=panel(clearLid);
