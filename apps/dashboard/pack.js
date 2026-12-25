@@ -208,7 +208,7 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     config +=
       '<plate>' +
       meta('plater_id', i + 1) +
-      meta('plater_name', name + ' ' + (i + 1)) +
+      meta('plater_name', name.includes('Pause after layer')?name:name + ' ' + (i + 1)) +
       meta('locked', false);
     for (const { id, x, y, z, rotate } of items) {
       const n = counts.get(id) || 0;

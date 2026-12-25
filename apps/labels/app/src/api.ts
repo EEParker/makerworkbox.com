@@ -241,11 +241,22 @@ export const api = {
     if(printer){plate.plate_x=printer.width;plate.plate_y=printer.depth}
     const base=withDefaults(getDefaults())
     const surface=printer?.ams===false && base.surface==='flush'?'emboss':base.surface
-    const labels=items.map(({text,units})=>validate({...base,id:crypto.randomUUID(),name:text,target:'gridfinity',surface,width_u:units,text1:{...base.text1,text}}))
-    const plan=layout({...plate,label_ids:[],ams_flush:surface==='flush'},labels)
-    if(!plan.fits) throw Error(plan.message)
-    return {kind:'labels',name:'Case bin labels',width:plate.plate_x,depth:plate.plate_y,
-      blob:new Blob([await bytes({...plan,printer,plate:true})],{type:'model/3mf'})}
+    const labels=items.map(({text,units})=>validate({...base,id:crypto.randomUUID(),name:text,target:'gridfinity',qty:1,surface,width_u:units,text1:{...base.text1,text}}))
+    const jobs=[]
+    while(labels.length){
+      const settings={...plate,label_ids:[],ams_flush:surface==='flush',surface}
+      let count=1,plan=layout(settings,labels.slice(0,1))
+      if(!plan.fits)throw Error(plan.message)
+      while(count<labels.length){
+        const next=layout(settings,labels.slice(0,count+1))
+        if(!next.fits)break
+        count++;plan=next
+      }
+      jobs.push({kind:'labels',name:'Case bin labels '+(jobs.length+1),width:plate.plate_x,depth:plate.plate_y,
+        blob:new Blob([await bytes({...plan,printer,plate:true})],{type:'model/3mf'})})
+      labels.splice(0,count)
+    }
+    return jobs
   },
   async nameplate(item:Label, plate:PlateSettings) {
     const label=validate(item)

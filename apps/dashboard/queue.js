@@ -104,7 +104,12 @@ export function queue({ body, open, note }) {
     <progress aria-label="Batch generation" hidden></progress><div id="result"></div>
     <p>Bins use a 5 mm edge margin and 4 mm gaps. Labels and baseplate segments keep their own plates. Custom projects default to a 180 mm build height without a shared printer. Check the printer, filament slots, purge towers and exclusion zones in your slicer.</p>`;
   status(message);
-  if (!jobs.length) $('#jobs').innerHTML = '<p class="card">Your queue is empty.</p>';
+  if(jobs.some(j=>j.pauseLayer)){
+ const warning=document.createElement('p');
+ warning.textContent='Add the pause shown on each lid plate manually in your slicer.'+(jobs.some(j=>j.pauseLayer&&j.pauseLayer!==0.2)&&jobs.some(j=>j.kind==='labels')?' Check label detail at this layer height or print labels separately at 0.2 mm.':'');
+ $('#jobs').before(warning)
+ }
+ if (!jobs.length) $('#jobs').innerHTML = '<p class="card">Your queue is empty.</p>';
   function clear() {
     invalidate();
     $('#result').replaceChildren();

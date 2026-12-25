@@ -135,7 +135,7 @@ window.designInterior = ({ width, depth, bottom }) => {
   const area = { width: width * 42, depth: depth * 42, height: Math.min(20, bottom), interior: true };
   if (
     plan.bins.length &&
-    !plan.interior &&
+    plan.profile==='gf'&&!plan.interior &&
     !confirm('Use this layout for the case? Its dimensions and bin height will change.')
   )
     return;

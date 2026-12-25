@@ -1,3 +1,4 @@
+import { pocket } from './pocket.js';
 import { footprint } from '../footprint.js';
 import { panel } from './panel.js';
 import {
@@ -42,6 +43,15 @@ window.addEventListener('printerchange', () => {
 });
 let insert,
   savedInsert = args.get('nameplate');
+const savePocket = pocket(
+  $('case-insert'),
+  args,
+  () => s,
+  () => {
+    history.replaceState(null, '', '?' + designQuery());
+    window.recordDesign?.();
+  },
+);
 function designQuery() {
   const params = new URLSearchParams({ ...s, part, followLayer });
   if (insert) {
@@ -52,6 +62,7 @@ function designQuery() {
       JSON.stringify({ target, nameplate, text1, text2, fastener, hardware, surface, text_color, name }),
     );
   } else if (savedInsert) params.set('nameplate', savedInsert);
+  savePocket(params);
   return params;
 }
 window.applyNameplate = (label, mesh, project, plate) => {
@@ -118,7 +129,7 @@ $('plan-case').onclick = () => {
 $('queue-case').onclick = () => buildSet(true, true);
 if (embedded) {
   const resume = () => {
-    if (parent.location.hash === '#cases' && (returning || previewOnly(part))) {
+    if (parent.location.hash === '#cases' && returning) {
       returning = false;
       part = 'assembled_open';
       refresh(0);
@@ -153,14 +164,23 @@ async function paintBins(display, id) {
         key = JSON.stringify(c);
       if (!meshes.has(key)) {
         const mesh = await new Promise((resolve, reject) => {
+          const alarm = setTimeout(
+            () => reject(Error('Bin preview timed out. Try a simpler layout.')),
+            60000,
+          );
           stopBins = () => {
+            clearTimeout(alarm);
             w.terminate();
             resolve(null);
           };
           w.onmessage = ({ data }) => {
+            if (!data.stage) clearTimeout(alarm);
             if (!data.stage) data.error ? reject(Error(data.error)) : resolve(data.mesh);
           };
-          w.onerror = () => reject(Error('Could not render the interior.'));
+          w.onerror = () => {
+            clearTimeout(alarm);
+            reject(Error('Could not render the interior.'));
+          };
           w.postMessage(c);
         });
         if (id !== revision) return;
@@ -170,7 +190,11 @@ async function paintBins(display, id) {
         bytes: meshes.get(key),
         x: (bin.x + (c.width - s.width) / 2) * 42,
         y: ((s.depth - c.depth) / 2 - bin.y) * 42,
-        z: 3 + (s.base === 'minimal' ? 0 : 2.4) + ($('explode').checked ? s.bottom * 7 : 0),
+        z:
+          3 -
+          (s.stack ? 3.4 : 0) +
+          (s.base === 'minimal' ? 0 : 2.4) +
+          ($('explode').checked ? s.bottom * 3.5 : 0),
         color: c.bodyColor || '#409085',
       });
     }
@@ -271,7 +295,10 @@ function setup() {
   interiorState();
   $('assembly').hidden = !previewOnly(part);
   if (part === 'assembled_closed') $('opening').value = 0;
-  else if (+$('opening').value === 0) $('opening').value = 120;
+  else if (+$('opening').value === 0) {
+    $('opening').value = 120;
+    cache.delete('assembled_open');
+  }
   $('degrees').textContent = $('opening').value + '°';
   const defs = parameters(s, 'bottom');
   kit = { bottom: 1, top: 1, latch: s.width <= 2 ? 1 : 2 };
@@ -391,7 +418,10 @@ async function show() {
       $('scene').hidden = false;
       views.forEach((v) => v.setAttribute('aria-pressed', String(v.dataset.view === 'iso')));
       display.view('iso');
-      if (previewOnly(part) && $('show-bins').checked) await paintBins(display, id);
+      if (previewOnly(part) && $('show-bins').checked)
+        paintBins(display, id).catch((err) => {
+          if (id === revision) $('interior-note').textContent = err.message;
+        });
       if (id !== revision) return;
     } else {
       $('notice').hidden = false;
@@ -587,6 +617,29 @@ async function buildSet(queue, withBins = false) {
     const planned = withBins ? interior() : [],
       printer = JSON.stringify(window.currentPrinter?.());
     if (withBins && !planned.length) throw Error('Design the case interior first.');
+    const grouped = new Map(),
+      labels = [],
+      plates = [];
+    for (const bin of planned) {
+      const key = JSON.stringify(bin.settings);
+      if (!grouped.has(key))
+        grouped.set(key, {
+          kind: 'bin',
+          model: 'bins',
+          name: 'Interior · ' + bin.settings.width + ' × ' + bin.settings.depth,
+          settings: bin.settings,
+          qty: 0,
+        });
+      grouped.get(key).qty++;
+      if (bin.text?.trim() && bin.settings.style === 'cullenect')
+        labels.push({ text: bin.text, units: bin.settings.units });
+    }
+    if (labels.length) {
+      status('Preparing label plates…', true);
+      const { caseLabels } = await import('/labels/nameplate.js');
+      plates.push(...(await caseLabels(labels)));
+      if (id !== revision) return;
+    }
     const list = [attribution, '', $('hardware').textContent, ''];
     if (s.window) {
       list.push(panel(s).note, '');
@@ -615,22 +668,7 @@ async function buildSet(queue, withBins = false) {
       });
     }
     if (withBins) {
-      const labels = [];
-      for (const bin of planned) {
-        jobs.push({
-          kind: 'bin',
-          model: 'bins',
-          name: 'Interior · ' + (bin.text || 'Bin'),
-          settings: bin.settings,
-          qty: 1,
-        });
-        if (bin.text?.trim() && bin.settings.style === 'cullenect')
-          labels.push({ text: bin.text, units: bin.settings.units });
-      }
-      if (labels.length) {
-        const { caseLabels } = await import('/labels/nameplate.js');
-        jobs.push(await caseLabels(labels));
-      }
+      jobs.push(...grouped.values(), ...plates);
       if (JSON.stringify(planned) !== JSON.stringify(interior()))
         throw Error('Layout changed. Queue the case again.');
     }

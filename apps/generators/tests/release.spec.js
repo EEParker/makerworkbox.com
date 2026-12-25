@@ -60,3 +60,42 @@ test('presets, undo, redo and mesh inspection', async ({ page }) => {
   await expect(page.locator('#mass')).toContainText('min');
   await expect(page.locator('#draft svg')).toHaveCount(1);
 });
+test('insert retains a local SVG, exports its pocket and rejects a missing profile', async ({
+  page,
+}) => {
+  await page.goto('/bins/cases/?width=2&depth=2');
+  await page.click('#case-insert');
+  const status = page.locator('dialog[open] [role=status]');
+  await page
+    .getByLabel('Pocket profile')
+    .setInputFiles({
+      name: 'part.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="10mm" viewBox="0 0 20 10"><rect width="20" height="10"/></svg>',
+      ),
+    });
+  await expect(status).toContainText('20 × 10 mm', { timeout: 12000 });
+  await page.reload();
+  await page.click('#case-insert');
+  await expect(status).toContainText('83 × 83 × 12 mm', { timeout: 12000 });
+  const dl = page.waitForEvent('download');
+  await page.click('[data-format=stl]');
+  const bytes = readFileSync(await (await dl).path());
+  const { measure } = await import('../../dashboard/measure.js');
+  expect(measure(bytes).volume).toBeCloseTo(
+    (83 * 83 - 64 + 512 * Math.sin(Math.PI / 32)) * 12 - (200 + 18 + 0.09 * Math.PI) * 10,
+    0,
+  );
+  await page
+    .getByLabel('Pocket profile')
+    .setInputFiles({ name: 'part.stl', mimeType: 'model/stl', buffer: bytes });
+  await expect(status).toContainText('Reduce its width');
+  await page.getByLabel('Profile width', { exact: false }).fill('30');
+  await page.click('#render-pocket');
+  await expect(status).toContainText('30 × 30 mm');
+  await page.goto('/bins/cases/?profileId=missing');
+  await page.click('#case-insert');
+  await expect(status).toContainText('missing');
+  await expect(page.locator('[data-format="3mf"]')).toBeDisabled();
+});
