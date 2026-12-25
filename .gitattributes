@@ -1,3 +1,4 @@
 * text=auto eol=lf
 *.wasm binary
 *.pdf binary
+*.af binary
