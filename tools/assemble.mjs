@@ -1,3 +1,4 @@
+import {offline} from './offline.mjs';
 import { prepareExamples } from './scad-examples.mjs';
 import { build } from '../apps/labels/app/node_modules/vite/dist/node/index.js';
 import { cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
@@ -40,7 +41,7 @@ for (const page of ['index', 'gridclick/index', 'bins/index', 'bins/cases/index'
   writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', () => icons + shared + '</head>'));
 }
 
-for(const file of ['bench.js','bench.css','measure.js'])cpSync('apps/dashboard/'+file,'dist/'+file);
+for(const file of ['offline.js','bench.js','bench.css','measure.js'])cpSync('apps/dashboard/'+file,'dist/'+file);
 for(const page of ['gridclick/index','bins/index','bins/cases/index','bins/storehouse']){
  const f='dist/'+page+'.html';
  writeFileSync(f,readFileSync(f,'utf8').replace('</head>','<link rel="stylesheet" href="/bench.css"></head>').replace('</body>','<script type="module" src="/bench.js"></script></body>'))
@@ -57,3 +58,4 @@ writeFileSync(about, readFileSync(about, 'utf8').replace(
   'Planner MIT license</a>',
   'Planner MIT license</a> · <a href="/labels/licenses.txt">Label fonts and libraries</a>',
 ));
+offline();

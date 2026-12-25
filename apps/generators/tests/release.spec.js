@@ -66,15 +66,13 @@ test('insert retains a local SVG, exports its pocket and rejects a missing profi
   await page.goto('/bins/cases/?width=2&depth=2');
   await page.click('#case-insert');
   const status = page.locator('dialog[open] [role=status]');
-  await page
-    .getByLabel('Pocket profile')
-    .setInputFiles({
-      name: 'part.svg',
-      mimeType: 'image/svg+xml',
-      buffer: Buffer.from(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="10mm" viewBox="0 0 20 10"><rect width="20" height="10"/></svg>',
-      ),
-    });
+  await page.getByLabel('Pocket profile').setInputFiles({
+    name: 'part.svg',
+    mimeType: 'image/svg+xml',
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="10mm" viewBox="0 0 20 10"><rect width="20" height="10"/></svg>',
+    ),
+  });
   await expect(status).toContainText('20 × 10 mm', { timeout: 12000 });
   await page.reload();
   await page.click('#case-insert');
@@ -98,4 +96,42 @@ test('insert retains a local SVG, exports its pocket and rejects a missing profi
   await page.click('#case-insert');
   await expect(status).toContainText('missing');
   await expect(page.locator('[data-format="3mf"]')).toBeDisabled();
+});
+test('a fresh offline tab can generate parts and excludes transfer paths', async ({ page, context }) => {
+  test.setTimeout(120000);
+  await page.goto('/');
+  await page.click('#offline');
+  await expect(page.locator('#offline-note')).toContainText('Available offline', { timeout: 65000 });
+  const keys = await page.evaluate(async () =>
+    Promise.all(
+      (await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)),
+    ),
+  );
+  expect(keys.flat().length).toBeGreaterThan(100);
+  expect(keys.flat().some((s) => s.includes('?') || s.includes('/slicer/'))).toBeFalsy();
+  await context.setOffline(true);
+  const tab = await context.newPage();
+  for (const path of [
+    '/',
+    '/bins/',
+    '/bins/storehouse.html',
+    '/bins/cases/?width=2&depth=2',
+    '/gridclick/',
+    '/cut-optimizer/',
+    '/labels/',
+    '/cad/?embed=site',
+  ]) {
+    await tab.goto(path);
+    await expect(tab.locator('body')).not.toBeEmpty();
+    if (path.startsWith('/bins/cases'))
+      await expect(tab.locator('#status')).toHaveText('Ready', { timeout: 18000 });
+    if (path === '/bins/' || path.includes('storehouse')) {
+      await expect(tab.locator('#stl')).toBeEnabled({ timeout: 15000 });
+      const out = tab.waitForEvent('download');
+      await tab.click('#stl');
+      expect((await out).suggestedFilename()).toMatch(/stl$/);
+    }
+    if (path.startsWith('/cad/'))
+      await expect(tab.locator('canvas').first()).toBeAttached({ timeout: 12000 });
+  }
 });
