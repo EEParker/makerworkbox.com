@@ -27,7 +27,7 @@ function frameMask(model, { z, range, left, right }, cut, keep) {
   );
   return keep(cap.add(skin));
 }
-async function split(bytes, { cut, frame }, preview) {
+async function split(bytes, { cut, frame }, preview, previewOnly = false) {
   if (!module) {
     const { default: init } = await import('../gridclick/manifold.js');
     module = await init();
@@ -74,6 +74,7 @@ async function split(bytes, { cut, frame }, preview) {
             (_, i) => points[faces[Math.floor(i / 3)] * 3 + (i % 3)],
           ),
         );
+      if (previewOnly) return;
       const xml = ['<mesh><vertices>'];
       for (let i = 0; i < points.length; i += 3)
         xml.push(`<vertex x="${points[i]}" y="${points[i + 1]}" z="${points[i + 2]}"/>`);
@@ -85,6 +86,11 @@ async function split(bytes, { cut, frame }, preview) {
   } finally {
     for (const part of new Set([model, ...parts, ...temporaries])) part.delete();
   }
+}
+export async function filamentMeshes(bytes, palette) {
+  const preview = [];
+  await split(bytes, palette, preview, true);
+  return preview;
 }
 export async function colored3mf(bytes, palette, printer, preview) {
   const meshes = await split(bytes, palette, preview);

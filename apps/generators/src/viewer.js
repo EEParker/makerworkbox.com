@@ -48,6 +48,7 @@ export function viewer(host, elevation = 0.93) {
   scene.add(contents);
   function clearContents() {
     for (const child of contents.children) {
+      child.dispose?.();
       child.geometry.dispose();
       child.material.dispose();
     }
@@ -93,21 +94,27 @@ export function viewer(host, elevation = 0.93) {
     view,
     interiors(items) {
       clearContents();
-      for (const { bytes, x, y, z, color, preview, palette } of items) {
+      const groups = new Map();
+      for (const item of items) {
+        if (!groups.has(item.bytes)) groups.set(item.bytes, []);
+        groups.get(item.bytes).push(item);
+      }
+      for (const group of groups.values()) {
+        const { bytes, preview, palette, color } = group[0];
         const geometry = previewGeometry(bytes, preview, palette);
         geometry.computeBoundingBox();
         const c = geometry.boundingBox.getCenter(new T.Vector3());
-        geometry.translate(x - c.x, y - c.y, z - geometry.boundingBox.min.z);
-        contents.add(
-          new T.Mesh(
-            geometry,
-            new T.MeshStandardMaterial({
-              color: preview ? 0xffffff : color,
-              vertexColors: !!preview,
-              roughness: 0.7,
-            }),
-          ),
-        );
+        const material = new T.MeshStandardMaterial({
+          color: preview ? 0xffffff : color,
+          vertexColors: !!preview,
+          roughness: 0.7,
+        });
+        const batch = new T.InstancedMesh(geometry, material, group.length);
+        const matrix = new T.Matrix4();
+        group.forEach(({ x, y, z }, i) => {
+          batch.setMatrixAt(i, matrix.makeTranslation(x - c.x, y - c.y, z - geometry.boundingBox.min.z));
+        });
+        contents.add(batch);
       }
       draw();
     },

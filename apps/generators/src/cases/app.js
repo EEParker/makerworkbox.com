@@ -165,17 +165,42 @@ function interiorState() {
     return [];
   }
 }
+// Keep the rendered STLs when the lid angle or bin positions change.
+// A second, per-frame map also deduplicates oversized layouts within one draw.
+const meshCache = new Map();
+const cacheLimit = 24 * 1024 * 1024;
+let meshBytes = 0;
+function rememberMesh(key, mesh) {
+  const bytes = mesh.bytes.byteLength + (mesh.preview ?? []).reduce((n, a) => n + a.byteLength, 0);
+  if (bytes > cacheLimit) return;
+  while (meshBytes + bytes > cacheLimit) {
+    const oldest = meshCache.keys().next().value;
+    meshBytes -= meshCache.get(oldest).size;
+    meshCache.delete(oldest);
+  }
+  meshBytes += bytes;
+  meshCache.set(key, { mesh, size: bytes });
+}
 async function paintBins(display, id) {
   const bins = interiorState();
   if (!bins.length) return;
-  const w = new Worker('../worker.js?model=bins', { type: 'module' }),
-    meshes = new Map(),
-    items = [];
+  const meshes = new Map(),
+    items = [],
+    started = performance.now();
+  let w,
+    built = 0;
   try {
     for (const bin of bins) {
       const c = bin.settings,
         key = JSON.stringify(c);
+      const hit = meshCache.get(key);
+      if (!meshes.has(key) && hit) {
+        meshCache.delete(key);
+        meshCache.set(key, hit);
+        meshes.set(key, hit.mesh);
+      }
       if (!meshes.has(key)) {
+        w ??= new Worker('../worker.js?model=bins', { type: 'module' });
         const mesh = await new Promise((resolve, reject) => {
           const alarm = setTimeout(
             () => reject(Error('Bin preview timed out. Try a simpler layout.')),
@@ -200,6 +225,8 @@ async function paintBins(display, id) {
           w.postMessage({ ...c, interior: true });
         });
         if (id !== revision) return;
+        rememberMesh(key, mesh);
+        built++;
         meshes.set(key, mesh);
       }
       items.push({
@@ -216,8 +243,15 @@ async function paintBins(display, id) {
       });
     }
     display.interiors(items);
+    window.printModel.interior = {
+      count: bins.length,
+      unique: meshes.size,
+      built,
+      cacheBytes: meshBytes,
+      elapsedMs: performance.now() - started,
+    };
   } finally {
-    w.terminate();
+    w?.terminate();
     if (id === revision) stopBins = null;
   }
 }
@@ -267,7 +301,9 @@ function settings() {
   );
   $('bin-hold').hidden = !o.stack;
   $('bin-fit').textContent = o.holdBins
-    ? 'Hollow rims fit inside ' + o.bottom + ' U bins with stacking lips. Shorter bins can move.' +
+    ? 'Hollow rims fit inside ' +
+      o.bottom +
+      ' U bins with stacking lips. Shorter bins can move.' +
       (o.window ? ' Each socket has a clear center.' : '')
     : 'Leave space above the bins. The outside still accepts Gridfinity bins.';
   $('panel').hidden = !o.window;
@@ -526,7 +562,10 @@ form.oninput = (e) => {
   if (!previewOnly(part) && ['clips', 'handle', 'latch', 'label', 'stack'].includes(e.target.name))
     part = 'assembled_open';
   if (['text', 'size'].includes(e.target.name)) part = 'label';
-  if (['window', 'bars', 'layer', 'sheet', 'play', 'holdBins'].includes(e.target.name) && !previewOnly(part))
+  if (
+    ['window', 'bars', 'layer', 'sheet', 'play', 'holdBins'].includes(e.target.name) &&
+    !previewOnly(part)
+  )
     part = 'top';
   refresh();
 };

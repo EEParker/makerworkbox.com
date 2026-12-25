@@ -23,11 +23,26 @@ self.onmessage = async ({ data }) => {
     const mesh = render(scad, source, data, isCase ? storehouse : undefined);
     if (log.some((line) => /^ERROR:|Status:\s+(?!NoError)\w+/.test(line)))
       throw Error('Geometry check failed.');
-    postMessage({ stage: 'Packaging 3MF…' });
     const rendered = performance.now();
     let project;
     const palette = colors(data, isCase);
-    const preview = palette?.frame || (data.interior && palette?.accent) ? [] : undefined;
+    // Case previews only draw triangles. Never build an archive for each placement.
+    if (data.interior === true) {
+      const preview = palette?.accent
+        ? await (await import('./colored-3mf.js')).filamentMeshes(mesh, palette)
+        : undefined;
+      const stats = {
+        setupMs: ready - start,
+        geometryMs: rendered - ready,
+        materialsMs: performance.now() - rendered,
+        packagingMs: 0,
+        projectBytes: 0,
+      };
+      postMessage({ mesh, preview, stats }, [mesh.buffer, ...(preview ?? []).map((a) => a.buffer)]);
+      return;
+    }
+    postMessage({ stage: 'Packaging 3MF…' });
+    const preview = palette?.frame ? [] : undefined;
     try {
       project = palette
         ? await (await import('./colored-3mf.js')).colored3mf(mesh, palette, data.printer, preview)
