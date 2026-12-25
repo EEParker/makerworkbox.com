@@ -18,8 +18,14 @@ test('stacking case uses matched clip seats, preview and isolated acrylic pause 
     ['both', '8.4'],
   ]) {
     await c.locator('#lid-style').selectOption(style);
+    await expect(c.locator('#bin-hold')).toBeVisible({ visible: style === 'stack' || style === 'both' });
     await expect(c.locator('#clips-help')).toContainText('centers ' + mm + ' mm');
   }
+  await expect(c.locator('[name=holdBins]')).toBeChecked();
+  await expect(c.locator('#bin-fit')).toContainText('4 U bins');
+  await c.locator('[name=holdBins]').uncheck();
+  await expect(c.locator('#bin-fit')).toContainText('Leave space');
+  await c.locator('[name=holdBins]').check();
   await expect(c.locator('#sheet-note')).toContainText('layer 42');
   await c.locator('[name=layer]').fill('0.28');
   await c.locator('#assembly summary').click();

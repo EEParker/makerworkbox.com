@@ -745,13 +745,86 @@ for (const [width, depth, stack, bars, layer] of [
     };
     check(7, Panel_Y/2-1, horizontal ? 0 : 1);
     check(Panel_X/2-1, 7, horizontal ? 1 : 0);
-    if (bars) {
+    if (bars || stack) {
       const half = (horizontal ? Panel_X : Panel_Y)/2;
       for (let i = -half+0.1; i < half; i += 1) horizontal ? check(i,0,0) : check(0,i,0);
       if (depth > 1) horizontal ? check(21,7,1) : check(7,21,1);
     }
   });
 }
+
+test('stacking sockets accept a bin outside and hold base-height bins inside', async () => {
+  const { default: init } = await import('../dist/gridclick/manifold.js');
+  const M = await init();
+  M.setup();
+  const temps = [];
+  const keep = value => { temps.push(value); return value; };
+  function solid(data) {
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    const points = [], faces = [], ids = new Map();
+    for (let i = 96; i < data.length; i += 50) {
+      for (let j=i; j<i+36; j+=12) {
+        const p = [0,4,8].map(k => view.getFloat32(j+k,true));
+        const key = p.join(',');
+        if (!ids.has(key)) {
+          ids.set(key,ids.size);
+          points.push(...p);
+        }
+        faces.push(ids.get(key));
+      }
+    }
+    return keep(new M.Manifold(new M.Mesh({
+      numProp:3, vertProperties:new Float32Array(points), triVerts:new Uint32Array(faces),
+    })));
+  }
+  try {
+    const print = () => {};
+    const engine = () => createOpenSCAD({print,printErr:print});
+    for (const [window, base, lip, lid] of [
+      [false,'minimal','normal',1], [true,'minimal','reduced',2], [true,'enabled','normal',3],
+    ]) {
+      const s = {...clearLid,width:3,depth:2,stack:true,window,base,lid,label:false};
+      const mesh = makeCase(await engine(),models,null,s,'top',[]).mesh;
+      checkMesh(mesh);
+      const top = solid(mesh);
+      const cup = solid(render(await engine(),source,{...bin,width:1,lip}));
+      const outside = keep(keep(cup.mirror([0,0,1])).translate([0,21,3.4]));
+      assert(keep(top.intersect(outside)).volume() < 0.001);
+      if (window) {
+        const { Panel_X, Panel_Y, Seat_Z } = panel(s).defs;
+        // The entire acrylic sheet must fit between the seat and the retaining rails.
+        const core = keep(M.CrossSection.square([Panel_X - 6,Panel_Y - 6],true));
+        const outline = keep(core.offset(3,'Round',2,48));
+        const sheet = keep(keep(M.Manifold.extrude(outline,s.sheet)).translate([0,0,Seat_Z]));
+        assert(keep(top.intersect(sheet)).volume() < 0.001);
+        // Each socket is open through the lid. The sheet is a separate part.
+        for (const x of [-42,0,42]) for (const y of [-21,21])
+          assert.equal(coverStart(mesh,x+0.1,y+0.1,0),Infinity);
+      }
+      const seat = 3 - 3.4 + (base === 'minimal' ? 0 : 2.4);
+      const hingeZ = 28 + 3 + (base === 'minimal' ? 0 : 2.4);
+      const hingeY = 42 + 2.5 + 6 + 4.5 + 0.2;
+      const swing = keep(keep(top.mirror([0,0,1])).translate([0,-hingeY,lid*7+3.548+3]));
+      const bins = [-21,21].map(y => keep(cup.translate([0,y,seat])));
+      // The closed assembly adds hinge clearance in Z. The open assembly
+      // offsets its pivot in Y, even when the opening slider is at zero.
+      const closed = keep(swing.translate([0,hingeY,hingeZ+0.1]));
+      for (const bin of bins) {
+        assert(keep(closed.intersect(bin)).volume() < 0.001);
+        const lifted = keep(bin.translate([0,0,1.5]));
+        assert(keep(closed.intersect(lifted)).volume() > 0.1);
+      }
+      for (const angle of [0,1,2,4,8,15,30,60,90]) {
+        const moving = keep(keep(swing.rotate([-angle,0,0])).translate([0,hingeY+0.1,hingeZ]));
+        for (const bin of bins) {
+          assert(keep(moving.intersect(bin)).volume() < 0.001, [window,base,angle].join(','));
+        }
+      }
+    }
+  } finally {
+    temps.reverse().forEach(t=>t.delete());
+  }
+});
 
 import {panel} from '../dist/bins/cases/panel.js';
 test('one acrylic sheet, pocket depth and slicer pause track actual layer height',()=>{
@@ -762,6 +835,8 @@ test('one acrylic sheet, pocket depth and slicer pause track actual layer height
   assert.match(cut.svg,/width="238mm" height="196mm"/);
   assert.match(panel({...clearLid,layer:0.32,sheet:2.5}).note,/0.38 mm.*sag/);
   assert.equal(panel({...clearLid,stack:true}).pause,42);
+  assert.match(panel({...clearLid,stack:true}).note,/span 238 mm/);
+  assert.doesNotMatch(panel({...clearLid,stack:true,holdBins:false}).note,/span 238 mm/);
   assert.equal(panel(rugged),null);
 });
 

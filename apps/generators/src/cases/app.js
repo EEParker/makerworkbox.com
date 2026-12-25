@@ -265,6 +265,11 @@ function settings() {
           : el.value,
     ]),
   );
+  $('bin-hold').hidden = !o.stack;
+  $('bin-fit').textContent = o.holdBins
+    ? 'Hollow rims fit inside ' + o.bottom + ' U bins with stacking lips. Shorter bins can move.' +
+      (o.window ? ' Each socket has a clear center.' : '')
+    : 'Leave space above the bins. The outside still accepts Gridfinity bins.';
   $('panel').hidden = !o.window;
   $('svg').disabled = true;
   $('sheet-note').textContent = '';
@@ -521,7 +526,7 @@ form.oninput = (e) => {
   if (!previewOnly(part) && ['clips', 'handle', 'latch', 'label', 'stack'].includes(e.target.name))
     part = 'assembled_open';
   if (['text', 'size'].includes(e.target.name)) part = 'label';
-  if (['window', 'bars', 'layer', 'sheet', 'play'].includes(e.target.name) && !previewOnly(part))
+  if (['window', 'bars', 'layer', 'sheet', 'play', 'holdBins'].includes(e.target.name) && !previewOnly(part))
     part = 'top';
   refresh();
 };

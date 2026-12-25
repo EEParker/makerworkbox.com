@@ -11,6 +11,10 @@ export function panel(s) {
     y = 42 * s.depth - 14;
   const z = +(pause * layer).toFixed(3);
   const gap = +((pause - seat) * layer - sheet).toFixed(4);
+  const span = Math.max(x, y);
+  const bridge = s.stack && s.holdBins !== false && span > 100
+    ? ' The first rails span ' + span + ' mm over the sheet. Check for sag or lifting after the pause.'
+    : '';
   const warning = gap > 0.25 ? ' The retaining lip may sag. Try a smaller layer height.' : '';
   return {
     pause,
@@ -24,7 +28,7 @@ export function panel(s) {
       Crossbars: s.bars,
     },
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${x}mm" height="${y}mm" viewBox="0 0 ${x} ${y}"><rect width="${x}" height="${y}" rx="3" fill="none" stroke="black" stroke-width="0.01"/></svg>`,
-    note: `Cut one ${x} × ${y} × ${sheet} mm sheet with 3 mm corner radii. Pause after layer ${pause} at Z = ${z} mm, before the retaining lip. Gap above sheet: ${gap} mm.${warning} Assumes ${layer} mm for every layer, including the first. Open the 3MF as a project in Bambu Studio or OrcaSlicer. Verify the pause before layer ${pause + 1} in the sliced preview. Check that the first lines over the sheet run from frame to frame. The crosswise edges start one layer later. Add it manually if missing or using STL. Check that the sheet sits flat below the nozzle path before resuming.`,
+    note: `Cut one ${x} × ${y} × ${sheet} mm sheet with 3 mm corner radii. Pause after layer ${pause} at Z = ${z} mm, before the retaining lip. Gap above sheet: ${gap} mm.${warning}${bridge} Assumes ${layer} mm for every layer, including the first. Open the 3MF as a project in Bambu Studio or OrcaSlicer. Verify the pause before layer ${pause + 1} in the sliced preview. Check that the first lines over the sheet run from frame to frame. The crosswise edges start one layer later. Add it manually if missing or using STL. Check that the sheet sits flat below the nozzle path before resuming.`,
   };
 }
 

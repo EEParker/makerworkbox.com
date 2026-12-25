@@ -9,6 +9,7 @@ export const sources = [
   lib + 'gridfinity-rebuilt-baseplate.scad',
   'rugged-box-gridfinity.scad',
   'window.scad',
+  'bin-feet.scad',
 ];
 export const previewOnly = (part) => ['assembled_closed', 'assembled_open'].includes(part);
 export const names = {
@@ -75,6 +76,7 @@ export function parameters(s, part) {
     Top_Height: t,
     Gridfinity_Base_Style: s.base,
     Gridfinity_Stackable: s.stack,
+    Hold_Bins: s.holdBins !== false,
     Lip_Seal_Type: s.seal,
     Reinforced_Corners: s.corners,
     Top_Grip: s.grip,
@@ -205,6 +207,14 @@ export function prepareCaseFiles(files) {
     /mirror\(\[0, 0, 1\]\)\s+gridfinity_bottom_base\(/,
     'translate([0, 0, 0.001]) mirror([0, 0, 1]) gridfinity_bottom_base(',
   );
+  // At 1 U the stock deck meets the reinforced corners along zero-width
+  // seams. Overlap the shell by 0.1 mm without moving either mating surface.
+  files[main] = files[main].replace(
+    'rbox_interior_base(height=stackable_plate_offset);',
+    'if (Top_Height == 1) translate([0,0,Wall_Thickness-0.1]) ' +
+      'gridfinity_rectangle(adjust=0.2,height=stackable_plate_offset+0.1); ' +
+      'else rbox_interior_base(height=stackable_plate_offset);',
+  );
   return files;
 }
 
@@ -213,9 +223,9 @@ export function caseSource(files, s) {
     /^(Width|Length) = (\d+); \/\/ \[1:1:10\]/gm,
     '$1 = $2; // [1:1:12]',
   );
-  return s.window
-    ? scad.replace('            custom_top();', '            window_lid();') +
-        '\n' +
-        files['window.scad']
-    : scad;
+  const body = s.window
+    ? scad.replace('            custom_top();', '            window_lid();') + '\n' + files['window.scad']
+    : scad.replace('            custom_top_interior_grid();',
+        '            custom_top_interior_grid();\n            if (Gridfinity_Stackable && Hold_Bins) bin_feet();');
+  return body + '\n' + files['bin-feet.scad'];
 }

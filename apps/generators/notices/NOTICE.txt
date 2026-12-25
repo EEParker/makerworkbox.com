@@ -18,7 +18,8 @@ https://github.com/smkent/monoscad/tree/75d44f287daa04e555bb1436125bb62afc413a97
 CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 Maker Workbox uses the original rugged box model and library, with browser
 rendering parameters, part selection, 0.001 mm overlaps at the lid seal and stacking base, and hardware checks. The clear lid adaptation
-adds a captured window with optional staggered grid ribs. The case models,
+adds a captured window with staggered grid ribs. Stacking lids add optional
+hollow bin retainers and a reinforced 1 U deck joint. The case models,
 adaptations and case illustration are distributed under CC BY-SA 4.0.
 Gridfinity Rebuilt by Kenneth Hodson, based on Gridfinity by Zachary Freedman
 and Voidstar Lab LLC, MIT. See src/cases/models/gridfinity-rebuilt-openscad/LICENSE.

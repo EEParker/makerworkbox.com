@@ -10,7 +10,8 @@ module window_lid() {
     }
     // Leave the ends of the retaining ring open for one layer so the
     // slicer can trace uninterrupted rails from one supported edge to the other.
-    grid = Crossbars && !Gridfinity_Stackable;
+    retain = Gridfinity_Stackable && Hold_Bins;
+    grid = Gridfinity_Stackable ? retain : Crossbars;
     along_x = grid && (Width==1 || Length==1) ? Length>1 : Width>=Length;
     module pocket() {
         slab(Seat_Z,Resume_Z-Seat_Z,Play,3+Play);
@@ -33,6 +34,12 @@ module window_lid() {
             pocket();
             slab(Resume_Z-0.01,40,-3,3);
         }
+        // Support the hollow feet on two perpendicular layers above the sheet.
+        // Keep the full insertion pocket open until the pause.
+        if (retain) difference() {
+            bin_feet();
+            slab(-0.1,Resume_Z+2*Layer_MM+0.1,Play,3+Play);
+        }
     } else {
     // Support the sheet from below and trap its edge on resuming.
     difference() {
@@ -47,16 +54,17 @@ module window_lid() {
     // Tie each bar into the frame beyond the sheet clearance.
     if (grid) {
         anchor = Play+1;
-        h = Wall_Thickness+h_lip;
+        half = retain ? 3.5 : 1.2;
+        h = retain ? Resume_Z + 2*Layer_MM + 0.1 : Wall_Thickness+h_lip;
         if (Width>1) for(i=[1:Width-1]) {
             z = Resume_Z+(along_x ? Layer_MM : 0);
             translate([(i-Width/2)*l_grid,-Panel_Y/2-anchor,z])
-                translate([-1.2,0,0]) cube([2.4,Panel_Y+2*anchor,h-z]);
+                translate([-half,0,0]) cube([2*half,Panel_Y+2*anchor,h-z]);
         }
         if (Length>1) for(i=[1:Length-1]) {
             z = Resume_Z+(along_x ? 0 : Layer_MM);
-            translate([-Panel_X/2-anchor,(i-Length/2)*l_grid-1.2,z])
-                cube([Panel_X+2*anchor,2.4,h-z]);
+            translate([-Panel_X/2-anchor,(i-Length/2)*l_grid-half,z])
+                cube([Panel_X+2*anchor,2*half,h-z]);
         }
     }
 }
