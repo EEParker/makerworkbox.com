@@ -43,16 +43,16 @@ export function parameters(s, part) {
   const { width: w, depth: d, bottom: b, lid: t } = s;
   if (
     ![w, d, b, t].every(Number.isInteger) ||
-    w < 2 ||
-    w > 10 ||
+    w < 1 ||
+    w > 12 ||
     d < 1 ||
-    d > 10 ||
+    d > 12 ||
     b < 3 ||
     b > 30 ||
     t < 1 ||
     t > 10
   )
-    throw Error('Choose 2–10 cells across, 1–10 deep, a 3–30 U base and a 1–10 U lid.');
+    throw Error('Choose 1–12 cells across, 1–12 deep, a 3–30 U base and a 1–10 U lid.');
   if (
     !['clip', 'draw'].includes(s.latch) ||
     !['minimal', 'thick', 'enabled', 'enabled_full'].includes(s.base) ||
@@ -189,7 +189,10 @@ export function prepareCaseFiles(files) {
 }
 
 export function caseSource(files, s) {
-  const scad = files['rugged-box-gridfinity.scad'];
+  const scad = files['rugged-box-gridfinity.scad'].replace(
+    /^(Width|Length) = (\d+); \/\/ \[1:1:10\]/gm,
+    '$1 = $2; // [1:1:12]',
+  );
   return s.window
     ? scad.replace('            custom_top();', '            window_lid();') +
         '\n' +

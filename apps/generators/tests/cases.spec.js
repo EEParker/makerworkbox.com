@@ -6,7 +6,7 @@ test('rugged case and hardware, previews and downloadable set', async ({ page },
   page.on('pageerror', (e) => console.log(e.message));
   await page.goto('/bins/cases/');
   await ready(page);
-  await expect(page.locator('#summary')).toContainText('Closed case');
+  await expect(page.locator('#summary')).toContainText('Open case');
   await expect(page.locator('#hardware')).toContainText('6 M3×30');
 
   await expect(page.locator('#mf')).toBeDisabled();
@@ -30,7 +30,51 @@ test('rugged case and hardware, previews and downloadable set', async ({ page },
   await page.fill('[name=width]', '5');
   await page.click('button[type=reset]');
   await ready(page);
+  await expect(page.locator('#summary')).toContainText('Open case');
+  await expect(page.locator('#presets .covered')).toHaveCount(30);
+  await page.getByRole('button', { name: 'Base', exact: true }).click();
+  await ready(page);
   await expect(page.locator('#measure')).toHaveText('269 × 245.4 × 35.5 mm');
+});
+test.describe('Touch case editor', () => {
+  test.use({ hasTouch: true });
+  test('case footprint stays in sync with the controls, assembly view and saved links', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/bins/cases/');
+    const grid = page.getByRole('group', { name: 'Footprint in grid units' });
+    const cell = (name) => grid.getByRole('button', { name, exact: true });
+    await cell('1 × 1').tap();
+    await expect(page.locator('#summary')).toHaveText('Open case · 1 × 1');
+    await expect(page.locator('#contents')).toContainText('1 × Front latch');
+    await expect(page.locator('#hardware')).toContainText('3 M3×30');
+    await ready(page);
+    await cell('2 × 2').tap();
+    await expect(page.locator('#summary')).toHaveText('Open case · 2 × 2');
+    await expect(page.locator('#hardware')).toContainText('3 M3×30');
+    await expect(grid.getByRole('button')).toHaveCount(49);
+    await cell('7 × 7').click();
+    await expect(grid.locator('.covered')).toHaveCount(49);
+    await page.fill('[name=width]', '12');
+    await page.fill('[name=depth]', '12');
+    await expect(grid.locator('.covered')).toHaveCount(0);
+    await expect(page.locator('#summary')).toHaveText('Open case · 12 × 12');
+    await expect(page.locator('#status')).toHaveText('Ready', { timeout: 45000 });
+    await page.fill('[name=width]', '13');
+    await expect(page.locator('#notice')).toBeVisible();
+    await cell('4 × 3').tap();
+    await expect(page.locator('[name=width]')).toHaveValue('4');
+    await expect(page.locator('[name=depth]')).toHaveValue('3');
+    await ready(page);
+    await expect(page.locator('#summary')).toHaveText('Open case · 4 × 3');
+    await page.fill('[name=depth]', '2');
+    await expect(cell('4 × 2')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Closed case', exact: true }).click();
+    await page.reload();
+    await expect(grid.locator('.covered')).toHaveCount(8);
+    await expect(page.locator('#summary')).toHaveText('Closed case · 4 × 2');
+  });
 });
 test('phone clear lid and printer queue', async ({ page }, info) => {
   await page.setViewportSize({ width: 375, height: 812 });

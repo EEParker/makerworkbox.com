@@ -1,3 +1,4 @@
+import { footprint } from './footprint.js';
 import { colors, colorFields, showColors } from './colors.js';
 import { openSlicer } from './slicer.js';
 const $ = (s) => document.querySelector(s);
@@ -30,24 +31,7 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
       field.value = value;
   }
   configure(form, fields, args);
-  const grid = $('#presets');
-  const across = Number(grid.dataset.columns);
-  grid.style.setProperty('--across', across);
-  const cells = Array.from({ length: across * Number(grid.dataset.rows) }, (_, index) => {
-    const width = index % across + 1;
-    const depth = Math.floor(index / across) + 1;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.title = width + ' × ' + depth;
-    button.setAttribute('aria-label', button.title);
-    button.onclick = () => {
-      fields.width.value = width;
-      fields.depth.value = depth;
-      form.dispatchEvent(new Event('input'));
-    };
-    grid.append(button);
-    return { button, width, depth };
-  });
+  const syncFootprint = footprint($('#presets'), form);
   const state = () =>
     Object.fromEntries(
       [...new FormData(form)].map(([k, v]) => [
@@ -146,11 +130,7 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
     cad.disabled = enqueue.disabled = $('#stl').disabled = $('#slicer').disabled = $('#mf').disabled = true;
     $('#retry').hidden = true;
     notice('');
-    const w = fields.width.valueAsNumber, d = fields.depth.valueAsNumber;
-    for (const { button, width, depth } of cells) {
-      button.classList.toggle('covered', width <= w && depth <= d);
-      button.setAttribute('aria-pressed', String(width === w && depth === d));
-    }
+    syncFootprint();
     back.disabled = true;
     let s;
     try {

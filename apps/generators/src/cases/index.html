@@ -93,10 +93,10 @@
           <div id="rugged">
             <div class="pair">
               <label
-                >Width (cells)<input required name="width" type="number" min="2" max="10" value="6"
+                >Width (cells)<input required name="width" type="number" min="1" max="12" value="6"
               /></label>
               <label
-                >Depth (cells)<input required name="depth" type="number" min="1" max="10" value="5"
+                >Depth (cells)<input required name="depth" type="number" min="1" max="12" value="5"
               /></label>
               <label
                 >Base (U)<input required name="bottom" type="number" min="3" max="30" value="4"
@@ -105,6 +105,8 @@
                 >Lid (U)<input required name="lid" type="number" min="1" max="10" value="2"
               /></label>
             </div>
+            <div id="presets" class="presets" data-columns="7" data-rows="7"
+              role="group" aria-label="Footprint in grid units"></div>
             <p id="inside"></p>
           </div>
           <label class="check"><input name="window" type="checkbox" />Clear acrylic lid</label>

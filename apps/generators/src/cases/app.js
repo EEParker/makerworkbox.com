@@ -1,3 +1,4 @@
+import { footprint } from '../footprint.js';
 import { panel } from './panel.js';
 import {
   prepareCaseFiles,
@@ -16,6 +17,7 @@ import { bedWarning } from '../printer.js';
 const $ = (id) => document.getElementById(id),
   form = $('options'),
   f = form.elements;
+const syncFootprint = footprint($('presets'), form);
 const args = new URLSearchParams(location.search);
 const controls = [...form.querySelectorAll('input,select')];
 for (const el of controls) {
@@ -97,7 +99,7 @@ for (const v of views)
     (await scene)?.view(v.dataset.view);
     for (const b of views) b.setAttribute('aria-pressed', String(b === v));
   };
-let part = args.get('part') || 'assembled_closed',
+let part = args.get('part') || 'assembled_open',
   worker,
   timer,
   revision = 0,
@@ -300,6 +302,7 @@ async function show() {
   }
 }
 function refresh(delay = 300) {
+  syncFootprint();
   stop();
   designLabel.disabled = true;
   active = null;
@@ -350,7 +353,8 @@ $('fit-handle').onclick = () => {
 };
 form.oninput = (e) => {
   if (e.target === f.layer) followLayer = false;
-  if (['clips', 'handle', 'latch', 'label', 'stack'].includes(e.target.name)) part = 'assembled_closed';
+  if (!previewOnly(part) && ['clips', 'handle', 'latch', 'label', 'stack'].includes(e.target.name))
+    part = 'assembled_open';
   if (['text', 'size'].includes(e.target.name)) part = 'label';
   if (['window', 'bars', 'layer', 'sheet', 'play'].includes(e.target.name) && !previewOnly(part))
     part = 'top';
@@ -361,7 +365,7 @@ form.onreset = () => {
   stop();
   block(true);
   status('Resetting…', true);
-  part = 'bottom';
+  part = 'assembled_open';
   timer = setTimeout(() => {
     followLayer = true;
     printerLayer();
