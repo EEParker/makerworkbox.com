@@ -122,7 +122,9 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 .community h2 { margin:0 0 5px }
 .community-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px }
 .community-links a { display:block; padding:15px 16px }
-.community-links strong { display:flex; justify-content:space-between; gap:10px; margin-bottom:6px }
+.community-links strong { display:flex; align-items:center; gap:10px; margin-bottom:8px }
+.community-links strong span { margin-left:auto }
+.community-links img { flex:none; width:36px; height:36px; min-height:0; padding:3px; box-sizing:border-box; background:#fff; border:1px solid #15292219 }
 .community-links span { color:light-dark(#197459,#8ae3bd) }
 .community-links p { font-size:14px }
 @media(max-width:760px){.community-links{grid-template-columns:1fr;gap:8px}}
@@ -229,13 +231,13 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <p>Independent sites open in a new tab. Your project stays here.</p>
 <div class="community-links">
 <a href="https://bumpmesh.com/" target="_blank" rel="noopener noreferrer">
-<strong>BumpMesh <span aria-hidden="true">↗</span></strong>
+<strong><img src="/community/bumpmesh.png" alt="" width="36" height="36">BumpMesh <span aria-hidden="true">↗</span></strong>
 <p>Add grip or a surface pattern to a 3D model before slicing.</p></a>
 <a href="https://boxes.hackerspace-bamberg.de/" target="_blank" rel="noopener noreferrer">
-<strong>Boxes.py <span aria-hidden="true">↗</span></strong>
+<strong><img src="/community/boxes.svg" alt="" width="36" height="36">Boxes.py <span aria-hidden="true">↗</span></strong>
 <p>Generate laser-cut boxes, trays and dividers for your material thickness.</p></a>
 <a href="https://teachingtechyt.github.io/calibration.html" target="_blank" rel="noopener noreferrer">
-<strong>Teaching Tech <span aria-hidden="true">↗</span></strong>
+<strong><img src="/community/teaching-tech.png" alt="" width="36" height="36">Teaching Tech <span aria-hidden="true">↗</span></strong>
 <p>Calibrate your printer’s first layer, flow and retraction with guided tests.</p></a>
 </div>
 </section>

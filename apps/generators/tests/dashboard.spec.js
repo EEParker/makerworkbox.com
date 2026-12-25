@@ -131,6 +131,9 @@ test('home lists every toolbar tool once and opens the planner', async ({ page }
   await expect(external).toHaveCount(3);
   await expect(external.first()).toHaveAttribute('href', 'https://bumpmesh.com/');
   for (const link of await external.all()) {
+    const icon = link.locator('img');
+    await expect(icon).toHaveAttribute('src', /^\/community\//);
+    await expect.poll(() => icon.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   }
