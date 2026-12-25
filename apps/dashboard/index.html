@@ -30,7 +30,7 @@ header svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1
 .rail svg{color:var(--tint)}
 .rail a[aria-current]{background:var(--tint);color:#102a2a;box-shadow:inset 0 -3px #0002}
 .rail a[aria-current] svg{color:inherit}
-.info{width:38px;border:1px solid #54746d}
+.info{flex:none;width:38px;border:1px solid #54746d}
 .info[aria-current]{color:#132f2d;background:#ccf3df}
 [hidden] { display:none !important }
 main { max-width:1300px; margin:auto; padding:clamp(24px,5vh,64px) 5vw }
@@ -107,8 +107,16 @@ header nav{flex:1;min-width:0}
 .repositories a:last-child { color:#ffcfda }
 @media(max-width:850px){.repositories div{position:fixed;right:8px;top:var(--bar)}}
 @media(min-width:851px) and (max-width:1010px){header{gap:5px;padding:0 6px}.rail a{padding:0 3px;font-size:12px}}
-@media(min-width:1181px) and (max-width:1599px){header .brand span{display:none}}
-@media(max-width:455px){header .brand span{display:none}}
+@media(min-width:851px){
+  header nav{container-type:inline-size}
+  #workbox{flex:none}
+  @container (max-width:1260px){header .brand span{display:none}}
+  @container (max-width:1460px){header .rail a{padding-inline:7px;gap:5px}}
+  @container (max-width:1080px){header .rail a{padding-inline:5px;gap:4px}}
+  @container (max-width:980px){header .rail a span{display:none}header .rail a::after{content:attr(data-short)}}
+  @container (max-width:790px){header .rail svg{display:none}}
+}
+@media(max-width:520px){header .brand span{display:none}}
 @media(max-width:359px){header{padding:0 4px;gap:2px} header nav{gap:2px}.repositories summary{width:28px}}
 main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:20px }
 .community h2 { margin:0 0 5px }

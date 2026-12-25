@@ -104,14 +104,20 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
   ])
   await page.keyboard.press('Escape')
   await expect(github).toBeFocused()
-  for(const width of [320,360,375,851,941,1101,1181,1241,1341,1440,1451,1600,1651]){
+  // Leave room for a wide printer size and wider system fonts.
+  await page.locator('#printer-profile span').evaluate(el=>el.textContent='1000.5 × 1000.5 mm')
+  await page.addStyleTag({content:'header a,header button{letter-spacing:1px!important}'})
+  for(const width of [320,360,375,464,500,521,851,941,1101,1181,1241,1341,1440,1451,1600,1651,1750,1850,1920,2048]){
     await page.setViewportSize({width,height:740})
     await expect(group).toBeInViewport({ratio:1})
     expect(await page.evaluate(()=>{
       const box=s=>document.querySelector(s).getBoundingClientRect()
       return document.documentElement.scrollWidth<=innerWidth &&
         box(innerWidth>850?'.rail':'.brand').right<=box('.info').left &&
-        box('.info').right<=box('.repositories').left
+        box('.info').width>=38 && box('.info').right<=box('.repositories').left &&
+        box('.repositories').right<=box('#printer-profile').left &&
+        box('#printer-profile').right<=box('#workbox').left &&
+        box('#workbox').right<=box('.appearance').left
     }),String(width)).toBe(true)
   }
 })
