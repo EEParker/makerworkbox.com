@@ -14,6 +14,21 @@ Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The da
 
 The queue rotates and packs bins on up to 36 plates. Baseplate segments and label plates keep their original arrangements. The active queue survives reloads in this browser. **Save project** captures a separate copy with the layout and generator settings. Save again to update it. Rebuild the combined 3MF after reopening. Queues stay local and are excluded from links and JSON backups. **Copy link** includes the project name, layout text and design settings. **Back up workbox** also includes the label library, cut projects and printer and saw profiles.
 
+## Design a rugged case
+
+1. In [Cases](https://makerworkbox.com/#cases), choose a footprint and a lid style. **Stacking** and **Clear stacking** use matching bases and move the top side clip mounts 1.6 mm toward the lid face. Select **Side stacking clips** for cases at least two cells deep.
+2. For either clear lid, enter the measured acrylic thickness and print layer height. Clear stacking needs a lid at least 2 U high. Download the panel SVG and cut it at actual size. Use the same layer height for the first and subsequent layers. **Add the indicated pause manually in your slicer.** The plate name records the pause. It doesn't stop the printer.
+3. Select **Design interior** to lay out bins. Name the bins that need snap labels, then select **Return to case**. Use **Assembly view** to check the fit. **Queue case, bins and labels** adds the printable components together. Check the layer height for fine text.
+4. For a separate flat tray, select **Design case insert**. Import a closed binary STL or plain SVG. Check the profile width, clearance, floor thickness, and pocket depth. Download the insert separately. Its source file stays in this browser. Reattach the file if you move a project to another device.
+
+## Inspect and reuse designs
+
+In Bins, HF bins, Cases, and Baseplates, select **Presets** to save the current settings. **Undo** and **Redo** restore recent edits. Select **Inspect** on a printable part to check dimensions, sampled narrow spans, overhangs, estimates, and timings. Measurements are in millimeters. Set the material and print assumptions before comparing costs. Confirm support needs and total time in your slicer.
+
+Choose a projection to download SVG or DXF contours. Use **Print / PDF** to save a PDF from the print dialog. These drawings can include hidden contours.
+
+Select **Save offline** on the home page while connected. Wait for confirmation before disconnecting. Close all Workbox tabs to apply a pending update. Transfers to slicers require a connection.
+
 ## Edit a model in SCAD
 
 Use **SCAD > Examples** to open a built-in model. Edit it with **Parameters** or change its code.
@@ -49,6 +64,15 @@ npm run test:browser
 ```
 
 Stop the local server before browser tests. The browser suite starts its own server on port 8954 with isolated browser storage. Set FULL_DRAWER to 1 to include the long stack export test. Set CHROMIUM_PATH to use an existing browser.
+
+## Generator SDK
+
+Use the [case insert](apps/generators/src/cases/pocket.js) and its [worker](apps/generators/src/cases/pocket-worker.js) as a reference.
+
+1. Define numeric fields as `[label, minimum, maximum, initialValue]`. Pass the fields, host element, and saved values to [controls](apps/generators/src/generator.js). Call the returned function to read current values.
+2. Call `mountGenerator(workerURL, previewHost, buttons, notify)`. Set each button's `data-format` to `stl` or `3mf`. Call `reset()` on edits to cancel stale work. Call `build(input, onReady)` to render.
+3. In the module worker, call [generator](apps/generators/src/generator-worker.js) with a filename stem and an async template function. Validate the input in the worker. Pass trusted SCAD and an optional map of virtual filenames to bytes to `await run(scad, files)`. Return `{mesh}` with any additional measurements. The worker packages the 3MF and reports timings.
+4. Test dimensions and invalid inputs in the built application. Keep imported files out of project URLs.
 
 ## Source layout
 
