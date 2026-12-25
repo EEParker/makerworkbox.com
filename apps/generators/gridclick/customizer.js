@@ -68,6 +68,8 @@ let renderer, rejectJob, projectUrl;
 
 let defaults;
 let printers;
+let bedModels = new Map();
+const selectedBed = () => bedModels.get(field('printer').value);
 let viewer;
 let working = false;
 let hasPreview = false;
@@ -186,7 +188,7 @@ function readField(name, example) {
 }
 
 function readOptions() {
-  return Object.fromEntries(
+  const settings = Object.fromEntries(
     Object.entries(defaults).map(([name, value]) => [
       name,
       fixed.has(name) ? value : Array.isArray(value)
@@ -194,6 +196,9 @@ function readOptions() {
         : readField(name, value),
     ]),
   );
+  // The exporter accepts generic dimensions for all non-native machine profiles.
+  if (selectedBed()) settings.printer = 'custom';
+  return settings;
 }
 
 function setSegments(segments, index) {
@@ -304,6 +309,7 @@ function designURL(settings) {
         (window.currentPrinter?.() && ['printer', 'bed_size', 'original_layer'].includes(name)),
     ),
   );
+  if (selectedBed()) url.searchParams.set('bed_model', selectedBed().name);
   if (byId('engine').value === 'scad')
     url.searchParams.set('engine', 'scad');
   return url;
@@ -337,7 +343,7 @@ function syncControls() {
   const inUse = shared && expected.printer === field('printer').value &&
     expected.bed_size.every((n, i) => n === field(`bed_size_${i}`).valueAsNumber);
   field('printer').querySelector('[value=custom]').textContent =
-    expected?.printer === 'custom' ? shared.name : 'Other printer';
+    expected?.printer === 'custom' ? shared.name + ' · ' + shared.width + ' × ' + shared.depth + ' mm' : 'Other printer';
   const notes = [];
   if (shared && !inUse) notes.push(`These settings differ from your shared printer, ${shared.name}.`);
   if (inUse) {
@@ -349,7 +355,9 @@ function syncControls() {
   showNotice('printer-warning', notes.join('\n'));
   byId('shared-printer').hidden = !window.openPrinters;
   byId('shared-printer').textContent = shared ? 'Change shared printer' : 'Choose shared printer';
-  byId('printer-help').textContent = field('printer').value === 'custom'
+  byId('printer-help').textContent = selectedBed()
+    ? 'Select this printer in your slicer. Usable space excludes margins' + (selectedBed().ams ? ' and a prime tower.' : '.')
+    : field('printer').value === 'custom'
     ? 'Choose the printer in your slicer before slicing. The bed area leaves space for margins' + (shared && !shared.ams ? '.' : ' and a prime tower.')
     : field('printer').value === 'x2d'
       ? 'Uses the area shared by both X2D nozzles, with space for a prime tower.'
@@ -449,7 +457,7 @@ async function run(action) {
   }
   const settings = readOptions();
   history.replaceState(null, '', designURL(settings));window.recordDesign?.();
-  if (settings.printer === 'custom') settings.device = window.currentPrinter?.();
+  if (settings.printer === 'custom') settings.device = selectedBed() ?? window.currentPrinter?.();
   const current = revision;
   working = true;
   previewButton.disabled = exportButton.disabled = true;
@@ -529,7 +537,13 @@ async function initialize() {
     byId('joint-sample-actions').hidden = false;
     if (new URLSearchParams(location.search).get('engine') === 'scad')
       byId('engine').value = 'scad';
-    applyOptions(readLocation());
+    bedModels = window.addPrinterModels?.(field('printer'), true) ?? new Map();
+    const initial = readLocation();
+    const savedBed = bedModels.get(new URLSearchParams(location.search).get('bed_model'));
+    if (savedBed && initial.printer === 'custom' &&
+        initial.printer_bed[0] === savedBed.width && initial.printer_bed[1] === savedBed.depth)
+      initial.printer = savedBed.name;
+    applyOptions(initial);
     form.inert = false;
     previewButton.disabled = exportButton.disabled = false;
     await run('preview');
@@ -548,10 +562,10 @@ form.addEventListener('input', ({ target }) => {
   if (target === part)
     copies.value = part.value === 'stack' ? Math.max(2, copies.valueAsNumber || 2) : 1;
   const name = target.name;
-  if (name === 'printer' && printers[target.value]) {
+  if (name === 'printer' && (printers[target.value] || selectedBed())) {
     const shared = window.currentPrinter?.();
     const mine = shared && sharedSettings(shared);
-    const next = mine?.printer === target.value ? mine
+    const next = selectedBed() ? sharedSettings(selectedBed()) : mine?.printer === target.value ? mine
       : { bed_size: printers[target.value].bed_size, printer_bed: defaults.printer_bed };
     for (const key of ['bed_size', 'printer_bed'])
       next[key].forEach((value, index) => writeField(`${key}_${index}`, value));

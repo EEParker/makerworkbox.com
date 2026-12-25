@@ -5,14 +5,61 @@
     '': 'Ask each time', orca: 'OrcaSlicer', bambu: 'Bambu Studio',
     creality: 'Creality Print', prusa: 'PrusaSlicer', cura: 'Cura',
   };
-  // name, width, depth, preset, AMS
+  // Nominal X, Y and Z in mm. The baseplate tool reserves its own margins.
   const models = [
-    ['Bambu Lab A1 mini', 180, 180, '', true], ['Bambu Lab A1', 256, 256, '', true],
-    ['Bambu Lab P1S', 256, 256, '', true], ['Bambu Lab X1C', 256, 256, 'x1c', true],
-    ['Bambu Lab X2D', 256, 256, 'x2d', true], ['Bambu Lab H3C', 330, 320, 'h3c', true],
-    ['Prusa MK4S', 250, 210, '', false], ['Prusa CORE One', 250, 220, '', false],
-    ['Creality Ender-3 V3', 220, 220, '', false], ['Creality K1', 220, 220, '', false],
-  ];
+    ['Bambu Lab A1 mini', 180, 180, 180, '', true],
+    ['Bambu Lab A1', 256, 256, 256, '', true],
+    ['Bambu Lab P1S', 256, 256, 256, '', true],
+    ['Bambu Lab P2S', 256, 256, 256, '', true],
+    ['Bambu Lab X1C', 256, 256, 256, 'x1c', true],
+    ['Bambu Lab X2D', 256, 256, 256, 'x2d', true],
+    ['Bambu Lab H3C', 330, 320, 325, 'h3c', true],
+    ['Prusa MINI+', 180, 180, 180],
+    ['Prusa MK4S', 250, 210, 220],
+    ['Prusa CORE One', 250, 220, 270],
+    ['Prusa CORE One L', 300, 300, 330],
+    ['Prusa XL', 360, 360, 360],
+    ['Creality Ender-3 V3', 220, 220, 250],
+    ['Creality Ender-3 V3 Plus', 300, 300, 330],
+    ['Creality K1C', 220, 220, 250],
+    ['Creality K1', 220, 220, 250],
+    ['Creality K1 Max', 300, 300, 300],
+    ['Creality K2 Plus', 350, 350, 350],
+    ['Elegoo Centauri Carbon', 256, 256, 256],
+    ['Elegoo Centauri Carbon 2', 256, 256, 256, '', true],
+    ['Elegoo Neptune 4', 225, 225, 265],
+    ['Elegoo Neptune 4 Pro', 225, 225, 265],
+    ['Elegoo Neptune 4 Plus', 320, 320, 385],
+    ['Elegoo Neptune 4 Max', 420, 420, 480],
+    ['Anycubic Kobra 2 Pro', 220, 220, 250],
+    ['Anycubic Kobra 2 Plus', 320, 320, 400],
+    ['Anycubic Kobra 2 Max', 420, 420, 500],
+    ['Anycubic Kobra 3', 250, 250, 260],
+    ['Anycubic Kobra 3 Max', 420, 420, 500],
+    ['Anycubic Kobra S1', 250, 250, 250],
+    ['Anycubic Kobra S1 Max', 350, 350, 350],
+    ['Anycubic Kobra X', 260, 260, 260, '', true],
+    ['Flashforge Adventurer 5M', 220, 220, 220],
+    ['Flashforge Adventurer 5M Pro', 220, 220, 220],
+  ].map(([name, width, depth, height, preset = '', ams = false]) =>
+    ({ name, width, depth, height, preset, ams }));
+  const caption = (p) => p.name + ' · ' + p.width + ' × ' + p.depth + ' mm';
+  function addPrinterModels(select, genericOnly = false) {
+    const choices = new Map();
+    let group;
+    for (const model of models) {
+      if (genericOnly && model.preset) continue;
+      const brand = model.name.split(' ')[0];
+      if (group?.label !== brand) {
+        group = document.createElement('optgroup');
+        group.label = brand;
+        select.append(group);
+      }
+      group.append(new Option(caption(model), model.name));
+      choices.set(model.name, model);
+    }
+    return choices;
+  }
   const limits = { width: [56, 510], depth: [56, 510], nozzle: [0.1, 1.2], layer: [0.04, 0.8] };
 
   function clean(p) {
@@ -92,7 +139,7 @@
     const warning = find('.warning');
     let data = load(), preset = '';
     for (const [value, title] of Object.entries(slicers)) f.slicer.add(new Option(title, value));
-    models.forEach(([name], i) => f.model.add(new Option(name, String(i))));
+    const choices = addPrinterModels(f.model);
     f.model.add(new Option('Other printer', ''));
 
     function check() {
@@ -110,12 +157,14 @@
       check();
     }
     function start() {
-      const m = models[f.model.value] ?? ['My printer', 220, 220, '', false];
-      fill({ name: m[0], width: m[1], depth: m[2], height: ({x1c:256,x2d:256,h3c:325})[m[3]] ?? 180, nozzle: 0.4, layer: 0.2, slicer: '', preset: m[3], ams: m[4] });
+      const model = choices.get(f.model.value) ?? {
+        name: 'My printer', width: 220, depth: 220, height: 180, preset: '', ams: false,
+      };
+      fill({ ...model, nozzle: 0.4, layer: 0.2, slicer: '' });
     }
     function choose(id) {
       f.saved.replaceChildren(
-        ...data.profiles.map((p) => new Option(p.name + (p.id === data.active ? ' · in use' : ''), p.id)),
+        ...data.profiles.map((p) => new Option(caption(p) + (p.id === data.active ? ' · in use' : ''), p.id)),
         new Option('Add a printer…', ''),
       );
       f.saved.value = id ?? '';
@@ -194,5 +243,5 @@
     update();
   });
   // validatePrinter returns a clean stored profile, or null. Backup restore uses it.
-  Object.assign(window, { currentPrinter, openPrinters, validatePrinter: clean });
+  Object.assign(window, { currentPrinter, openPrinters, addPrinterModels, validatePrinter: clean });
 })();

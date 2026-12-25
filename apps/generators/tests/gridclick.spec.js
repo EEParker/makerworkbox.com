@@ -1,6 +1,20 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
+test('common printer beds retain dimensions and model after reload', async ({ page }) => {
+  await page.goto('/gridclick/?plate_size=84,84');
+  const select = page.locator('[name=printer]');
+  await select.selectOption({label:'Elegoo Neptune 4 Pro · 225 × 225 mm'});
+  await expect(page.locator('[name=bed_size_0]')).toHaveValue('215');
+  await select.selectOption({label:'Anycubic Kobra 3 Max · 420 × 420 mm'});
+  await expect(page.locator('[name=bed_size_1]')).toHaveValue('410');
+  await expect(page).toHaveURL(/bed_model=Anycubic/);
+  await expect(page.locator('#status')).toHaveText('Preview ready', {timeout: 20000});
+  await page.reload();
+  await expect(select).toHaveValue('Anycubic Kobra 3 Max');
+  await expect(page.locator('[name=printer_bed_0]')).toHaveValue('420');
+});
+
 test('copies drive the preview without an extra click', async ({ page }) => {
   await page.goto('/gridclick/?plate_size=84,84&original_copies=3');
   await expect(page.locator('[name=original_chamfer]')).toBeEnabled();

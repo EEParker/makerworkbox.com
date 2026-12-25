@@ -31,7 +31,7 @@ test('saved printers are chosen, edited and removed with the keyboard', async ({
     openPrinters();
   });
   const dialog = page.getByRole('dialog', { name: 'Printer' });
-  await dialog.getByLabel('Start from').selectOption({ label: 'Bambu Lab X1C' });
+  await dialog.getByLabel('Start from').selectOption({ label: 'Bambu Lab X1C · 256 × 256 mm' });
   await expect(dialog.getByLabel('Bed width (mm)')).toHaveValue('256');
   await dialog.getByLabel('Layer height (mm)').fill('0.36');
   await expect(dialog.getByRole('status')).toContainText('0.32 mm');
@@ -54,13 +54,33 @@ test('saved printers are chosen, edited and removed with the keyboard', async ({
   });
   await page.reload();
   await page.evaluate(() => openPrinters());
-  await expect(dialog.getByLabel('Saved printers')).toContainText('<b>Shop</b> · in use');
+  await expect(dialog.getByLabel('Saved printers')).toContainText('<b>Shop</b> · 256 × 256 mm · in use');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await page.evaluate(() => openPrinters());
   page.once('dialog', (d) => d.accept());
   await dialog.getByRole('button', { name: 'Delete' }).click();
   expect(await page.evaluate(() => currentPrinter())).toBeNull();
+});
+
+test('larger printer presets show full beds and set usable baseplate space', async ({page}) => {
+  await page.goto('/#gridclick');
+  const grid = page.frameLocator('iframe[title=Baseplates]');
+  await expect(grid.locator('#settings:not([inert])')).toBeVisible();
+  await page.evaluate(() => openPrinters());
+  const dialog = page.getByRole('dialog', {name:'Printer'});
+  for (const [name, bed, height] of [
+    ['Elegoo Neptune 4 Max', 420, 480], ['Prusa CORE One L', 300, 330], ['Prusa XL', 360, 360],
+  ]) {
+    await dialog.getByLabel('Start from').selectOption({label: name + ' · ' + bed + ' × ' + bed + ' mm'});
+    await expect(dialog.getByLabel('Bed width (mm)')).toHaveValue(String(bed));
+    await expect(dialog.getByLabel('Bed depth (mm)')).toHaveValue(String(bed));
+    await expect(dialog.getByLabel('Build height (mm)')).toHaveValue(String(height));
+  }
+  await dialog.locator('input[name=name]').press('Enter');
+  await expect(grid.locator('[name=printer] option:checked')).toHaveText('Prusa XL · 360 × 360 mm');
+  await expect(grid.locator('[name=bed_size_0]')).toHaveValue('350');
+  await expect(grid.locator('[name=bed_size_1]')).toHaveValue('350');
 });
 
 test('damaged printer data is ignored', async ({ page }) => {

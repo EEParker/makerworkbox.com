@@ -146,7 +146,7 @@ test('planner fills the workspace and shares the toolbar printer', async ({page}
   await page.goto('/#planner')
   await page.locator('#printer-profile').click()
   const dialog=page.getByRole('dialog',{name:'Printer',exact:true})
-  await dialog.getByLabel('Start from').selectOption({label:'Bambu Lab X1C'})
+  await dialog.getByLabel('Start from').selectOption({label:'Bambu Lab X1C · 256 × 256 mm'})
   await dialog.getByLabel('Name').fill('Shop')
   await page.keyboard.press('Enter')
   await expect(page.locator('#printer-profile')).toHaveAttribute('title',/Shop.*256 × 256/)
