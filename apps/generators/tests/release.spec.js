@@ -148,6 +148,19 @@ test('a fresh offline tab can generate parts and excludes transfer paths', async
   expect(keys.flat().some((s) => s.includes('?') || s.includes('/slicer/'))).toBeFalsy();
   await context.setOffline(true);
   const tab = await context.newPage();
+  await tab.goto('/#planner');
+  const grid = await tab.evaluate(async () => {
+    const data = await (await fetch('/planner/calibration-letter.pdf')).arrayBuffer();
+    return new TextDecoder().decode(data.slice(0, 5));
+  });
+  expect(grid).toEqual('%PDF-');
+  await tab.click('#add-tool');
+  await tab.click('.pocket-dialog [type=submit]');
+  await tab.click('#preview-layout');
+  await expect(tab.locator('.layout-preview [role=status]')).toContainText('1 rendered', {
+    timeout: 15000,
+  });
+  await tab.keyboard.press('Escape');
   for (const path of [
     '/',
     '/bins/',
