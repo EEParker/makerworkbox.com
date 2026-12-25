@@ -1,5 +1,6 @@
 import { pack, lidProject } from './pack.js';
-import { strToU8, zipSync } from './bins/lib/fflate.js';
+import { customBed } from './gridclick/bed.js';
+import { strToU8, strFromU8, unzipSync, zipSync } from './bins/lib/fflate.js';
 
 async function separateFiles(jobs, progress) {
   // Each project retains its own bed and material settings. Include the copy count
@@ -39,6 +40,27 @@ async function separateFiles(jobs, progress) {
           job.pauseLayer +
           ' mm layer height before printing.',
       );
+    }
+    // Keep older saved meshes intact. Early planner projects always used a 256 mm profile.
+    if (job.generated !== 2 && job.settings?.paint && job.settings.paint !== 'plain' && job.printer) {
+      const printer = JSON.parse(job.printer);
+      if (printer) {
+        const entries = unzipSync(bytes);
+        const path = 'Metadata/project_settings.config';
+        if (entries[path]) {
+          const profile = JSON.parse(strFromU8(entries[path]));
+          Object.assign(profile, customBed(printer.width, printer.depth, printer));
+          entries[path] = strToU8(JSON.stringify(profile));
+          const mesh = '3D/3dmodel.model';
+          entries[mesh] = strToU8(
+            strFromU8(entries[mesh]).replace(
+              /(<item [^>]*transform="1 0 0 0 1 0 0 0 1 )[^"]+"/,
+              (_, prefix) => prefix + printer.width / 2 + ' ' + printer.depth / 2 + ' 0"',
+            ),
+          );
+          bytes = zipSync(entries, { level: 3 });
+        }
+      }
     }
     files[name] = bytes;
   }

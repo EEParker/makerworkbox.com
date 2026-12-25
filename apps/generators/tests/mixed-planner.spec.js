@@ -105,7 +105,7 @@ test('named pockets are safe XML and separate files work even on a smaller bed',
   await page.click('#batch');
   await page.fill('#jobs input', '2');
   const download = async (selector) => {
-    const ready = page.waitForEvent('download', { timeout: 15000 });
+    const ready = page.waitForEvent('download', { timeout: 7000 });
     await page.click(selector);
     return unzipSync(readFileSync(await (await ready).path()));
   };
@@ -121,7 +121,7 @@ test('named pockets are safe XML and separate files work even on a smaller bed',
       ),
     ).toBe(true);
   }
-  await page.fill('#bedW', '80');
+  await page.fill('#bedW', '');
   await page.fill('#bedD', '80');
   const zip = await download('#separate-files');
   const files = Object.keys(zip).filter((k) => k.endsWith('.3mf'));
@@ -130,4 +130,45 @@ test('named pockets are safe XML and separate files work even on a smaller bed',
   expect(files[0]).not.toMatch(/[\/\\]/);
   expect(strFromU8(zip['Parts.txt'])).toContain(files[0]);
   expect(unzipSync(zip[files[0]])['3D/3dmodel.model']).toBeDefined();
+});
+
+test('separate colored projects keep the queued printer when another printer is active', async ({
+  page,
+}) => {
+  await page.goto('/#planner');
+  await page.evaluate(() => {
+    const profile = {
+      id: 'small',
+      name: 'Small bed',
+      height: 190,
+      width: 180,
+      depth: 180,
+      nozzle: 0.6,
+      layer: 0.2,
+      ams: false,
+      preset: '',
+      slicer: '',
+    };
+    localStorage.setItem(
+      'makerworkbox.printers.v1',
+      JSON.stringify({ version: 1, active: profile.id, profiles: [profile] }),
+    );
+  });
+  await page.reload();
+  await page.selectOption('#planner-colors [name=paint]', 'single');
+  await page.click('#add');
+  await page.click('#batch');
+  await expect(page.locator('#bedW')).toHaveValue('180');
+  await expect(page.locator('#queue-status')).toContainText('Queue saved');
+  await page.evaluate(() => localStorage.removeItem('makerworkbox.printers.v1'));
+  await page.reload();
+  await page.click('#wb [data-panel=queue]');
+  await expect(page.locator('#jobs')).toContainText('Printer changed');
+  const exportFile = page.waitForEvent('download', { timeout: 10000 });
+  await page.click('#separate-files');
+  const files = unzipSync(readFileSync(await (await exportFile).path()));
+  const project = unzipSync(files[Object.keys(files).find((key) => key.endsWith('.3mf'))]);
+  const profile = JSON.parse(strFromU8(project['Metadata/project_settings.config']));
+  expect(profile.printable_area).toContain('180x180');
+  expect(profile.nozzle_diameter).toEqual(['0.6']);
 });

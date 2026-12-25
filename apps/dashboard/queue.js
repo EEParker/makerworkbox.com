@@ -70,7 +70,7 @@ async function buildJobs(jobs, signal, progress, note) {
   const cache = new Map(),
     workers = new Map();
   const stats = { built: 0, reused: 0, saved: 0, setupMs: 0, geometryMs: 0, packagingMs: 0 };
-  for (const job of jobs) if (job.generated && job.blob) cache.set(keyOf(job), job.blob);
+  for (const job of jobs) if (job.generated === 2 && job.blob) cache.set(keyOf(job), job.blob);
   try {
     for (const [i, job] of jobs.entries()) {
       signal.throwIfAborted();
@@ -89,7 +89,8 @@ async function buildJobs(jobs, signal, progress, note) {
         if (!workers.has(job.model))
           workers.set(job.model, new Worker('/bins/worker.js?model=' + job.model, { type: 'module' }));
         note('Generating ' + job.name + '…');
-        const result = await request(workers.get(job.model), job.settings, signal, (d) =>
+        const settings = { ...job.settings, printer: job.printer ? JSON.parse(job.printer) : null };
+        const result = await request(workers.get(job.model), settings, signal, (d) =>
           note(job.name + ' · ' + d.stage),
         );
         signal.throwIfAborted();
@@ -100,7 +101,7 @@ async function buildJobs(jobs, signal, progress, note) {
         for (const field of ['setupMs', 'geometryMs', 'packagingMs'])
           stats[field] += result.stats?.[field] ?? 0;
       }
-      job.generated = true;
+      job.generated = 2; // Includes the queued printer in colored 3MF files.
     }
     return stats;
   } finally {
@@ -265,8 +266,12 @@ export function queue({ body, open, note }) {
   build.onclick = () => generate(false);
   separateFiles.onclick = () => generate(true);
   async function generate(separate) {
-    if (![...body.querySelectorAll('input')].every((el) => el.value && el.reportValidity()))
-      return note('Check the bed and copy counts.');
+    if (
+      ![...body.querySelectorAll(separate ? '#jobs input' : 'input')].every(
+        (el) => el.value && el.reportValidity(),
+      )
+    )
+      return note(separate ? 'Check the copy counts.' : 'Check the bed and copy counts.');
     if (jobs.reduce((n, j) => n + j.qty, 0) > 576) return note('Use at most 576 copies per batch.');
     if (!separate) clear();
     const controller = (run = new AbortController());
