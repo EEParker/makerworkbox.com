@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('Workshop keeps the configured bin open while editing labels', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('main img')).toHaveCount(5);
+  await expect(page.locator('main img')).toHaveCount(6);
   await expect.poll(() => page.locator('main img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
   await page.locator('main a[href="#storehouse"]').click();
   await expect(page.locator('header button:not(#workbox,#printer-profile), header [target=_blank]')).toHaveCount(0);
@@ -118,6 +118,16 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
 
 test('home lists every toolbar tool once and opens the planner', async ({ page }, info) => {
   await page.goto('/');
+  const logo = page.locator('main a[href="#cad"] img');
+  await expect(logo).toHaveAttribute('src', '/cad/icon.svg');
+  await expect.poll(() => logo.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  const external = page.locator('.community-links a');
+  await expect(external).toHaveCount(3);
+  await expect(external.first()).toHaveAttribute('href', 'https://bumpmesh.com/');
+  for (const link of await external.all()) {
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  }
   const hashes = selector => page.locator(selector).evaluateAll(links => links.map(link => link.hash));
   expect(await hashes('main nav a')).toEqual(await hashes('header .rail a'));
   for (const width of [1440, 820, 375, 320]) {

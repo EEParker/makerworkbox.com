@@ -1,3 +1,5 @@
+<img src="docs/logos/makerworkbox.svg" width="88" height="88" alt="">
+
 # Maker Workbox
 
 [Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) · [Sponsor EEParker](https://github.com/sponsors/EEParker)

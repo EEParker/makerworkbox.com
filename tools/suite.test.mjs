@@ -9,6 +9,9 @@ test('all dashboard destinations and bundled assets resolve locally', () => {
   assert.deepEqual(routes.sort(), ['/bins/', '/bins/about.html', '/bins/cases/', '/bins/storehouse.html',
     '/cad/?embed=site', '/cut-optimizer/', '/gridclick/', '/labels/']);
   const manifest = JSON.parse(readFileSync('dist/site.webmanifest'));
+  assert.deepEqual(readFileSync('dist/cad/icon.svg'), readFileSync('apps/cad/icon.svg'));
+  assert.ok(home.includes('src="/mark.svg"'));
+  assert.deepEqual(readFileSync('dist/mark.svg'), readFileSync('docs/logos/makerworkbox-transparent.svg'));
   const icons = ['/favicon.ico','/favicon-32.png','/favicon.svg','/apple-touch-icon.png','/site.webmanifest'];
   for (const asset of [...icons, ...manifest.icons.map(icon => icon.src)])
     assert.ok(statSync('dist' + asset).size > 0, asset);

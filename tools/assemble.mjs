@@ -14,6 +14,7 @@ for (const name of ['gridclick', 'bins', 'storehouse', 'labels']) cpSync('apps/d
 cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });
 cpSync('apps/cad/dist/app', 'dist/cad', { recursive: true });
+cpSync('apps/cad/icon.svg', 'dist/cad/icon.svg');
 prepareExamples('dist/cad/assets');
 packageBoards();
 

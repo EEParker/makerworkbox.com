@@ -43,7 +43,7 @@ main a[href="#planner"] svg { background:#eee9fa; stroke:#665290; stroke-linejoi
 
 main a[href="#labels"] img { background:#f8edd9; stroke:#924917 }
 main a[href="#kerfpath"] svg { background:#e7eef7; stroke:#355678 }
-main a[href="#cad"] svg { background:#f3eaf7; stroke:#67407c }
+main a[href="#cad"] img { background:light-dark(#e5eef7,#1c3042); padding:clamp(9px,1.6vw,20px); box-sizing:border-box }
 h2 { font-size:20px; letter-spacing:-.03em; margin:16px 0 7px }
 h2 span { float:right; font-weight:400 }
 p { font-size:15px; line-height:1.5; margin:0; color:#516464 }
@@ -108,6 +108,14 @@ header nav{flex:1;min-width:0}
 @media(min-width:1181px) and (max-width:1310px){header .brand span{display:none}}
 @media(max-width:455px){header .brand span{display:none}}
 @media(max-width:359px){header{padding:0 4px;gap:2px} header nav{gap:2px}.repositories summary{width:28px}}
+main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:20px }
+.community h2 { margin:0 0 5px }
+.community-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px }
+.community-links a { display:block; padding:15px 16px }
+.community-links strong { display:flex; justify-content:space-between; gap:10px; margin-bottom:6px }
+.community-links span { color:light-dark(#197459,#8ae3bd) }
+.community-links p { font-size:14px }
+@media(max-width:760px){.community-links{grid-template-columns:1fr;gap:8px}}
 </style>
 </head>
 <body>
@@ -192,9 +200,24 @@ header nav{flex:1;min-width:0}
 <svg viewBox="0 0 200 130" aria-hidden="true"><rect x="36" y="21" width="128" height="88" rx="2"/><path d="M36 48h128M36 75h80M116 48v61M67 75v34M92 21v27"/><path fill="#b1c7e3" d="M116 48h48v61h-48z"/></svg>
 <h2>Cut optimizer <span>→</span></h2><p>Optimize cut lists and lay out parts on sheet stock.</p></a>
 <a href="#cad">
-<svg viewBox="0 0 200 130" aria-hidden="true"><path d="M30 72l66-30 74 30-68 34zM30 72v14l72 34 68-34V72M102 106v14"/><ellipse fill="#d9bfe6" cx="100" cy="73" rx="24" ry="11"/><path d="M100 73V20m-6 9 6-9 6 9"/></svg>
+<img src="/cad/icon.svg" alt="" />
 <h2>SCAD Editor <span>→</span></h2><p>Design board enclosures from templates or edit OpenSCAD code with a 3D preview.</p></a>
 </nav>
+<section class="community" aria-labelledby="community-title">
+<h2 id="community-title">Community tools</h2>
+<p>Independent sites open in a new tab. Your project stays here.</p>
+<div class="community-links">
+<a href="https://bumpmesh.com/" target="_blank" rel="noopener noreferrer">
+<strong>BumpMesh <span aria-hidden="true">↗</span></strong>
+<p>Add grip or a surface pattern to a 3D model before slicing.</p></a>
+<a href="https://boxes.hackerspace-bamberg.de/" target="_blank" rel="noopener noreferrer">
+<strong>Boxes.py <span aria-hidden="true">↗</span></strong>
+<p>Generate laser-cut boxes, trays and dividers for your material thickness.</p></a>
+<a href="https://teachingtechyt.github.io/calibration.html" target="_blank" rel="noopener noreferrer">
+<strong>Teaching Tech <span aria-hidden="true">↗</span></strong>
+<p>Calibrate your printer’s first layer, flow and retraction with guided tests.</p></a>
+</div>
+</section>
 </main>
 <script src="/templates.js"></script>
 <script type="module" src="/offline.js"></script><script src="/cad.js"></script>
