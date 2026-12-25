@@ -143,7 +143,7 @@ test('different font families render distinct solid lettering', async ({page}) =
   const pending = page.waitForEvent('download')
   await more(page,'Back up library')
   const label = JSON.parse(readFileSync(await (await pending).path())).labels[0]
-  const families = JSON.parse(readFileSync('../labels/app/src/catalog.json')).fonts
+  const families = JSON.parse(readFileSync(new URL('../../labels/app/src/catalog.json', import.meta.url))).fonts
   const meshes = await page.evaluate(async ({label, families}) => {
     const worker = new Worker('./engine/render.js', {type:'module'})
     label.fastener.show = false
