@@ -30,11 +30,22 @@ test('copies drive the preview without an extra click', async ({ page }) => {
 test('show generation progress and recover from cancellation and large splits', async ({
   page,
 }) => {
+  // Catch the first measured step even when rendering finishes between Playwright polls.
+  await page.addInitScript(() => {
+    if (location.search !== '?original_part=stack') return;
+    const observer = new MutationObserver(() => {
+      const bar = document.querySelector('#generation');
+      if (bar?.value > 0 && bar.getClientRects().length) {
+        observer.disconnect();
+        window.measuredProgress = bar.value;
+        document.querySelector('#cancel').click();
+      }
+    });
+    observer.observe(document, {subtree:true, attributes:true, attributeFilter:['value']});
+  });
   await page.goto('/gridclick/?original_part=stack');
   const bar = page.getByRole('progressbar');
-  await expect(bar).toBeVisible();
-  await expect(bar).toHaveAttribute('value', /[1-9]/, { timeout: 20000 });
-  await page.click('#cancel');
+  await expect.poll(() => page.evaluate(() => window.measuredProgress), {timeout:20000}).toBeGreaterThan(0);
   await expect(bar).toBeHidden();
   await expect(page.locator('#error')).toContainText('canceled');
   await page.goto('/gridclick/?plate_size=420,420&bed_size=50,50');
