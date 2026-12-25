@@ -171,7 +171,7 @@ test('Reject narrow outside compartments under a reinforced rim', () => {
     /9 mm/,
   );
 });
-test('Old medium rims are 0.5 mm narrower per bin at every footprint', () => {
+test('Both medium revisions use the same rim and pitch at every footprint', () => {
   for (let width = 1; width <= 10; width++)
     for (let depth = 1; depth <= 4; depth++) {
       const rims = ['short', 'high'].map((profile) => {
@@ -187,8 +187,9 @@ test('Old medium rims are 0.5 mm narrower per bin at every footprint', () => {
         });
         return [rimW, rimD];
       });
-      assert(Math.abs(rims[1][0] - rims[0][0] - 0.5) < 1e-8);
-      assert.equal(rims[0][1], rims[1][1]);
+      assert.deepEqual(rims[0], rims[1]);
+      assert(Math.abs(rims[0][0] - (39.85 + (width - 1) * 40.6)) < 1e-8);
+      assert(Math.abs(rims[0][1] - (54.75 + (depth - 1) * 55.5)) < 1e-8);
     }
 });
 const caseSource = readFileSync('dist/bins/storehouse.scad');
@@ -257,7 +258,7 @@ for (const [profile, values] of Object.entries(profiles)) {
         const coords = bottom.map((v) => v[axis]);
         assert(Math.abs(Math.max(...coords) - Math.min(...coords) - (span - (values.sku === 93928 ? 0.7 : 4))) < 0.001);
         if (values.sku === 93928 && width === 1 && depth === 1)
-          assert(Math.abs(Math.max(...coords) - Math.min(...coords) - [profile === 'short' ? 36 : 36.5, 52][axis]) < 0.001);
+          assert(Math.abs(Math.max(...coords) - Math.min(...coords) - [36.85, 51.75][axis]) < 0.001);
         const count = axis === 0 ? columns : rows;
         for (let i = 1; i < count; i++)
           for (const sign of [-1, 1]) {
@@ -275,7 +276,7 @@ for (const [profile, values] of Object.entries(profiles)) {
       {
         const rim = vertices.filter((v) => Math.abs(v[2] - h) < 0.0001);
         for (const [i, expected] of (values.sku === 93928
-          ? [40.6 * width - (profile === 'short' ? 1.6 : 1.1), 55.5 * depth - 0.5]
+          ? [40.6 * width - 0.75, 55.5 * depth - 0.75]
           : [40 * width - 1.7, 55 * depth - 1.7]
         ).entries()) {
           const axis = rim.map((v) => v[i]);

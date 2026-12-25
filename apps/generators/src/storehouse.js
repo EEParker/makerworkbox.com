@@ -1,12 +1,12 @@
 // Flat-base bodies. Factory measurements can include feet seated below the case floor.
-// The old medium case needs 0.5 mm more width clearance per bin, regardless of span.
-function medium(height, gap) {
+// Both medium revisions use a 39.85 × 54.75 mm rim on the original 40.6 × 55.5 mm pitch.
+function medium(height) {
   const draft = Math.atan(0.35 / height) * 180 / Math.PI;
-  return { sku: 93928, pitchX: 40.6, pitchY: 55.5, height, draft: +draft.toFixed(5), gap, gapY: 0.5 };
+  return { sku: 93928, pitchX: 40.6, pitchY: 55.5, height, draft: +draft.toFixed(5), gap: 0.75, gapY: 0.75 };
 }
 export const profiles = {
-  short: medium(46.25, 1.6),
-  high: medium(49.25, 1.1),
+  short: medium(46.25),
+  high: medium(49.25),
   tall: { sku: 93927, pitchX: 40, pitchY: 55, height: 94, draft: 1, gap: 1.7, gapY: 1.7 },
 };
 

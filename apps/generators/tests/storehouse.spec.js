@@ -9,12 +9,12 @@ test('Storehouse case sizes, ledge and downloads', async ({ page }, info) => {
   await ready();
   await expect(page.locator('[name=profile]')).toHaveValue('high');
   await expect(page.locator('option[value=short]')).toContainText('⚠️ Old');
-  await expect(page.locator('#measure')).toHaveText('39.5 × 55 × 49.25 mm');
-  await expect(page.locator('#base')).toContainText('36.5 × 52 mm');
+  await expect(page.locator('#measure')).toHaveText('39.85 × 54.75 × 49.25 mm');
+  await expect(page.locator('#base')).toContainText('36.85 × 51.75 mm');
   await expect(page.locator('#label-help')).toContainText('1.5 mm below the rim');
   await page.selectOption('[name=profile]', 'short');
-  await expect(page.locator('#measure')).toHaveText('39 × 55 × 46.25 mm');
-  await expect(page.locator('#base')).toContainText('36 × 52 mm');
+  await expect(page.locator('#measure')).toHaveText('39.85 × 54.75 × 46.25 mm');
+  await expect(page.locator('#base')).toContainText('36.85 × 51.75 mm');
   await page.selectOption('[name=profile]', 'high');
   await page.fill('#along', '3');
   await expect(page.getByLabel('Decrease Along length')).toBeEnabled();
@@ -31,11 +31,11 @@ test('Storehouse case sizes, ledge and downloads', async ({ page }, info) => {
   await ready();
   await page.selectOption('[name=profile]', 'short');
   await ready();
-  await expect(page.locator('#measure')).toHaveText('79.6 × 55 × 46.25 mm');
+  await expect(page.locator('#measure')).toHaveText('80.45 × 54.75 × 46.25 mm');
   await page.selectOption('[name=profile]', 'high');
   await ready();
   await expect(page.locator('#across')).toHaveValue('2');
-  await expect(page.locator('#measure')).toHaveText('80.1 × 55 × 49.25 mm');
+  await expect(page.locator('#measure')).toHaveText('80.45 × 54.75 × 49.25 mm');
   await page.selectOption('[name=profile]', 'tall');
   await ready();
   await expect(page.locator('#measure')).toHaveText('78.3 × 108.3 × 94 mm');
@@ -64,7 +64,7 @@ test('Storehouse case sizes, ledge and downloads', async ({ page }, info) => {
   await page.click('#restore');
   await ready();
   await expect(page.locator('[name=profile]')).toHaveValue('high');
-  await expect(page.locator('#measure')).toHaveText('39.5 × 55 × 49.25 mm');
+  await expect(page.locator('#measure')).toHaveText('39.85 × 54.75 × 49.25 mm');
 });
 test('Select the full case grid and switch label styles', async ({ page }, info) => {
   await page.goto('/bins/storehouse.html');
