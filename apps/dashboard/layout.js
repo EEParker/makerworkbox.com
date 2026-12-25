@@ -3,6 +3,7 @@ import { colorDefaults, colors, colorFields, showColors } from './bins/colors.js
 import { parameters } from './bins/model.js';
 import { enqueue } from './queue.js';
 
+import { previewLayout } from './planner/preview.js';
 import { toolFit } from './bins/tool-bin.js';
 import { toolDialog, sketch } from './planner/tool-editor.js';
 import { layoutHistory } from './planner/history.js';
@@ -206,6 +207,7 @@ export function layout({ body, close, note, open }) {
     <button id="add" class="primary">+ Add bin</button>
     <button id="add-parts">Parts list</button>
     ${gf ? '<button id="add-tool">Add tool</button>' : ''}
+    <button id="preview-layout">3D preview</button>
     <div class="plan-history">
       <button id="plan-undo" aria-label="Undo layout change" title="Undo layout change (Ctrl+Z)">↶</button>
       <button id="plan-redo" aria-label="Redo layout change" title="Redo layout change (Ctrl+Shift+Z)">↷</button>
@@ -635,6 +637,7 @@ export function layout({ body, close, note, open }) {
     }
     return [...map.values()];
   }
+  $('#preview-layout').onclick=()=>previewLayout(body,plan,settings);
   $('#batch').onclick = () => {
     enqueue(...groups());
     open('queue');
@@ -680,7 +683,7 @@ export function layout({ body, close, note, open }) {
         .map((g) => g.qty + ' × ' + g.name)
         .join(' / ') || 'Add your first bin to begin.';
     $('#labels').disabled = !matchingLabels().length;
-    $('#batch').disabled = $('#csv').disabled = !plan.bins.length;
+    $('#preview-layout').disabled = $('#batch').disabled = $('#csv').disabled = !plan.bins.length;
     for (const b of plan.bins) {
       try {
         (gf ? parameters : storehouse)(settings(b));

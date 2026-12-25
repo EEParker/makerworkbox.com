@@ -44,6 +44,7 @@ export function viewer(host, elevation = 0.93) {
     mesh,
     edges,
     mode = 'iso';
+  let layoutBox;
   const contents = new T.Group();
   scene.add(contents);
   function clearContents() {
@@ -58,12 +59,14 @@ export function viewer(host, elevation = 0.93) {
   function fit() {
     const w = host.clientWidth,
       h = host.clientHeight;
-    if (!w || !h || !mesh) return;
+    if (!w || !h || (!mesh && !layoutBox)) return;
     renderer.setSize(w, h);
     camera.updateMatrixWorld();
-    const box = mesh.geometry.boundingBox.clone().applyMatrix4(camera.matrixWorldInverse);
+    const box = (layoutBox ?? mesh.geometry.boundingBox).clone().applyMatrix4(camera.matrixWorldInverse);
     const size = box.getSize(new T.Vector3());
-    const scale = Math.max(size.x / (w * 0.82), size.y / (h - Math.min(140, h * 0.42)));
+    const scale = layoutBox
+      ? Math.max(size.x / (w * 0.9), size.y / (h * 0.88))
+      : Math.max(size.x / (w * 0.82), size.y / (h - Math.min(140, h * 0.42)));
     Object.assign(camera, {
       left: (-w * scale) / 2,
       right: (w * scale) / 2,
@@ -88,10 +91,41 @@ export function viewer(host, elevation = 0.93) {
   controls.addEventListener('start', () => {
     document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   });
-  new ResizeObserver(fit).observe(host);
+  const observer = new ResizeObserver(fit);
+  observer.observe(host);
   const stroke = new T.LineBasicMaterial({ color: 0x114b52, transparent: true, opacity: 0.34 });
   return {
     view,
+    dispose() {
+      observer.disconnect();
+      controls.dispose();
+      clearContents();
+      mesh?.geometry.dispose();
+      edges?.geometry.dispose();
+      insert?.geometry.dispose();
+      insert?.material.dispose();
+      material.dispose();
+      stroke.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      renderer.domElement.remove();
+    },
+    layout(items, width, depth, height) {
+      renderer.toneMapping = T.NeutralToneMapping;
+      const corner = new T.Vector3(width / 2, depth / 2, height / 2);
+      layoutBox = new T.Box3(corner.clone().negate(), corner);
+      this.interiors(items);
+      const outline = new T.BufferGeometry().setFromPoints(
+        [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ].map(([x, y]) => new T.Vector3((x * width) / 2, (y * depth) / 2, -height / 2)),
+      );
+      contents.add(new T.LineLoop(outline, new T.LineBasicMaterial({ color: 0x54968a })));
+      view(mode);
+    },
     interiors(items) {
       clearContents();
       const groups = new Map();
@@ -109,16 +143,34 @@ export function viewer(host, elevation = 0.93) {
           vertexColors: !!preview,
           roughness: 0.7,
         });
+        // Shade recesses in the top view, where parallel horizontal faces otherwise look identical.
+        material.onBeforeCompile = (shader) => {
+          shader.uniforms.surfaceZ = { value: geometry.boundingBox.max.z };
+          shader.vertexShader =
+            'uniform float surfaceZ; varying float depthShade;\n' +
+            shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\ndepthShade=1.0-0.52*smoothstep(0.0,18.0,surfaceZ-position.z);',
+            );
+          shader.fragmentShader =
+            'varying float depthShade;\n' +
+            shader.fragmentShader.replace(
+              '#include <color_fragment>',
+              '#include <color_fragment>\ndiffuseColor.rgb *= depthShade;',
+            );
+        };
         const batch = new T.InstancedMesh(geometry, material, group.length);
         const matrix = new T.Matrix4();
-        group.forEach(({ x, y, z }, i) => {
-          batch.setMatrixAt(i, matrix.makeTranslation(x - c.x, y - c.y, z - geometry.boundingBox.min.z));
+        const offset = new T.Matrix4().makeTranslation(-c.x, -c.y, -geometry.boundingBox.min.z);
+        group.forEach(({ x, y, z, angle = 0 }, i) => {
+          batch.setMatrixAt(i, matrix.makeRotationZ(angle).setPosition(x, y, z).multiply(offset));
         });
         contents.add(batch);
       }
       draw();
     },
     update(bytes, palette, sheet, preview) {
+      layoutBox = undefined;
       clearContents();
       const geometry = previewGeometry(bytes, preview, palette);
       geometry.computeBoundingBox();

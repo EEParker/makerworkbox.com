@@ -1,4 +1,4 @@
-import { colors } from '../colors.js';
+import { buildInteriors } from '../interiors.js';
 import { pocket } from './pocket.js';
 import { footprint } from '../footprint.js';
 import { panel } from './panel.js';
@@ -157,7 +157,7 @@ function interiorState() {
     $('interior-note').textContent = bins.length
       ? bins.length +
         (bins.length === 1 ? ' planned bin' : ' planned bins') +
-        ' · named snap labels included'
+        (bins.some(b=>b.settings.style==='cullenect'&&b.text.trim())?' · named snap labels included':'')
       : '';
     return bins;
   } catch (e) {
@@ -165,97 +165,22 @@ function interiorState() {
     return [];
   }
 }
-// Keep the rendered STLs when the lid angle or bin positions change.
-// A second, per-frame map also deduplicates oversized layouts within one draw.
-const meshCache = new Map();
-const cacheLimit = 24 * 1024 * 1024;
-let meshBytes = 0;
-function rememberMesh(key, mesh) {
-  const bytes = mesh.bytes.byteLength + (mesh.preview ?? []).reduce((n, a) => n + a.byteLength, 0);
-  if (bytes > cacheLimit) return;
-  while (meshBytes + bytes > cacheLimit) {
-    const oldest = meshCache.keys().next().value;
-    meshBytes -= meshCache.get(oldest).size;
-    meshCache.delete(oldest);
-  }
-  meshBytes += bytes;
-  meshCache.set(key, { mesh, size: bytes });
-}
-async function paintBins(display, id) {
-  const bins = interiorState();
-  if (!bins.length) return;
-  const meshes = new Map(),
-    items = [],
-    started = performance.now();
-  let w,
-    built = 0;
-  try {
-    // Pin all hits before the first miss can evict another bin in this view.
-    const placements = bins.map((bin) => ({ bin, key: JSON.stringify(bin.settings) }));
-    for (const { key } of placements) {
-      const hit = meshCache.get(key);
-      if (!meshes.has(key) && hit) {
-        meshCache.delete(key);
-        meshCache.set(key, hit);
-        meshes.set(key, hit.mesh);
-      }
-    }
-    for (const { bin, key } of placements) {
-      const c = bin.settings;
-      if (!meshes.has(key)) {
-        w ??= new Worker('../worker.js?model=bins', { type: 'module' });
-        const mesh = await new Promise((resolve, reject) => {
-          const alarm = setTimeout(
-            () => reject(Error('Bin preview timed out. Try a simpler layout.')),
-            60000,
-          );
-          stopBins = () => {
-            clearTimeout(alarm);
-            w.terminate();
-            resolve(null);
-          };
-          w.onmessage = ({ data }) => {
-            if (!data.stage) clearTimeout(alarm);
-            if (!data.stage)
-              data.error
-                ? reject(Error(data.error))
-                : resolve({ bytes: data.mesh, preview: data.preview });
-          };
-          w.onerror = () => {
-            clearTimeout(alarm);
-            reject(Error('Could not render the interior.'));
-          };
-          w.postMessage({ ...c, interior: true });
-        });
-        if (id !== revision) return;
-        rememberMesh(key, mesh);
-        built++;
-        meshes.set(key, mesh);
-      }
-      items.push({
-        ...meshes.get(key),
-        palette: colors(c, false),
-        x: (bin.x + (c.width - s.width) / 2) * 42,
-        y: ((s.depth - c.depth) / 2 - bin.y) * 42,
-        z:
-          3 -
-          (s.stack ? 3.4 : 0) +
-          (s.base === 'minimal' ? 0 : 2.4) +
-          ($('explode').checked ? s.bottom * 3.5 : 0),
-        color: c.bodyColor || '#409085',
-      });
-    }
+async function paintBins(display,id){
+  const bins=interiorState();
+  if(!bins.length)return;
+  const controller=new AbortController();
+  stopBins=()=>controller.abort();
+  const z=3-(s.stack?3.4:0)+(s.base==='minimal'?0:2.4)+($('explode').checked?s.bottom*3.5:0);
+  try{
+    const placements=bins.map(({x,y,settings})=>({
+      settings,x:(x+(settings.width-s.width)/2)*42,y:((s.depth-settings.depth)/2-y)*42,z
+    }));
+    const {items,stats}=await buildInteriors(placements,'bins',controller.signal);
+    if(id!==revision)return;
     display.interiors(items);
-    window.printModel.interior = {
-      count: bins.length,
-      unique: meshes.size,
-      built,
-      cacheBytes: meshBytes,
-      elapsedMs: performance.now() - started,
-    };
-  } finally {
-    w?.terminate();
-    if (id === revision) stopBins = null;
+    window.printModel.interior=stats;
+  }finally{
+    if(id===revision)stopBins=null;
   }
 }
 function status(text, busy = false) {

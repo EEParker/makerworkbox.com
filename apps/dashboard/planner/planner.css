@@ -199,3 +199,29 @@
     align-items: end;
   }
 }
+#wb .layout-preview {
+  width: min(1050px, 96vw);
+}
+#wb .plan-scene {
+  height: clamp(160px, 55dvh, 720px);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 12px;
+}
+#wb .layout-preview progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+#wb #preview-layout {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@media (max-width: 570px) {
+  #wb .plan-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #wb .plan-history {
+    grid-column: 3;
+  }
+}
