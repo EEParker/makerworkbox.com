@@ -26,7 +26,6 @@ header,
 .field,
 .actions,
 .toolbar,
-.views,
 .statusbar,
 button,
 .check,
@@ -67,8 +66,7 @@ input {
 button,
 select,
 .step,
-.segments,
-.views {
+.segments {
   background:light-dark(white,#252b2f);
   border: 1px solid light-dark(#cfdad7,#61787b);
   border-radius: 7px;
@@ -211,8 +209,7 @@ select {
 .field select {
   width: 60%;
 }
-.segments,
-.views {
+.segments {
   display: flex;
   padding: 3px;
   gap: 2px;
@@ -220,8 +217,7 @@ select {
 .segments {
   margin-top: 12px;
 }
-.segments label,
-.views button {
+.segments label {
   flex: 1;
   border: 0;
   padding: 5px 10px;
@@ -242,8 +238,7 @@ select {
   width: 1px;
   height: 1px;
 }
-.segments label:has(:checked),
-.views button[aria-pressed='true'] {
+.segments label:has(:checked) {
   background: light-dark(#dbefe6,#26554b);
   color: light-dark(#0b5746,#bff3dd);
   font-weight: 650;
@@ -271,7 +266,6 @@ aside p {
   overflow: hidden;
 }
 #scene {
-  --compass-top: 61px;
   position: absolute;
   inset: 0;
 }
@@ -288,6 +282,7 @@ canvas {
 }
 .toolbar {
   top: 17px;
+  max-width: calc(100% - 135px);
 }
 .toolbar b {
   font-size: 16px;
@@ -296,7 +291,6 @@ canvas {
   margin-top: 3px;
   font-variant-numeric: tabular-nums;
 }
-.views,
 #retry {
   pointer-events: auto;
 }
@@ -408,9 +402,6 @@ canvas {
   }
   .toolbar p {
     font-size: 11px;
-  }
-  .views button {
-    padding: 4px 7px;
   }
   form {
     overflow: visible;

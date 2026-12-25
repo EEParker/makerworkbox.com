@@ -1,4 +1,4 @@
-import { navigation } from '../bins/navigation.js';
+import { mountViewport } from '../bins/viewport.js';
 import * as THREE from 'three';
 import { OrbitControls } from '../bins/lib/OrbitControls.js';
 import { STLLoader } from '../bins/lib/STLLoader.js';
@@ -8,15 +8,20 @@ export class CustomizerViewer {
     this.element = element;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 8000);
-    this.camera.up.set(0, 0, 1);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.domElement.setAttribute(
-      'aria-label',
-      'Drag to rotate. Scroll to zoom. Right-drag to pan.',
+    this.viewport = mountViewport(
+      THREE,
+      OrbitControls,
+      element,
+      this.scene,
+      this.camera,
+      this.renderer,
+      () => this.home(),
+      'Shaded',
+      () => this.fit(),
     );
-    this.renderer.domElement.setAttribute('role', 'img');
-    this.element.append(this.renderer.domElement);
+    this.controls = this.viewport.controls;
+    this.compass = this.viewport.compass;
     this.tooltip = document.createElement('div');
     this.tooltip.className = 'model-tooltip';
     this.tooltip.hidden = true;
@@ -24,15 +29,10 @@ export class CustomizerViewer {
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.segmentBounds = new Map();
-    this.renderer.domElement.addEventListener('pointermove', (event) =>
-      this.describeSegment(event),
-    );
+    this.renderer.domElement.addEventListener('pointermove', (event) => this.describeSegment(event));
     this.renderer.domElement.addEventListener('pointerleave', () => {
       this.tooltip.hidden = true;
     });
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.compass = navigation(THREE, element, this.scene, this.camera, this.controls,
-      (eye) => this.renderer.render(this.scene, eye), () => this.setView('angle'));
     this.group = new THREE.Group();
     this.scene.add(this.group);
     this.scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x506677, 2.3));
@@ -48,12 +48,12 @@ export class CustomizerViewer {
     this.geometries = [];
     this.bounds = new THREE.Box3(new THREE.Vector3(-210, -126, 0), new THREE.Vector3(210, 126, 8));
     this.resize();
-    this.setView('angle');
+    this.home();
     new ResizeObserver(() => this.resize()).observe(element);
   }
 
   draw() {
-    this.renderer.render(this.scene, this.compass.activeCamera());
+    this.viewport.render();
   }
 
   resize() {
@@ -65,16 +65,21 @@ export class CustomizerViewer {
     this.draw();
   }
 
-  setView(view) {
-    this.view = view;
+  home() {
+    this.fit(new THREE.Vector3(0.25, -0.62, 0.77));
+  }
+  fit(direction = this.camera.position.clone().sub(this.controls.target)) {
     const size = this.bounds.getSize(new THREE.Vector3());
     const center = this.bounds.getCenter(new THREE.Vector3());
-    const distance = Math.max(size.x / Math.max(this.camera.aspect, 0.3), size.y, size.z, 42) * 1.8;
+    const eye = this.camera.clone();
+    eye.position.copy(direction).normalize();
+    eye.lookAt(0, 0, 0);
+    eye.updateMatrixWorld();
+    this.bounds.clone().applyMatrix4(eye.matrixWorldInverse).getSize(size);
+    const distance =
+      Math.max(size.x / Math.max(this.camera.aspect, 0.3), size.y, 42) * 1.65 + size.z / 2;
     this.controls.target.copy(center);
-    const offset =
-      view === 'top'
-        ? new THREE.Vector3(0, -0.01, distance)
-        : new THREE.Vector3(distance * 0.25, -distance * 0.62, distance * 0.77);
+    const offset = direction.normalize().multiplyScalar(distance);
     this.camera.position.copy(center).add(offset);
     this.controls.update();
     this.draw();
@@ -110,9 +115,7 @@ export class CustomizerViewer {
         return { model, geometry };
       }),
     );
-    const loaded = results.flatMap((result) =>
-      result.status === 'fulfilled' ? [result.value] : [],
-    );
+    const loaded = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
     const failed = results.find((result) => result.status === 'rejected');
     if (failed || signal.aborted) {
       for (const { geometry } of loaded) geometry.dispose();
@@ -142,17 +145,19 @@ export class CustomizerViewer {
           .toArray()
           .map((value) => Number(value.toFixed(2)));
         return [
-          [
-            index,
-            `Segment ${index + 1} · ${cells.join(' × ')} cells · ${dimensions.join(' × ')} mm`,
-          ],
+          [index, `Segment ${index + 1} · ${cells.join(' × ')} cells · ${dimensions.join(' × ')} mm`],
         ];
       }),
     );
     this.bounds.setFromObject(this.group);
     const center = this.bounds.getCenter(new THREE.Vector3());
-    this.compass.floor(this.bounds.min.z, this.bounds.getSize(new THREE.Vector3()).length(), center.x, center.y);
-    this.setView(this.view);
+    this.compass.floor(
+      this.bounds.min.z,
+      this.bounds.getSize(new THREE.Vector3()).length(),
+      center.x,
+      center.y,
+    );
+    this.fit();
     this.element.dataset.modelCount = String(this.group.children.length);
     return [...this.segmentDescriptions.values()];
   }

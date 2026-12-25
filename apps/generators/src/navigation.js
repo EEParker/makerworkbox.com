@@ -1,13 +1,8 @@
-import { axisPaths, quickTurn, viewMenu } from './view-menu.js';
+import { mountCompass } from './compass.js';
+import { quickTurn } from './view-menu.js';
 import { viewStyle } from './view-style.js';
 // Shared by the standalone viewers and the label app. Use the viewer's own Three instance.
 const key = 'makerworkbox.ground.v1';
-const axes = [
-  ['X', '#d14b4b', 'Right', 'Left'],
-  ['Y', '#359950', 'Back', 'Front'],
-  ['Z', '#4976db', 'Top', 'Bottom'],
-];
-
 function enabled() {
   try {
     return localStorage.getItem(key) !== 'off';
@@ -16,41 +11,7 @@ function enabled() {
   }
 }
 
-export function navigation(T, host, scene, camera, controls, redraw, home, initial = 'Shaded') {
-  const panel = document.createElement('div');
-  panel.className = 'view-compass';
-  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-  panel.style.cssText =
-    'position:absolute;top:var(--compass-top,6px);right:6px;z-index:2;cursor:default';
-  host.append(panel);
-  // Isolate the tiny view controls from tool-specific form styles.
-  const root = panel.attachShadow({ mode: 'open' });
-  root.innerHTML = `<style>
-    :host{color:light-dark(#32484c,#c7d7db);--disc:light-dark(#e3ebeecc,#132023c9)}
-    section{width:106px;height:108px;position:relative;touch-action:none;user-select:none}
-    button{position:absolute;display:grid;place-items:center;background:var(--disc);border:none;
-      border-radius:50%;width:27px;height:27px;padding:0;color:inherit;cursor:pointer;z-index:12}
-    button:hover,button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
-    button svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
-    .flip{right:0}.grid{right:0;bottom:0}.grid[aria-pressed=true]{color:light-dark(#066851,#83e1bc)}
-    .orbit{position:absolute;inset:12px 11px;background:var(--disc);border-radius:50%;cursor:grab}
-    .orbit:active{cursor:grabbing}
-    .orbit button{width:23px;height:23px;transform:translate(-50%,-50%);background:transparent}
-    .orbit .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
-      width:6px;height:6px;border-radius:50%;background:#9cabb6;box-shadow:0 0 0 1px #1a344966;z-index:1}
-    .orbit svg{display:block;width:14px;height:14px;stroke:white;stroke-width:1.9;pointer-events:none}
-    .orbit span{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;
-      background:var(--axis);color:white;font:bold 12px system-ui}
-    .orbit .negative{width:11px;height:11px;background:light-dark(#f5fafa,#172327);border:2px solid var(--axis)}
-    i{position:absolute;height:2px;background:var(--axis);left:50%;top:calc(50% - 1px);transform-origin:left;pointer-events:none}
-    @media(max-width:540px),(max-height:440px){section{transform:scale(.84);transform-origin:top right}}
-  </style><section aria-label="3D view controls">
-    <button type="button" class="home" aria-label="Default view" title="Default view"><svg viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></button>
-    <button type="button" class="flip" aria-label="Look from the other side" title="Look from the other side"><svg viewBox="0 0 24 24"><path d="M15 3 20 8 15 13M20 8H10a6 6 0 0 0 0 12h4"/></svg></button>
-    <button type="button" class="grid" aria-label="Ground grid" title="Ground grid"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
-    <div class="orbit" title="Drag to orbit"><div class="hub"></div></div></section>`;
-  const orbit = root.querySelector('.orbit');
-  const gridButton = root.querySelector('.grid');
+export function navigation(T, host, scene, camera, controls, redraw, home, initial = 'Shaded', refit) {
   const grid = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -78,9 +39,7 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
   grid.visible = false;
   scene.add(grid);
   let visible = enabled(),
-    ready = false,
-    drag;
-  const directions = [];
+    ready = false;
   const target = controls.target;
   const motion = quickTurn(
     host,
@@ -116,28 +75,6 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     controls.enableDamping = damping;
     controls.dispatchEvent({ type: 'start' });
   }
-  axes.forEach(([letter, color, plus, minus], i) => {
-    for (const sign of [1, -1]) {
-      const line = document.createElement('i'),
-        button = document.createElement('button');
-      line.style.setProperty('--axis', color);
-      if (sign < 0) line.style.opacity = '.58';
-      button.type = 'button';
-      button.title = (sign > 0 ? plus : minus) + ' view';
-      button.setAttribute('aria-label', button.title);
-      button.style.setProperty('--axis', color);
-      button.innerHTML = sign > 0
-        ? `<span><svg viewBox="-7 -7 14 14" aria-hidden="true"><path d="${axisPaths[letter]}"/></svg></span>`
-        : '<span class="negative"></span>';
-      const axis = new T.Vector3().setComponent(i, sign);
-      button.onclick = (e) => {
-        if (!e.detail || !drag?.moved)
-          motion.run(() => turn(i === 2 ? new T.Vector3(0, -0.00001, sign) : axis));
-      };
-      orbit.append(line, button);
-      directions.push({ line, button, axis });
-    }
-  });
   const style = viewStyle(T, scene, initial);
   let parallel = !!camera.isOrthographicCamera;
   const alternate = parallel
@@ -175,24 +112,16 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     const iso = dir.distanceTo(new T.Vector3(1, -1, 1).normalize()) < 0.00001;
     return [parallel ? (iso ? 'Isometric' : 'Orthographic') : 'Perspective', style.value];
   }
-  const removeMenu = viewMenu(root.querySelector('section'), choices, (name) => {
+  function choose(name) {
     if (name === 'Perspective' || name === 'Orthographic') parallel = name === 'Orthographic';
     else if (name === 'Isometric') {
       parallel = true;
       motion.run(() => turn(new T.Vector3(1, -1, 1)));
     } else style.set(name);
     update();
-  });
+  }
   function update() {
-    const inverse = camera.quaternion.clone().invert();
-    for (const { line, button, axis } of directions) {
-      const { x, y, z } = axis.clone().applyQuaternion(inverse);
-      button.style.left = 42 + 30 * x + 'px';
-      button.style.top = 42 - 30 * y + 'px';
-      button.style.zIndex = String(7 + Math.round(z * 5));
-      line.style.width = 30 * Math.hypot(x, y) + 'px';
-      line.style.transform = 'rotate(' + Math.atan2(-y, x) + 'rad)';
-    }
+    ui.update(camera.quaternion, visible);
     const height = heightAtTarget();
     const step = Math.max(0.01, (height * 16) / Math.max(host.clientHeight, 1));
     const unit = 10 ** Math.floor(Math.log10(step));
@@ -202,7 +131,6 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
   }
   function showGrid(on) {
     visible = on;
-    gridButton.setAttribute('aria-pressed', String(on));
     update();
   }
   const stored = (e) => {
@@ -211,57 +139,56 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
   window.addEventListener('storage', stored);
   const sync = (e) => showGrid(e.detail);
   window.addEventListener('workboxgrid', sync);
-  gridButton.onclick = () => {
+  function toggleGrid() {
     try {
       localStorage.setItem(key, visible ? 'off' : 'on');
     } catch {}
     window.dispatchEvent(new CustomEvent('workboxgrid', { detail: !visible }));
-  };
-  root.querySelector('.home').onclick = () => {
-    const damping = controls.enableDamping;
-    controls.enableDamping = false;
-    controls.update();
-    motion.run(home);
-    controls.enableDamping = damping;
-  };
-  root.querySelector('.flip').onclick = () =>
-    motion.run(() => {
+  }
+  const ui = mountCompass(host, T.Vector3, {
+    choices,
+    choose,
+    grid: toggleGrid,
+    home: () => {
+      const damping = controls.enableDamping;
+      controls.enableDamping = false;
+      controls.update();
+      motion.run(home);
+      controls.enableDamping = damping;
+    },
+    flip: () =>
+      motion.run(() => {
+        const offset = camera.position.clone().sub(target);
+        // At the poles preserve screen up. Else orbit to the far side at the same elevation.
+        if (Math.hypot(offset.x, offset.y) < offset.length() * 0.08) offset.z *= -1;
+        else {
+          offset.x *= -1;
+          offset.y *= -1;
+        }
+        turn(offset);
+      }),
+    snap(i, sign, axis) {
+      motion.run(() => {
+        turn(i === 2 ? new T.Vector3(0, -0.00001, sign) : axis);
+        refit?.();
+      });
+    },
+    rotate(dx, dy) {
       const offset = camera.position.clone().sub(target);
-      // At the poles preserve screen up. Else orbit to the far side at the same elevation.
-      if (Math.hypot(offset.x, offset.y) < offset.length() * 0.08) offset.z *= -1;
-      else {
-        offset.x *= -1;
-        offset.y *= -1;
-      }
-      turn(offset);
-    });
-  orbit.onpointerdown = (e) => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
-    e.target.setPointerCapture(e.pointerId);
-  };
-  orbit.onpointermove = (e) => {
-    if (e.pointerId !== drag?.id) return;
-    const dx = e.clientX - drag.x,
-      dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-    drag.moved = true;
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-    const offset = camera.position.clone().sub(target);
-    const azimuth = Math.atan2(offset.y, offset.x) - dx * 0.018;
-    const polar = Math.max(0.00001, Math.min(Math.PI - 0.00001, controls.getPolarAngle() - dy * 0.018));
-    turn(
-      new T.Vector3(
-        Math.cos(azimuth) * Math.sin(polar),
-        Math.sin(azimuth) * Math.sin(polar),
-        Math.cos(polar),
-      ),
-    );
-  };
-  orbit.onlostpointercapture = () => {
-    if (drag) drag.id = null;
-  };
+      const azimuth = Math.atan2(offset.y, offset.x) - dx * 0.018;
+      const polar = Math.max(
+        0.00001,
+        Math.min(Math.PI - 0.00001, controls.getPolarAngle() - dy * 0.018),
+      );
+      turn(
+        new T.Vector3(
+          Math.cos(azimuth) * Math.sin(polar),
+          Math.sin(azimuth) * Math.sin(polar),
+          Math.cos(polar),
+        ),
+      );
+    },
+  });
   controls.addEventListener('change', update);
   const resize = new ResizeObserver(update);
   resize.observe(host);
@@ -280,7 +207,7 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     },
     dispose() {
       motion.dispose();
-      removeMenu();
+      ui.dispose();
       style.dispose();
       resize.disconnect();
       controls.removeEventListener('change', update);
@@ -289,7 +216,6 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
       scene.remove(grid);
       grid.geometry.dispose();
       grid.material.dispose();
-      panel.remove();
     },
   };
 }

@@ -68,7 +68,7 @@ test('design, preview and export a Cullenect bin', async ({ page }, info) => {
   await expect(page.locator('#notice')).toBeHidden();
   await expect(page.locator('canvas')).toBeVisible();
   await page.screenshot({ path: info.outputPath('bin.png') });
-  await page.click('[data-view=top]');
+  await page.getByRole('button', { name: 'Top view', exact: true }).click();
   await page.click('[aria-label="Increase Label width (U)"]');
   await expect(page.locator('#mf')).toBeDisabled();
   await ready();

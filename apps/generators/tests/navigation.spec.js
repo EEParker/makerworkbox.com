@@ -102,3 +102,27 @@ test('a new gesture interrupts easing and reduced motion snaps immediately', asy
   await flip.click();
   expect(await active.count()).toBe(0);
 });
+
+test('3D previews share one compass without legacy camera buttons', async ({ page }) => {
+  test.setTimeout(90000);
+  for (const path of [
+    '/gridclick/',
+    '/bins/',
+    '/bins/storehouse.html',
+    '/bins/cases/',
+    '/labels/',
+    '/bins/enclosures/',
+    '/cad/',
+  ]) {
+    await page.goto(path);
+    const compass = page.locator('.view-compass').first();
+    await expect(compass).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.view-actions, [data-view], .views, #angle')).toHaveCount(0);
+    for (const name of ['View options', 'Look from the other side', 'Default view', 'Ground grid']) {
+      const button = compass.getByRole('button', { name, exact: true });
+      await expect(button).toHaveCSS('border-top-width', '1px');
+      await button.click({ trial: true, timeout: 3000 });
+    }
+    await expect(compass.locator('.orbit button')).toHaveCount(6);
+  }
+});

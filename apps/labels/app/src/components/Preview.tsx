@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
-import { navigation } from '../../../../generators/src/navigation.js'
+import { mountViewport } from '../../../../generators/src/viewport.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
 import { api } from '../api'
@@ -43,16 +43,6 @@ export function Preview({ label }: { label: Label }) {
                + 'Exports still work. ' + (err as Error).message)
       return
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-
-    // CSS owns the canvas's LAYOUT size; setSize() below only sizes the drawing buffer.
-    // Without this the canvas's intrinsic (attribute) size becomes its layout size, which
-    // becomes the grid column's min-content width — a wide canvas then pushes the editor
-    // column off the right edge of the page.
-    renderer.domElement.style.display = 'block'
-    renderer.domElement.style.width = '100%'
-    renderer.domElement.style.height = '100%'
-    mount.appendChild(renderer.domElement)
 
     const key = lightLabel(scene)
     renderer.shadowMap.enabled = true
@@ -67,8 +57,11 @@ export function Preview({ label }: { label: Label }) {
     // azimuth with a fixed height, so a horizontal drag read as the model tumbling towards
     // you instead of spinning on a turntable, and there was no way to change elevation at
     // all. OrbitControls is the convention Bambu Studio / Fusion / Blender share.
-    camera.up.set(0, 0, 1)                       // Z-up, like the slicer and the .scad
-    const controls = new OrbitControls(camera, renderer.domElement)
+    const viewport = mountViewport(THREE, OrbitControls, mount, scene, camera, renderer, () => {
+      controls.target.set(0, 0, 0)
+      frame(modelRef.current?.userData.radius ?? 30, true)
+    })
+    const { controls, compass } = viewport
     controls.enableDamping = true
     controls.dampingFactor = 0.08
     controls.rotateSpeed = 0.9
@@ -109,10 +102,6 @@ export function Preview({ label }: { label: Label }) {
       camera.updateProjectionMatrix()
       controls.update()
     }
-    const compass = navigation(THREE, mount, scene, camera, controls, () => {}, () => {
-      controls.target.set(0, 0, 0)
-      frame(modelRef.current?.userData.radius ?? 30, true)
-    })
     frameRef.current = (radius, reset) => {
       compass.floor(modelRef.current?.userData.floor ?? 0, radius * 2)
       frame(radius, reset)
@@ -123,18 +112,15 @@ export function Preview({ label }: { label: Label }) {
     const tick = () => {
       raf = requestAnimationFrame(tick)
       controls.update()                 // damping needs a per-frame update
-      renderer.render(scene, compass.activeCamera())
+      viewport.render()
     }
     tick()
 
     return () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
-      compass.dispose()
-      controls.dispose()
       key.shadow.dispose()
-      renderer.dispose()
-      mount.removeChild(renderer.domElement)
+      viewport.dispose()
     }
   }, [])
 

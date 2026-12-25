@@ -238,7 +238,6 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
   form.addEventListener('submit', (e) => e.preventDefault());
   $('#restore').onclick = () => {
     form.reset();
-    $('[data-view=iso]').click();
     update();
   };
   form.addEventListener('click', (e) => {
@@ -247,13 +246,6 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
     update();
   });
   $('#retry').onclick = update;
-  for (const btn of document.querySelectorAll('[data-view]'))
-    btn.onclick = () => {
-      scene?.view(btn.dataset.view);
-      document
-        .querySelectorAll('[data-view]')
-        .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-    };
   function download(ext) {
     if (!mesh) return;
     const data = ext === 'stl' ? mesh : project;

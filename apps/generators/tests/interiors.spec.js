@@ -99,7 +99,7 @@ test('3D planner positions rotated HF sections and reuses one geometry', async (
   await page.click('#preview-layout');
   const status = page.locator('.layout-preview [role=status]');
   await expect(status).toContainText('1 rendered', { timeout: 15000 });
-  await page.click('[data-view=top]');
+  await page.getByRole('button', { name: 'Top view', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(status).toHaveCount(0);
   await page.click('#preview-layout');

@@ -1,4 +1,4 @@
-import { navigation } from './navigation.js';
+import { mountViewport } from './viewport.js';
 import * as T from 'three';
 import { OrbitControls } from './lib/OrbitControls.js';
 import { STLLoader } from './lib/STLLoader.js';
@@ -23,12 +23,29 @@ function previewGeometry(bytes, preview, palette) {
 }
 export function viewer(host, elevation = 0.93) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-  host.append(renderer.domElement);
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 4000);
-  camera.up.set(0, 0, 1);
-  const controls = new OrbitControls(camera, renderer.domElement);
+  const viewport = mountViewport(
+    T,
+    OrbitControls,
+    host,
+    scene,
+    camera,
+    renderer,
+    home,
+    'Shaded with outlines',
+    reframe,
+  );
+  let framed = false;
+  function reframe() {
+    if (!framed) return home();
+    camera.position.sub(controls.target).normalize().multiplyScalar(1100);
+    controls.target.set(0, 0, 0);
+    camera.zoom = 1;
+    controls.update();
+    fit();
+  }
+  const { controls, compass } = viewport;
   controls.minZoom = 0.35;
   controls.maxZoom = 12;
   const light = new T.DirectionalLight(0xfff8ea, 2.3);
@@ -41,10 +58,7 @@ export function viewer(host, elevation = 0.93) {
     roughness: 0.66,
     side: T.DoubleSide,
   });
-  let insert,
-    mesh,
-    edges,
-    mode = 'iso';
+  let insert, mesh, edges;
   let layoutBox;
   const contents = new T.Group();
   scene.add(contents);
@@ -56,7 +70,6 @@ export function viewer(host, elevation = 0.93) {
     }
     contents.clear();
   }
-  const draw = (eye) => renderer.render(scene, eye);
   function fit() {
     const w = host.clientWidth,
       h = host.clientHeight;
@@ -77,34 +90,20 @@ export function viewer(host, elevation = 0.93) {
     camera.updateProjectionMatrix();
     compass.update();
   }
-  function view(next) {
-    mode = next;
-    camera.position
-      .set(...{ iso: [0.65, -1, elevation], top: [0, -0.0001, 1], front: [0, -1, 0] }[mode])
-      .normalize()
-      .multiplyScalar(1100);
+  function home() {
+    framed = true;
+    camera.position.set(0.65, -1, elevation).normalize().multiplyScalar(1100);
     controls.target.set(0, 0, 0);
     camera.zoom = 1;
     controls.update();
     fit();
   }
-  const presets = (host.closest('dialog') ?? host.parentElement).querySelectorAll('[data-view]');
-  const compass = navigation(T, host, scene, camera, controls, draw, () => {
-    view('iso');
-    presets.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === 'iso')));
-  }, 'Shaded with outlines');
-  controls.addEventListener('start', () => {
-    presets.forEach((b) => b.setAttribute('aria-pressed', 'false'));
-  });
   const observer = new ResizeObserver(fit);
   observer.observe(host);
 
   return {
-    view,
     dispose() {
       observer.disconnect();
-      compass.dispose();
-      controls.dispose();
       clearContents();
       mesh?.geometry.dispose();
       edges?.dispose();
@@ -112,9 +111,7 @@ export function viewer(host, elevation = 0.93) {
       insert?.material.dispose();
       material.dispose();
 
-      renderer.dispose();
-      renderer.forceContextLoss();
-      renderer.domElement.remove();
+      viewport.dispose();
     },
     layout(items, width, depth, height) {
       renderer.toneMapping = T.NeutralToneMapping;
@@ -131,7 +128,7 @@ export function viewer(host, elevation = 0.93) {
         ].map(([x, y]) => new T.Vector3((x * width) / 2, (y * depth) / 2, -height / 2)),
       );
       contents.add(new T.LineLoop(outline, new T.LineBasicMaterial({ color: 0x54968a })));
-      view(mode);
+      reframe();
     },
     interiors(items) {
       clearContents();
@@ -239,7 +236,7 @@ export function viewer(host, elevation = 0.93) {
       if (preview) original.dispose();
       scene.add(mesh);
       compass.floor(geometry.boundingBox.min.z, geometry.boundingBox.getSize(new T.Vector3()).length());
-      view(mode);
+      reframe();
     },
   };
 }

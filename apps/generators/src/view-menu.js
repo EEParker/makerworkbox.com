@@ -60,6 +60,10 @@ export function quickTurn(host, get, set) {
 
 // A popover keeps the choices inside short phone viewports and above canvas overlays.
 export function viewMenu(parent, read, choose) {
+  // Inherited by both the viewer and SCAD compass, including the nested menu button.
+  parent.style.setProperty('--compass-button', 'light-dark(#ffffffed, #35404ee0)');
+  parent.style.setProperty('--compass-disc', 'light-dark(#c6d5d966, #0c141f66)');
+  parent.style.setProperty('--compass-line', 'light-dark(#526d764d, #bacbe13d)');
   const mount = document.createElement('div');
   mount.style.cssText = 'position:absolute;bottom:0;left:0;z-index:14';
   parent.append(mount);
@@ -70,7 +74,7 @@ export function viewMenu(parent, read, choose) {
     button:hover,button:focus-visible{background:light-dark(#ebf4f3,#344347)}
     button[aria-pressed=true]{color:light-dark(#00664d,#98e7c6);background:light-dark(#def5ec,#1b413a)}
     button[aria-pressed=true]:after{content:'✓';margin-left:auto}
-    button:first-child{background:light-dark(#e3ebeeed,#132023db);color:light-dark(#32484c,#c7d7db);
+    button[popovertarget]{box-sizing:border-box;border:1px solid var(--compass-line);background:var(--compass-button);color:light-dark(#32484c,#c7d7db);
       width:28px;height:28px;justify-content:center;border-radius:50%;padding:0}
     [popover]{margin:0;position:fixed;inset:auto;box-sizing:border-box;min-width:172px;padding:7px;
       border:1px solid #81969366;box-shadow:0 5px 25px #00152224;border-radius:12px;

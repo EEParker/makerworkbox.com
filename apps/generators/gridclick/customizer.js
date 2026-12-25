@@ -530,6 +530,7 @@ async function initialize() {
     if (new URLSearchParams(location.search).get('engine') === 'scad')
       byId('engine').value = 'scad';
     applyOptions(readLocation());
+    form.inert = false;
     previewButton.disabled = exportButton.disabled = false;
     await run('preview');
   } catch (error) {
@@ -573,6 +574,4 @@ window.addEventListener('printerchange', () => {
   syncControls();
   invalidate();
 });
-byId('top').addEventListener('click', () => viewer?.setView('top'));
-byId('angle').addEventListener('click', () => viewer?.setView('angle'));
 initialize();

@@ -2,7 +2,7 @@ import { generate } from '../api'
 import { useEffect, useRef, useState } from 'react'
 import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
-import { navigation } from '../../../../generators/src/navigation.js'
+import { mountViewport } from '../../../../generators/src/viewport.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
 
@@ -15,7 +15,6 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
     const mount = mountRef.current!
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 3000)
-    camera.up.set(0, 0, 1)
 
     let renderer: THREE.WebGLRenderer
     try {
@@ -25,17 +24,14 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
       setError('3D preview unavailable: no WebGL context. Downloads still work.')
       return
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
-    mount.appendChild(renderer.domElement)
 
     lightLabel(scene)
 
-    const controls = new OrbitControls(camera, renderer.domElement)
+    const viewport = mountViewport(THREE, OrbitControls, mount, scene, camera, renderer, undefined)
+    const { controls, compass } = viewport
     controls.enableDamping = true
     controls.dampingFactor = 0.08
 
-    const compass = navigation(THREE, mount, scene, camera, controls, () => {}, () => controls.reset())
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = mount
       if (!w || !h) return
@@ -48,7 +44,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
     resize()
 
     let raf = 0
-    const tick = () => { raf = requestAnimationFrame(tick); controls.update(); renderer.render(scene, compass.activeCamera()) }
+    const tick = () => { raf = requestAnimationFrame(tick); controls.update(); viewport.render() }
     tick()
 
     let cancelled = false
@@ -88,10 +84,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
       cancelled = true
       cancelAnimationFrame(raf)
       ro.disconnect()
-      compass.dispose()
-      controls.dispose()
-      renderer.dispose()
-      mount.removeChild(renderer.domElement)
+      viewport.dispose()
     }
   }, [kind, width])
 

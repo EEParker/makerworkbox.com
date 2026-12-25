@@ -173,6 +173,7 @@ test('merge finished baseplate stack, bin copies and flush label without losing 
 test('save unsliced edits, restore links in place, and reject stale writes', async ({ page }) => {
   await page.goto('/#gridclick');
   const base = page.frameLocator('iframe[title=Baseplates]');
+  await expect(base.locator('#settings:not([inert])')).toBeVisible();
   await expect(base.locator('[name=plate_size_0]')).toHaveValue('575.5');
   await base.locator('[name=plate_size_0]').fill('125');
   await page.click('#workbox');

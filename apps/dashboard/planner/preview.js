@@ -31,7 +31,6 @@ export async function previewLayout(body, plan, settings) {
   dialog.setAttribute('aria-labelledby', 'preview-title');
   dialog.innerHTML = `
     <div class="dialog-title"><h2 id="preview-title">Layout preview</h2><button aria-label="Close preview">×</button></div>
-    <div class="row"><button data-view="iso" aria-pressed="true">3D</button><button data-view="top">Top</button><button data-view="front">Front</button></div>
     <div class="plan-scene"></div>
     <progress aria-label="Rendering bins"></progress>
     <p role="status"></p>
@@ -57,8 +56,6 @@ export async function previewLayout(body, plan, settings) {
   dialog.onclose = dispose;
   body.append(dialog);
   dialog.showModal();
-  const buttons = dialog.querySelectorAll('[data-view]');
-  for (const b of buttons) b.disabled = true;
   try {
     const { placements, width, depth, height, model } = positions(plan, settings);
     const [{ viewer }, { items, stats }] = await Promise.all([
@@ -72,13 +69,6 @@ export async function previewLayout(body, plan, settings) {
     if (!dialog.open || controller.signal.aborted) return;
     display = viewer($('.plan-scene'), 1.4);
     display.layout(items, width, depth, height);
-    for (const b of buttons) {
-      b.disabled = false;
-      b.onclick = () => {
-        display.view(b.dataset.view);
-        for (const btn of buttons) btn.setAttribute('aria-pressed', String(btn === b));
-      };
-    }
     status.textContent =
       stats.count +
       (stats.count === 1 ? ' bin' : ' bins') +

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useDialog } from '../useDialog'
 import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
-import { navigation } from '../../../../generators/src/navigation.js'
+import { mountViewport } from '../../../../generators/src/viewport.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
 import type { PlateEstimate, PlatePlacement } from '../types'
@@ -60,7 +60,6 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
     const mount = mountRef.current!
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 5000)
-    camera.up.set(0, 0, 1)
 
     let renderer: THREE.WebGLRenderer
     try {
@@ -69,9 +68,6 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
       setError('3D preview unavailable: no WebGL context. ' + (err as Error).message)
       return
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
-    mount.appendChild(renderer.domElement)
 
     lightLabel(scene)
 
@@ -90,14 +86,14 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
     const cy = (used.y0 + used.y1) / 2
     const span = Math.max(used.x1 - used.x0, used.y1 - used.y0, 40)
 
-    const controls = new OrbitControls(camera, renderer.domElement)
+    const viewport = mountViewport(THREE, OrbitControls, mount, scene, camera, renderer, undefined)
+    const { controls, compass } = viewport
     controls.enableDamping = true
     controls.dampingFactor = 0.08
     controls.target.set(cx, cy, 0)
     camera.position.set(cx, cy - span * 0.75, span * 0.95)
     controls.update()
 
-    const compass = navigation(THREE, mount, scene, camera, controls, () => {}, () => controls.reset())
     compass.floor(0, span, cx, cy)
     let framed = false
     const resize = () => {
@@ -123,7 +119,7 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
     const tick = () => {
       raf = requestAnimationFrame(tick)
       controls.update()
-      renderer.render(scene, compass.activeCamera())
+      viewport.render()
     }
     tick()
 
@@ -169,10 +165,7 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
       cancelled = true
       cancelAnimationFrame(raf)
       ro.disconnect()
-      compass.dispose()
-      controls.dispose()
-      renderer.dispose()
-      mount.removeChild(renderer.domElement)
+      viewport.dispose()
     }
   }, [estimate])
 

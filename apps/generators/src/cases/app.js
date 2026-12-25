@@ -112,12 +112,6 @@ $('queue').hidden = !embedded;
 $('cad').hidden = !embedded || !parent.editModel;
 const checkBed = bedWarning($('bed-warning'));
 const scene = import('../viewer.js').then((m) => m.viewer($('scene'), 0.74)).catch(() => null);
-const views = [...document.querySelectorAll('[data-view]')];
-for (const v of views)
-  v.onclick = async () => {
-    (await scene)?.view(v.dataset.view);
-    for (const b of views) b.setAttribute('aria-pressed', String(b === v));
-  };
 let part = args.get('part') || 'assembled_open',
   worker,
   timer,
@@ -409,8 +403,6 @@ async function show() {
     if (display) {
       display.update(active.mesh, undefined, active.sheet);
       $('scene').hidden = false;
-      views.forEach((v) => v.setAttribute('aria-pressed', String(v.dataset.view === 'iso')));
-      display.view('iso');
       if (previewOnly(part) && $('show-bins').checked)
         paintBins(display, id).catch((err) => {
           if (id === revision) $('interior-note').textContent = err.message;
