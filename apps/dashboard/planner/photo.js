@@ -1,0 +1,291 @@
+import { photoSize } from './photo-size.js';
+import { targets, flatten, dimensions } from './calibration.js';
+import { silhouette } from './silhouette.js';
+import { checkTrace, maxVertices } from '../bins/tool-bin.js';
+
+export function photoDialog(parent, accept) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'planner-dialog photo-dialog';
+  dialog.setAttribute('aria-labelledby', 'photo-title');
+  dialog.innerHTML = `
+    <div class="dialog-title"><h2 id="photo-title">Trace a tool</h2><button aria-label="Close photo">×</button></div>
+    <section class="calibrate">
+      <p>Lay the tool flat with space on all sides. Photograph it from directly above. Step back and zoom in to reduce perspective error. Keep all four corners in view.</p>
+      <div class="row">
+        <label>Reference<select name="reference"><option value="sheet">US Letter grid</option><option value="mat">Cutting mat or ruler grid</option></select></label>
+        <a href="/planner/calibration-letter.pdf" download>Download 8½ × 11 grid (PDF)</a>
+      </div>
+      <p class="print-note">Print at 100% in landscape. Check the 100 mm ruler. The centers of A–D span 240 × 160 mm.</p>
+      <section class="mat" hidden>
+        <p>Choose a rectangle of grid intersections around your tool. Enter the total distances between corners.</p>
+        <div class="row"><label>Units<select name="units"><option value="1">mm</option><option value="25.4">inches</option></select></label>
+        <label>Across<input name="across" type="number" step="any" value="200"></label>
+        <label>Down<input name="down" type="number" step="any" value="150"></label></div>
+      </section>
+      <label>Photo (JPEG, PNG or WebP)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+      <small>Your photo stays on this device. Only the outline and measurements are saved.</small>
+    </section>
+    <section class="trace-step" hidden>
+      <div class="row"><label>Outline<select name="method"><option value="find">Find edges</option><option value="manual">Trace by hand</option></select></label>
+      <label class="grow">Color threshold<input type="range" name="threshold" min="10" max="180" value="55"></label>
+      <button class="back">Change corners</button></div>
+    </section>
+    <div class="image-editor" hidden>
+      <p class="guide"></p>
+      <canvas aria-label="Photo with calibration and outline points"></canvas>
+      <div class="row">
+        <button class="spin">Rotate photo</button><button class="undo-point">Undo point</button><button class="clear-points">Reset points</button>
+      </div>
+    </div>
+    <div class="dialog-actions"><span role="status"></span><button class="primary" disabled>Check scale</button></div>`;
+  parent.append(dialog);
+  const $ = (s) => dialog.querySelector(s),
+    field = (name) => $('[name=' + name + ']');
+  const canvas = $('canvas'),
+    ctx = canvas.getContext('2d'),
+    status = $('[role=status]'),
+    next = $('.primary');
+  let original,
+    flat,
+    mmX,
+    mmY,
+    corners = [],
+    outline = [],
+    seed,
+    drag,
+    version = 0;
+  const sheet = () => field('reference').value === 'sheet';
+  const manual = () => field('method').value === 'manual';
+  const points = () => (flat ? outline : corners);
+  const draw = (error = '') => {
+    $('.calibrate').hidden = !!flat;
+    $('.trace-step').hidden = !flat;
+    $('.image-editor').hidden = !original;
+    $('.mat').hidden = sheet();
+    $('.print-note').hidden = !sheet();
+    $('.spin').hidden = !!flat;
+    field('threshold').parentElement.hidden = manual();
+    $('.undo-point').hidden = !!flat && !manual();
+    $('.undo-point').disabled = !points().length;
+    next.textContent = flat ? 'Use outline' : 'Check scale';
+    next.disabled = true;
+    status.textContent = error;
+    if (!original) return;
+    const pixels = flat || original;
+    canvas.width = pixels.width;
+    canvas.height = pixels.height;
+    ctx.putImageData(pixels, 0, 0);
+    const scale = canvas.width / Math.max(250, canvas.getBoundingClientRect().width);
+    const pts = flat ? outline.map(([x, y]) => [x * canvas.width, y * canvas.height]) : corners;
+    const names = ['top left', 'top right', 'bottom right', 'bottom left'];
+    $('.guide').textContent = flat
+      ? manual()
+        ? 'Tap around the edge. Drag points to adjust. The last point connects to the first.'
+        : 'Tap inside the tool. Adjust the threshold to separate it from the background. Switch to hand tracing for difficult edges.'
+      : corners.length === 4
+        ? 'Check the four corners. Drag any dot to adjust it.'
+        : 'Tap the ' +
+          names[corners.length] +
+          ' corner' +
+          (sheet() ? ' (' + 'ABCD'[corners.length] + ').' : '.');
+    if (pts.length) {
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      pts.forEach(([x, y]) => ctx.lineTo(x, y));
+      if (flat || pts.length === 4) ctx.closePath();
+      ctx.fillStyle = '#00b99b35';
+      ctx.fill();
+      ctx.lineWidth = 4 * scale;
+      ctx.strokeStyle = '#00231e';
+      ctx.stroke();
+      ctx.lineWidth = 2 * scale;
+      ctx.strokeStyle = '#61ffde';
+      ctx.stroke();
+      if (!flat || manual())
+        pts.forEach(([x, y], i) => {
+          ctx.beginPath();
+          ctx.arc(x, y, (flat ? 4 : 8) * scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#045a50';
+          ctx.strokeStyle = 'white';
+          ctx.fill();
+          ctx.stroke();
+          if (!flat) {
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold ' + 11 * scale + 'px system-ui';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('ABCD'[i], x, y);
+          }
+        });
+    }
+    if (error) return;
+    if (!flat) {
+      next.disabled = corners.length !== 4;
+      return;
+    }
+    if (!outline.length) return;
+    try {
+      const result = dimensions(outline, mmX, mmY);
+      checkTrace(result.points);
+      if ([result.width, result.length].some((v) => v < 1 || v > 290))
+        throw Error('Use a tool between 1 and 290 mm on each side.');
+      status.textContent =
+        result.width +
+        ' × ' +
+        result.length +
+        ' mm. Check against the real tool, especially for tall objects.';
+      next.disabled = false;
+      return result;
+    } catch (err) {
+      status.textContent = err.message;
+    }
+  };
+  const reset = () => {
+    flat = seed = drag = null;
+    outline = [];
+    corners = original && sheet() ? targets(original) : [];
+    draw();
+  };
+  field('reference').onchange = reset;
+  field('photo').onchange = async (e) => {
+    const id = ++version;
+    const file = e.target.files[0];
+    original = null;
+    reset();
+    if (!file) return;
+    let bitmap;
+    try {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 ** 2)
+        throw Error('Choose a JPEG, PNG or WebP up to 20 MB.');
+      status.textContent = 'Reading photo…';
+      await photoSize(file);
+      if (id !== version || !dialog.open) return;
+      bitmap = await createImageBitmap(file);
+      if (id !== version || !dialog.open) return;
+      const k = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.round(k * bitmap.width);
+      canvas.height = Math.round(k * bitmap.height);
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      original = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      reset();
+    } catch (err) {
+      if (id === version) draw(err.message);
+    } finally {
+      bitmap?.close();
+    }
+  };
+  $('.spin').onclick = () => {
+    const tmp = document.createElement('canvas');
+    tmp.width = original.width;
+    tmp.height = original.height;
+    tmp.getContext('2d').putImageData(original, 0, 0);
+    canvas.width = tmp.height;
+    canvas.height = tmp.width;
+    ctx.translate(canvas.width, 0);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(tmp, 0, 0);
+    original = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    reset();
+  };
+  const detect = () => {
+    outline = [];
+    try {
+      if (seed) outline = silhouette(flat, seed, field('threshold').valueAsNumber);
+      draw();
+    } catch (err) {
+      draw(err.message);
+    }
+  };
+  field('threshold').oninput = detect;
+  field('method').onchange = () => {
+    seed = null;
+    outline = [];
+    draw();
+  };
+  const locate = (e) => {
+    const rect = canvas.getBoundingClientRect(),
+      clamp = (v) => Math.max(0, Math.min(0.999999, v));
+    return [
+      clamp((e.clientX - rect.left) / rect.width) * (flat ? 1 : canvas.width),
+      clamp((e.clientY - rect.top) / rect.height) * (flat ? 1 : canvas.height),
+    ];
+  };
+  canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const pos = locate(e);
+    if (flat && !manual()) {
+      seed = pos;
+      detect();
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const pts = points();
+    const idx = pts.findIndex(
+      ([x, y]) =>
+        Math.hypot(
+          ((x - pos[0]) * rect.width) / (flat ? 1 : canvas.width),
+          ((y - pos[1]) * rect.height) / (flat ? 1 : canvas.height),
+        ) < (flat ? 7 : 16),
+    );
+    if (idx < 0 && pts.length >= (flat ? maxVertices : 4)) {
+      status.textContent = flat ? 'Use up to ' + maxVertices + ' points.' : 'Drag a corner to move it.';
+      return;
+    }
+    drag = idx < 0 ? pts.length : idx;
+    canvas.setPointerCapture(e.pointerId);
+    pts[drag] = pos;
+    draw();
+  };
+  canvas.onpointermove = (e) => {
+    if (e.isPrimary && drag != null) {
+      points()[drag] = locate(e);
+      draw();
+    }
+  };
+  canvas.onlostpointercapture = () => {
+    drag = null;
+  };
+  $('.undo-point').onclick = () => {
+    points().pop();
+    draw();
+  };
+  $('.clear-points').onclick = () => {
+    points().length = 0;
+    seed = null;
+    draw();
+  };
+  $('.back').onclick = () => {
+    flat = seed = null;
+    outline = [];
+    draw();
+  };
+  next.onclick = () => {
+    if (!flat) {
+      mmX = sheet() ? 240 : field('across').valueAsNumber * Number(field('units').value);
+      mmY = sheet() ? 160 : field('down').valueAsNumber * Number(field('units').value);
+      try {
+        flat = flatten(original, corners, mmX, mmY);
+        draw();
+        dialog.scrollTop = 0;
+      } catch (err) {
+        status.textContent = err.message;
+      }
+    } else {
+      const result = draw();
+      if (result) {
+        dialog.close();
+        accept(result);
+      }
+    }
+  };
+  $('button[aria-label]').onclick = () => dialog.close();
+  dialog.onclose = () => {
+    version++;
+    original = flat = null;
+    dialog.remove();
+  };
+  dialog.showModal();
+  draw();
+}

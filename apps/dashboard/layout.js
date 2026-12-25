@@ -3,6 +3,8 @@ import { colorDefaults, colors, colorFields, showColors } from './bins/colors.js
 import { parameters } from './bins/model.js';
 import { enqueue } from './queue.js';
 
+import { toolFit } from './bins/tool-bin.js';
+import { toolDialog, sketch } from './planner/tool-editor.js';
 import { layoutHistory } from './planner/history.js';
 import { partsDialog } from './planner/parts.js';
 
@@ -19,6 +21,10 @@ const span = (b) => (b.section ? [b.d, b.w] : [b.w, b.d]);
 const defaults = { ...colorDefaults, label: 'named', position: 'center', scoop: 0, tape: 9 };
 function fits(p, b, skip = -1) {
   if (b.section !== undefined && (!fronts(p) || !['left', 'right'].includes(b.section))) return false;
+  if (b.tool !== undefined) {
+    if (p.profile !== 'gf' || b.custom !== undefined) return false;
+    try {toolFit(b.tool,b.w,b.d,p.height);} catch {return false;}
+  }
   const [cols, rows] = b.section ? [2, 2] : grid(p);
   const [w, d] = span(b);
   const max = p.profile === 'gf' ? 7 : 10;
@@ -114,6 +120,10 @@ function settings(b) {
     width: b.w,
     depth: b.d,
   };
+  if (b.tool) return {
+    ...common,height,wall:'back',lip:'reduced',style:'disabled',scoop:false,tool:b.tool,
+    paint:['shelf','labelRim'].includes(common.paint)?'rim':common.paint,
+  };
   return profile === 'gf'
     ? {
         height,
@@ -185,7 +195,7 @@ export function layout({ body, close, note, open }) {
   <p>${gf ? '42 mm grid · ' + +(plan.width - cols * 42).toFixed(2) + ' × ' + +(plan.depth - rows * 42).toFixed(2) + ' mm remaining along the edges.' : 'The 10 × 4 case includes two rotated 2 × 2 sections beside the handle. Custom sizes use a rectangular grid.'}</p>
   ${gf && !plan.interior ? '<button id="make-case">Build a case around this grid</button>' : ''}
   <div class="row card wb-defaults">
-  <strong>All bins</strong>
+  <strong>Bin defaults</strong>
   <label>Labels<select id="label-type"><option value="named">Snap on named bins</option><option value="snap">Snap on all bins</option><option value="adhesive">Adhesive</option><option value="none">None</option></select></label>
   <label>Position<select id="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="fill">Full width</option></select></label>
   <label>Tape (mm)<select id="tape">${[6, 9, 12, 18, 24].map((n) => '<option>' + n + '</option>').join('')}</select></label>
@@ -194,7 +204,8 @@ export function layout({ body, close, note, open }) {
   </section><div class="wb-layout"><div>
   <div class="plan-bar">
     <button id="add" class="primary">+ Add bin</button>
-    <button id="add-parts">Add parts list</button>
+    <button id="add-parts">Parts list</button>
+    ${gf ? '<button id="add-tool">Add tool</button>' : ''}
     <div class="plan-history">
       <button id="plan-undo" aria-label="Undo layout change" title="Undo layout change (Ctrl+Z)">↶</button>
       <button id="plan-redo" aria-label="Redo layout change" title="Redo layout change (Ctrl+Shift+Z)">↷</button>
@@ -424,21 +435,34 @@ export function layout({ body, close, note, open }) {
     paint();
     return true;
   }
-  function add(b) {
+  function findSpace(b) {
     for (const { section, width, depth } of grids.values())
       for (let y = 0; y < depth; y++)
         for (let x = 0; x < width; x++) {
           const next = { ...b, x, y, section };
-          if (fits(plan, next)) return place(next, plan.bins.length);
+          if (fits(plan, next)) return next;
         }
+  }
+  function add(b) {
+    const next=findSpace(b);
+    if(next)return place(next,plan.bins.length);
     note('No available space for this bin.');
   }
   const current = () => plan.bins[selected];
+  function pocket(bin) {
+    const index=bin?selected:plan.bins.length;
+    toolDialog(body,plan,bin,b=>{
+      if(!bin)return findSpace(b);
+      const next={...bin,...b};
+      return fits(plan,next,index)?next:null;
+    },b=>place(b,index));
+  }
+  if(gf)$('#add-tool').onclick=()=>pocket();
   $('#add-parts').onclick = () => partsDialog(body,plan,grids,(bins)=>{
     selected = plan.bins.length;
     plan.bins.push(...bins);
     paint();
-    note('Added '+bins.length+(bins.length===1?' bin.':' bins.'));
+
   });
   function travel(redo) {
     const item = journal.move(redo);
@@ -465,7 +489,11 @@ export function layout({ body, close, note, open }) {
     selected = -1;
     paint();
   };
-  $('#rotate').onclick = () => place({ ...current(), w: current().d, d: current().w }, selected);
+  $('#rotate').onclick = () => {
+    const b=current(),next={...b,w:b.d,d:b.w};
+    if(b.tool)next.tool={...b.tool,turn:(b.tool.turn+1)%4};
+    place(next,selected);
+  };
   for (const [id, k] of [
     ['#bw', 'w'],
     ['#bd', 'd'],
@@ -480,6 +508,7 @@ export function layout({ body, close, note, open }) {
     paint(typing);
   };
   $('#edit').onclick = () => {
+    if(current().tool)return pocket(current());
     const bin = current(),
       original = JSON.stringify(settings(bin));
     const args = settings(bin);
@@ -596,8 +625,10 @@ export function layout({ body, close, note, open }) {
         b.d +
         (['v2', 'cullenect'].includes(type) ? ' · snap' : type === 'adhesive' ? ' · tape' : '') +
         (s.scoop ? ' · scoop' + (gf ? '' : ' ' + s.scoop + ' mm') : '') +
-        (b.custom ? ' · custom' : '');
-      const key = JSON.stringify(s);
+        (b.custom ? ' · custom' : '')+
+        (b.tool?' · '+(b.text.trim()||b.tool.shape)+' · '+b.tool.width+' × '+b.tool.length+' × '+b.tool.depth+
+          ' mm · '+b.tool.turn*90+'° · '+b.tool.clearance+' mm clearance'+(b.tool.grips?' · notches':''):'');
+      const key = JSON.stringify([s,b.tool?b.text:'']);
       if (!map.has(key))
         map.set(key, { name, kind: 'bin', model: gf ? 'bins' : 'storehouse', settings: s, qty: 0 });
       map.get(key).qty++;
@@ -626,6 +657,9 @@ export function layout({ body, close, note, open }) {
     $('#align').disabled = o.label === 'none';
     $('#inherit').hidden = !current()?.custom;
     const chosen = current();
+    $('#edit').textContent=chosen?.tool?'Edit pocket':'Edit bin';
+    $('#caption').parentElement.firstChild.textContent=chosen?.tool?'Tool name':'Label text (optional)';
+    $('#caption').placeholder=chosen?.tool?'Socket wrench':'M3 screws';
     for (const id of ['#bw', '#bd', '#caption', '#remove', '#copy', '#rotate', '#edit'])
       $(id).disabled = !chosen;
     $('#bw').value = chosen?.w ?? '';
@@ -693,6 +727,12 @@ export function layout({ body, close, note, open }) {
         }
       } catch {}
       el.title = el.textContent + ' · ' + b.w + ' × ' + b.d;
+      if(b.tool) {
+        const name=document.createElement('span');
+        name.textContent=el.textContent;
+        el.classList.add('tool-tile');
+        el.replaceChildren(sketch(b),name);
+      }
       if (i === selected) {
         const grip = document.createElement('span');
         grip.className = 'grip';
