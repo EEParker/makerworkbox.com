@@ -2,6 +2,31 @@ import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 import { test, expect } from '@playwright/test';
 
+test('planner reset can be cancelled, undone and persisted', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#planner');
+  await page.fill('#wide', '168');
+  await page.click('#apply');
+  await page.click('#add');
+  await page.fill('#caption', 'M3');
+  const tiles = page.locator('#case-grid .tile');
+  await page.click('#plan-reset');
+  await page.keyboard.press('Escape');
+  await expect(tiles).toHaveCount(1);
+  await page.click('#plan-reset');
+  await page.getByRole('button', { name: 'Clear bins' }).click();
+  await expect(tiles).toHaveCount(0);
+  await expect(page.locator('#wide')).toHaveValue('168');
+  await page.click('#plan-undo');
+  await expect(tiles).toContainText('M3');
+  await page.click('#plan-reset');
+  await page.getByRole('button', { name: 'Restore planner defaults' }).click();
+  await expect(page.locator('#wide')).toHaveValue('420');
+  await page.reload();
+  await expect(page.locator('#wide')).toHaveValue('420');
+  await expect(tiles).toHaveCount(0);
+});
+
 test('batch placement is atomic and carries into a fitted case', async ({ page }) => {
   await page.goto('/#planner');
   await page.fill('#wide', '168');

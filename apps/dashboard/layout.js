@@ -280,6 +280,7 @@ export function layout({ body, close, note, open }) {
     <button id="add-parts">Parts list</button>
     ${gf ? '<button id="add-tool">Add tool</button>' : ''}
     <button id="preview-layout">3D preview</button>
+    <button id="plan-reset" aria-haspopup="dialog">Reset</button>
     <div class="plan-history">
       <button id="plan-undo" aria-label="Undo layout change" title="Undo layout change (Ctrl+Z)">↶</button>
       <button id="plan-redo" aria-label="Redo layout change" title="Redo layout change (Ctrl+Shift+Z)">↷</button>
@@ -593,6 +594,34 @@ export function layout({ body, close, note, open }) {
       plan.bins.push(...bins);
       paint();
     });
+  $('#plan-reset').onclick = () => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'planner-dialog';
+    dialog.setAttribute('aria-labelledby', 'reset-title');
+    dialog.innerHTML = `<h2 id="reset-title">Reset this layout?</h2>
+      <p>Clear all bins and tool pockets. Keep the current size and bin defaults.</p>
+      ${plan.interior ? '<p>The layout will stay linked to this case.</p>' : ''}
+      <p>Saved projects and queued prints stay unchanged. You can undo this reset.</p>
+      <div class="dialog-actions">
+        <button autofocus value="cancel">Cancel</button>
+        ${plan.interior ? '' : '<button value="fresh">Restore planner defaults</button>'}
+        <button class="primary" value="clear">Clear bins</button>
+      </div>`;
+    dialog.onclick = (event) => {
+      const button = event.target.closest('button');
+      if (button) dialog.close(button.value);
+    };
+    dialog.onclose = () => {
+      dialog.remove();
+      if (!['fresh', 'clear'].includes(dialog.returnValue)) return;
+      plan = dialog.returnValue === 'fresh' ? fresh() : { ...plan, bins: [] };
+      selected = -1;
+      open('layout');
+      $('#plan-reset').focus({ preventScroll: true });
+    };
+    body.append(dialog);
+    dialog.showModal();
+  };
   function travel(redo) {
     const item = journal.move(redo);
     if (!item) return;
