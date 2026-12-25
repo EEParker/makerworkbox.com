@@ -130,11 +130,48 @@ function settings(b) {
         profile,
       };
 }
+
+window.designInterior = ({ width, depth, bottom }) => {
+  const area = { width: width * 42, depth: depth * 42, height: Math.min(20, bottom), interior: true };
+  if (
+    plan.bins.length &&
+    !plan.interior &&
+    !confirm('Use this layout for the case? Its dimensions and bin height will change.')
+  )
+    return;
+  const next = { ...(plan.profile === 'gf' ? plan : fresh()), ...area };
+  try {
+    if (plan.profile !== 'gf') throw Error();
+    validatePlan(next);
+  } catch {
+    if (
+      plan.bins.length &&
+      !confirm('Replace the current layout with an empty case? Cancel to save your project first.')
+    )
+      return;
+    next.bins = [];
+  }
+  loadLayout(next);
+  location.hash = '#planner';
+};
+window.caseContents = ({ width, depth, bottom }) => {
+  if (!plan.interior) return [];
+  if (plan.profile !== 'gf' || plan.width !== width * 42 || plan.depth !== depth * 42)
+    throw Error('Case size changed. Select Design interior to update the layout.');
+  return plan.bins.map((bin) => {
+    const config = settings(bin);
+    parameters(config);
+    if (config.height > bottom)
+      throw Error('A bin exceeds the base height. Reduce its height in Planner.');
+    return { x: bin.x, y: bin.y, text: bin.text, settings: config };
+  });
+};
 export function layout({ body, close, note, open }) {
   const $ = (s) => body.querySelector(s);
   const gf = plan.profile === 'gf',
     [cols, rows] = grid(plan);
-  body.innerHTML = `<section class="plan-settings"><h2>Plan a drawer or case</h2>
+  body.innerHTML = `<section class="plan-settings"><h2>${plan.interior ? 'Case interior' : 'Plan a drawer or case'}</h2>
+  ${plan.interior ? '<button id="return-case" class="primary">Return to case</button>' : ''}
   <div class="row"><label>System<select id="system"><option value="gf">Gridfinity drawer</option><option value="high">HF medium · New</option><option value="short">HF medium · ⚠️ Old</option><option value="tall">HF large</option></select></label>
   <label>${gf ? 'Width (mm)' : 'Columns'}<input type="number" id="wide" value="${plan.width}"></label>
   <label>${gf ? 'Depth (mm)' : 'Rows'}<input type="number" id="deep" value="${plan.depth}"></label>
@@ -161,6 +198,19 @@ export function layout({ body, close, note, open }) {
   </div></div><div class="row card"><div class="grow"><strong>Parts list</strong><small id="list"></small></div>
   <button id="save">Save project</button><button id="labels">Make labels</button><button class="primary" id="batch">Queue bins</button></div>
   <button id="csv">Download parts CSV</button>`;
+  if (plan.interior) {
+    const detach = document.createElement('button');
+    detach.textContent = 'Use as drawer';
+    detach.onclick = () => {
+      delete plan.interior;
+      open('layout');
+    };
+    $('#return-case').after(detach);
+    $('#wide').disabled = $('#deep').disabled = true;
+    $('#return-case').onclick = () => {
+      location.hash = '#cases';
+    };
+  }
   const palette = $('#planner-colors');
   for (const input of palette.querySelectorAll('select,input')) {
     input.value = (plan.options ?? defaults)[input.name] ?? colorDefaults[input.name];

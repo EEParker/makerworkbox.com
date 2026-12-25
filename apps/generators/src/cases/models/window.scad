@@ -8,6 +8,22 @@ module window_lid() {
         offset(r=r,$fn=48)
         square([Panel_X+2*delta-2*r, Panel_Y+2*delta-2*r],center=true);
     }
+    // Preserve the original stacking sockets and the 1.6 mm mating gap.
+    // Cut a window in each cell, with one uninterrupted seat above the grid.
+    if (Gridfinity_Stackable) {
+        difference() {
+            union() {
+                custom_top();
+                slab(Seat_Z-0.4,Resume_Z-Seat_Z+1.6,3,6);
+            }
+            for(i=[0:Width-1], j=[0:Length-1])
+                translate([(i-(Width-1)/2)*42,(j-(Length-1)/2)*42,-0.1])
+                    linear_extrude(height=Seat_Z+0.2)
+                    offset(r=2,$fn=36) square([21,21],center=true);
+            slab(Seat_Z,Resume_Z-Seat_Z,Play,3+Play);
+            slab(Resume_Z-0.01,40,-3,3);
+        }
+    } else {
     // Support the sheet from below and trap its edge on resuming.
     difference() {
         union() {
@@ -17,8 +33,9 @@ module window_lid() {
         slab(-0.1,Resume_Z+4,-3,3);
         slab(Seat_Z,Resume_Z-Seat_Z,Play,3+Play);
     }
+    }
     // Continuous runs from frame to frame. Print the shorter spans first.
-    if (Crossbars) {
+    if (Crossbars && !Gridfinity_Stackable) {
         h = Wall_Thickness+h_lip;
         if (Width>1) for(i=[1:Width-1]) {
             z = Resume_Z+(Length>Width ? Layer_MM : 0);

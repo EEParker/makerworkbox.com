@@ -109,7 +109,15 @@
               role="group" aria-label="Footprint in grid units"></div>
             <p id="inside"></p>
           </div>
-          <label class="check"><input name="window" type="checkbox" />Clear acrylic lid</label>
+          <div id="interior" hidden>
+            <button type="button" id="plan-case">Design interior</button>
+            <button type="button" id="queue-case" hidden>Queue case, bins and labels</button>
+            <p id="interior-note"></p>
+          </div>
+          <label class="field">Lid style<select id="lid-style">
+<option value="smooth">Smooth</option><option value="stack">Stacking</option>
+<option value="window">Clear acrylic</option><option value="both">Clear stacking</option></select></label>
+<input hidden name="window" type="checkbox"><input hidden name="stack" type="checkbox">
           <div id="panel" hidden>
             <p>One full-size insert. Measure your 1/16″ acrylic before cutting.</p>
             <div class="pair">
@@ -148,8 +156,7 @@
             <p id="sheet-note"></p>
             <button type="button" id="svg">Download cut SVG</button>
             <p>
-              Cut on the outline at 100%. Apply kerf compensation in your laser software. External
-              stacking plates require a solid lid.
+              Cut on the outline at 100%. Apply kerf compensation in your laser software.
             </p>
           </div>
         </section>
@@ -172,7 +179,7 @@
           <button type="button" id="fit-handle">Resize to fit handle</button>
           <label class="check"><input name="clips" type="checkbox" />Side stacking clips</label>
           <p id="clips-help"></p>
-          <label class="check"><input name="stack" type="checkbox" />Stackable exterior</label>
+
           <p id="stack-help" hidden>
             Print both halves with this setting. External stacking surfaces need supports.
           </p>
@@ -203,6 +210,14 @@
         <section>
           <h2>Parts and preview</h2>
           <div id="parts"></div>
+          <details id="assembly">
+            <summary>Assembly view</summary>
+            <label class="text">Lid opening <output id="degrees">120°</output>
+              <input type="range" id="opening" min="0" max="120" value="120" step="5"></label>
+            <label class="check"><input type="checkbox" id="explode">Exploded view</label>
+            <label class="check"><input type="checkbox" id="hardware-view" checked>Show hardware</label>
+            <label class="check"><input type="checkbox" id="show-bins" checked>Show planned bins</label>
+          </details>
           <div id="case-actions">
             <button type="button" id="cad" hidden>Edit in SCAD</button>
             <button type="button" id="stl">STL</button><button type="button" id="mf">3MF</button

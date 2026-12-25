@@ -19,7 +19,7 @@ const $ = (id) => document.getElementById(id),
   f = form.elements;
 const syncFootprint = footprint($('presets'), form);
 const args = new URLSearchParams(location.search);
-const controls = [...form.querySelectorAll('input,select')];
+const controls = [...form.querySelectorAll('input[name],select[name]')];
 for (const el of controls) {
   if (!args.has(el.name)) continue;
   const value = args.get(el.name);
@@ -107,12 +107,87 @@ let part = args.get('part') || 'assembled_open',
   kit,
   active;
 const cache = new Map();
+const interior = () => (embedded && parent.caseContents ? parent.caseContents(s) : []);
+let stopBins,
+  returning = false;
+$('interior').hidden = !embedded || window.frameElement?.id === 'scad-draft';
+$('plan-case').onclick = () => {
+  returning = true;
+  parent.designInterior(s);
+};
+$('queue-case').onclick = () => buildSet(true, true);
+if (embedded) {
+  const resume = () => {
+    if (parent.location.hash === '#cases' && (returning || previewOnly(part))) {
+      returning = false;
+      part = 'assembled_open';
+      refresh(0);
+    }
+  };
+  parent.addEventListener('hashchange', resume);
+  addEventListener('pagehide', () => parent.removeEventListener('hashchange', resume));
+}
+function interiorState() {
+  $('queue-case').hidden = true;
+  try {
+    const bins = interior();
+    $('queue-case').hidden = !bins.length;
+    $('interior-note').textContent = bins.length
+      ? bins.length + ' planned bins · named snap labels included'
+      : '';
+    return bins;
+  } catch (e) {
+    $('interior-note').textContent = e.message;
+    return [];
+  }
+}
+async function paintBins(display, id) {
+  const bins = interiorState();
+  if (!bins.length) return;
+  const w = new Worker('../worker.js?model=bins', { type: 'module' }),
+    meshes = new Map(),
+    items = [];
+  try {
+    for (const bin of bins) {
+      const c = bin.settings,
+        key = JSON.stringify(c);
+      if (!meshes.has(key)) {
+        const mesh = await new Promise((resolve, reject) => {
+          stopBins = () => {
+            w.terminate();
+            resolve(null);
+          };
+          w.onmessage = ({ data }) => {
+            if (!data.stage) data.error ? reject(Error(data.error)) : resolve(data.mesh);
+          };
+          w.onerror = () => reject(Error('Could not render the interior.'));
+          w.postMessage(c);
+        });
+        if (id !== revision) return;
+        meshes.set(key, mesh);
+      }
+      items.push({
+        bytes: meshes.get(key),
+        x: (bin.x + (c.width - s.width) / 2) * 42,
+        y: ((s.depth - c.depth) / 2 - bin.y) * 42,
+        z: 3 + (s.base === 'minimal' ? 0 : 2.4) + ($('explode').checked ? s.bottom * 7 : 0),
+        color: c.bodyColor || '#409085',
+      });
+    }
+    display.interiors(items);
+  } finally {
+    w.terminate();
+    if (id === revision) stopBins = null;
+  }
+}
 function status(text, busy = false) {
   $('status').textContent = text;
   $('viewport').classList.toggle('busy', busy);
   $('generation').hidden = $('stop').hidden = !busy;
 }
 function block(value) {
+  $('queue-case').disabled = value;
+  $('plan-case').disabled = !s;
   for (const id of ['kit', 'queue', 'cad', 'stl', 'mf', 'slicer'])
     $(id).disabled = value || (previewOnly(part) && !['kit', 'queue'].includes(id));
   if (insert && part === 'label') {
@@ -122,6 +197,8 @@ function block(value) {
 }
 function stop() {
   revision++;
+  stopBins?.();
+  stopBins = null;
   clearTimeout(timer);
   if (!$('generation').hidden) {
     worker?.terminate();
@@ -150,15 +227,17 @@ function settings() {
   $('panel').hidden = !o.window;
   $('svg').disabled = true;
   $('sheet-note').textContent = '';
-  f.stack.disabled = o.window;
-  f.window.disabled = o.stack && !o.window;
+  $('lid-style').value = o.stack ? (o.window ? 'both' : 'stack') : o.window ? 'window' : 'smooth';
+  f.bars.closest('label').hidden = o.stack;
   f.handle.disabled = o.width < 4 || o.bottom < 6;
   $('fit-handle').hidden = !f.handle.disabled;
   f.clips.disabled = o.depth < 2;
   $('clips-help').textContent =
     o.depth < 2
       ? 'Requires at least two cells deep.'
-      : 'Join matching cases with side clips. Use the same clip settings on both cases.';
+      : 'Top clip centers ' +
+        (o.stack ? '8.4' : '10') +
+        ' mm from the lid face · 10 mm on the base. Match the stacking profiles.';
   f.grip.disabled = f.label.disabled = o.width < 3;
   f.third.disabled = o.width < 5;
   designLabel.hidden = !window.frameElement || !parent.makeLabels || !o.label || f.label.disabled;
@@ -189,6 +268,11 @@ function settings() {
   return o;
 }
 function setup() {
+  interiorState();
+  $('assembly').hidden = !previewOnly(part);
+  if (part === 'assembled_closed') $('opening').value = 0;
+  else if (+$('opening').value === 0) $('opening').value = 120;
+  $('degrees').textContent = $('opening').value + '°';
   const defs = parameters(s, 'bottom');
   kit = { bottom: 1, top: 1, latch: s.width <= 2 ? 1 : 2 };
   const clips = stacking(s);
@@ -250,7 +334,18 @@ function build(p, index, total) {
       cache.set(p, data);
       resolve(data);
     };
-    worker.postMessage({ s, part: p, insert: previewOnly(p) ? insert?.mesh : undefined });
+    worker.postMessage({
+      s: {
+        ...s,
+        view: {
+          angle: +$('opening').value,
+          explode: $('explode').checked,
+          hardware: $('hardware-view').checked,
+        },
+      },
+      part: p,
+      insert: previewOnly(p) ? insert?.mesh : undefined,
+    });
   });
 }
 async function show() {
@@ -289,6 +384,8 @@ async function show() {
       $('scene').hidden = false;
       views.forEach((v) => v.setAttribute('aria-pressed', String(v.dataset.view === 'iso')));
       display.view('iso');
+      if (previewOnly(part) && $('show-bins').checked) await paintBins(display, id);
+      if (id !== revision) return;
     } else {
       $('notice').hidden = false;
       $('notice').textContent = 'WebGL unavailable. Downloads are still available.';
@@ -352,6 +449,18 @@ $('fit-handle').onclick = () => {
   refresh(0);
 };
 form.oninput = (e) => {
+  if (e.target.closest('#assembly')) {
+    part = +$('opening').value ? 'assembled_open' : 'assembled_closed';
+    cache.delete('assembled_open');
+    cache.delete('assembled_closed');
+  }
+  if (e.target === $('lid-style')) {
+    const style = e.target.value;
+    f.window.checked = style === 'window' || style === 'both';
+    f.stack.checked = style === 'stack' || style === 'both';
+    if (style === 'both' && +f.lid.value < 2) f.lid.value = 2;
+    if (!previewOnly(part)) part = 'top';
+  }
   if (e.target === f.layer) followLayer = false;
   if (!previewOnly(part) && ['clips', 'handle', 'latch', 'label', 'stack'].includes(e.target.name))
     part = 'assembled_open';
@@ -428,14 +537,12 @@ $('cad').onclick = async () => {
     let call = 'main();';
     if (s.window) {
       // Keep derived dimensions out of the editor's independent controls.
-      for (const key of ['Panel_X', 'Panel_Y', 'Seat_Z', 'Resume_Z', 'Gridfinity_Stackable'])
-        delete settings[key];
+      for (const key of ['Panel_X', 'Panel_Y', 'Seat_Z', 'Resume_Z']) delete settings[key];
       settings.Sheet_MM = s.sheet;
       call = `/* [Hidden] */
 Panel_X = 42 * Width - 14;
 Panel_Y = 42 * Length - 14;
-Gridfinity_Stackable = false;
-Seat_Z = ceil(0.6 / Layer_MM - 1e-8) * Layer_MM;
+Seat_Z = ceil((Gridfinity_Stackable ? 6.6 : 0.6) / Layer_MM - 1e-8) * Layer_MM;
 Resume_Z = Seat_Z + ceil((Sheet_MM + 0.1) / Layer_MM - 1e-8) * Layer_MM;
 assert(Layer_MM >= 0.1 && Layer_MM <= 0.32, "Layer height must be 0.1–0.32 mm.");
 assert(Sheet_MM >= 1 && Sheet_MM <= 3, "Use a 1–3 mm sheet.");
@@ -462,13 +569,16 @@ $('slicer').onclick = () => {
   const blob = new Blob([active.project], { type: 'model/3mf' });
   openSlicer([{ title: names[part], name: prefix() + '-' + part, get: () => blob }]);
 };
-async function buildSet(queue) {
+async function buildSet(queue, withBins = false) {
   const id = revision;
   const files = {},
     jobs = [],
     parts = Object.keys(kit);
   block(true);
   try {
+    const planned = withBins ? interior() : [],
+      printer = JSON.stringify(window.currentPrinter?.());
+    if (withBins && !planned.length) throw Error('Design the case interior first.');
     const list = [attribution, '', $('hardware').textContent, ''];
     if (s.window) {
       list.push(panel(s).note, '');
@@ -491,10 +601,34 @@ async function buildSet(queue) {
           (s.window && p === 'top'
             ? ' · Pause after layer ' + panel(s).pause + ' (' + s.layer + ' mm layers)'
             : ''),
+        ...(s.window && p === 'top' ? { pauseLayer: s.layer } : {}),
         qty: kit[p],
         blob: new Blob([result.project], { type: 'model/3mf' }),
       });
     }
+    if (withBins) {
+      const labels = [];
+      for (const bin of planned) {
+        jobs.push({
+          kind: 'bin',
+          model: 'bins',
+          name: 'Interior · ' + (bin.text || 'Bin'),
+          settings: bin.settings,
+          qty: 1,
+        });
+        if (bin.text?.trim() && bin.settings.style === 'cullenect')
+          labels.push({ text: bin.text, units: bin.settings.units });
+      }
+      if (labels.length) {
+        const { caseLabels } = await import('/labels/nameplate.js');
+        jobs.push(await caseLabels(labels));
+      }
+      if (JSON.stringify(planned) !== JSON.stringify(interior()))
+        throw Error('Layout changed. Queue the case again.');
+    }
+    if (id !== revision) return;
+    if (printer !== JSON.stringify(window.currentPrinter?.()))
+      throw Error('Printer changed. Queue the case again.');
     if (queue) await parent.enqueuePrint(...jobs);
     else {
       files['Parts.txt'] = strToU8(list.join('\n'));

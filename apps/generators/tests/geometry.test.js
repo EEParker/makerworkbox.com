@@ -673,6 +673,7 @@ for(const [s,part,bounds,hardware] of [
   [rugged,'bottom',[269,245.4,35.5],'6 M3x30'],
   [rugged,'top',[269,245.4,25.15]],
   [rugged,'latch',[9,31.75,21.6]],
+  [{...clearLid,width:3,depth:2,stack:true,clips:true},'top'],
   [clearLid,'top',[269,245.4,25.15]],
   [{...clearLid,bars:false,width:2,depth:1,label:false},'top'],
   [{...clearLid,width:4,depth:5,sheet:2.8},'top'],
@@ -697,7 +698,7 @@ test('one acrylic sheet, pocket depth and slicer pause track actual layer height
   assert.equal(cut.defs.Resume_Z,2.4);
   assert.match(cut.svg,/width="238mm" height="196mm"/);
   assert.match(panel({...clearLid,layer:0.32,sheet:2.5}).note,/0.38 mm.*sag/);
-  assert.throws(()=>panel({...clearLid,stack:true}),/solid lid/);
+  assert.equal(panel({...clearLid,stack:true}).pause,42);
   assert.equal(panel(rugged),null);
 });
 

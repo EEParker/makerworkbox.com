@@ -110,7 +110,12 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
       );
       config +=
         '<object id="' + id + '">' + meta('name', 'Bin') + meta('extruder', filament + 1) + '</object>';
-      for (let i = 0; i < job.qty; i++) bins.push({ id, ...box });
+      if(job.pauseLayer){
+        if(!(job.pauseLayer>=0.1&&job.pauseLayer<=0.32) || (stackLayer && stackLayer!==job.pauseLayer))
+          throw Error('Queue different pause layer heights separately.');
+        stackLayer=job.pauseLayer;
+        for(let i=0;i<job.qty;i++) plates.push({...arrange([{id,...box}],width,depth,margin)[0],name:job.name});
+      }else for (let i = 0; i < job.qty; i++) bins.push({ id, ...box });
       continue;
     }
     if (job.kind === 'base' && profile.layer_height) {

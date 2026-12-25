@@ -84,14 +84,14 @@ test('phone clear lid and printer queue', async ({ page }, info) => {
   await app.locator('[name=label]').uncheck();
   await app.locator('[name=width]').fill('4');
   await app.locator('[name=depth]').fill('3');
-  await app.locator('[name=window]').check();
+  await app.locator('#lid-style').selectOption('window');
   await ready(app);
   expect(await app.locator('body').evaluate((el) => el.ownerDocument.location.search)).not.toContain(
     'HiddenText',
   );
   await expect(app.locator('#sheet-note')).toContainText('154 × 112 × 1.5875 mm');
   await expect(app.locator('#sheet-note')).toContainText('layer 12 at Z = 2.4 mm');
-  await expect(app.locator('[name=stack]')).toBeDisabled();
+  await expect(app.locator('#lid-style')).toHaveValue('window');
   await page.screenshot({ path: info.outputPath('clear.png') });
   const cut = page.waitForEvent('download');
   await app.locator('#svg').click();

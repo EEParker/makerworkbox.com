@@ -127,6 +127,26 @@ export function generate(engine, files, font, s, part, log, insert) {
   const defs = parameters(s, part),
     fs = engine.FS;
   files = prepareCaseFiles({ ...files });
+  if (previewOnly(part) && s.view) {
+    const { angle, explode, hardware } = s.view;
+    const lib = 'rugged-box-library.scad';
+    const lift = explode ? Math.max(40, s.bottom * 7) : 0;
+    const code = files[lib]
+      .replace(
+        'rotate([240, 0, 0])',
+        'translate([0,0,' + lift + ']) rotate([' + (360 - angle) + ', 0, 0])',
+      )
+      .replace(
+        /\$b_top_outer_height\s+\+ \$b_bottom_outer_height/,
+        '$b_top_outer_height + ' + lift + ' + $b_bottom_outer_height',
+      );
+    files[lib] = hardware
+      ? code
+      : code.replace(
+          /rbox_(?:stacking_latch|latch|handle)\(placement="box-preview[^"]*"\);/g,
+          'union() {}',
+        );
+  }
   if (insert && previewOnly(part)) fs.writeFile('/insert.stl', insert);
   if (insert && previewOnly(part))
     files['rugged-box-library.scad'] = files['rugged-box-library.scad'].replace(

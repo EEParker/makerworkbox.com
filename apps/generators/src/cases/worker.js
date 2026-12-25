@@ -13,7 +13,8 @@ const files = Promise.all(sources.map(async (n) => [n, await get('./models/' + n
 let font;
 self.onmessage = async ({ data: { s, part, insert } }) => {
   try {
-    const log = [],
+    const start = performance.now(),
+      log = [],
       print = (line) => log.push(line);
     const text = s.label && (part === 'label' || previewOnly(part));
     const [engine, models, typeface] = await Promise.all([
@@ -22,11 +23,18 @@ self.onmessage = async ({ data: { s, part, insert } }) => {
       text ? (font ??= get('/labels/engine/roboto-condensed-latin-700-normal.ttf', true)) : null,
     ]);
     postMessage({ stage: 'Rendering' });
+    const ready = performance.now();
     const result = generate(engine, models, typeface, s, part, log, insert);
+    const rendered = performance.now();
     if (!previewOnly(part)) {
       postMessage({ stage: 'Packaging' });
       result.project = make3mf(result.mesh, attribution);
     }
+    result.stats = {
+      setupMs: ready - start,
+      geometryMs: rendered - ready,
+      packagingMs: performance.now() - rendered,
+    };
     postMessage(
       result,
       result.project ? [result.mesh.buffer, result.project.buffer] : [result.mesh.buffer],

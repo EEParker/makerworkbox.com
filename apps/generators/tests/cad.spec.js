@@ -123,7 +123,7 @@ test('baseplates and labels can be changed in the SCAD editor', async ({ page })
 test('a clear case lid keeps its window geometry and dimensions in SCAD', async ({ page }) => {
   await page.goto('/#cases');
   const tool = page.frameLocator('iframe[title=Cases]');
-  await tool.locator('[name=window]').check();
+  await tool.locator('#lid-style').selectOption('window');
   await tool.getByRole('button', { name: 'Lid', exact: true }).click();
   await expect(tool.locator('#status')).toHaveText('Ready', { timeout: 20000 });
   const dims = (await tool.locator('#measure').innerText()).match(/[\d.]+/g).map(Number);

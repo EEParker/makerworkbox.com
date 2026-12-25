@@ -1,11 +1,11 @@
 export function panel(s) {
   if (!s.window) return null;
-  if (s.stack) throw Error('Choose a solid lid for external stacking plates.');
+  if (s.stack && s.lid < 2) throw Error('Clear stacking requires a lid at least 2 U high.');
   const { sheet, play, layer } = s;
   if (!(sheet >= 1 && sheet <= 3 && play >= 0.1 && play <= 0.6 && layer >= 0.1 && layer <= 0.32))
     throw Error('Check sheet thickness, edge clearance and layer height.');
   const layers = (mm) => Math.ceil(mm / layer - 1e-8);
-  const seat = layers(0.6);
+  const seat = layers(s.stack ? 6.6 : 0.6);
   const pause = seat + layers(sheet + 0.1);
   const x = 42 * s.width - 14,
     y = 42 * s.depth - 14;
@@ -38,9 +38,10 @@ export function previewPanel(log, part, s, defs) {
     angle = 0;
   if (part === 'assembled_closed') z = bottom + top + tolerance - z;
   if (part === 'assembled_open') {
-    angle = (4 * Math.PI) / 3;
+    angle = ((360 - (s.view?.angle ?? 120)) * Math.PI) / 180;
     y = axis + tolerance - axis * Math.cos(angle) - (top - z) * Math.sin(angle);
     z = bottom - axis * Math.sin(angle) + (top - z) * Math.cos(angle);
   }
+  if (s.view?.explode && part.startsWith('assembled')) z += Math.max(40, s.bottom * 7);
   return { x: defs.Panel_X, y: defs.Panel_Y, thickness: s.sheet, position: [0, y, z], angle };
 }

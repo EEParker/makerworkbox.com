@@ -271,7 +271,7 @@ test('case layer follows the shared profile until edited locally', async ({ page
   await page.goto('/#cases');
   const tool = page.frameLocator('iframe[title=Cases]');
   await expect(tool.locator('[name=layer]')).toHaveValue('0.16');
-  await tool.locator('[name=window]').check();
+  await tool.locator('#lid-style').selectOption('window');
   await tool.locator('[name=layer]').fill('0.18');
   await use(page, { ...printer, layer: 0.24 });
   await expect(tool.locator('[name=layer]')).toHaveValue('0.18');

@@ -22,9 +22,19 @@ export function viewer(host, elevation = 0.93) {
     roughness: 0.66,
     side: T.DoubleSide,
   });
-  let insert, mesh,
+  let insert,
+    mesh,
     edges,
     mode = 'iso';
+  const contents = new T.Group();
+  scene.add(contents);
+  function clearContents() {
+    for (const child of contents.children) {
+      child.geometry.dispose();
+      child.material.dispose();
+    }
+    contents.clear();
+  }
   const draw = () => renderer.render(scene, camera);
   function fit() {
     const w = host.clientWidth,
@@ -57,28 +67,48 @@ export function viewer(host, elevation = 0.93) {
   }
   controls.addEventListener('change', draw);
   controls.addEventListener('start', () => {
-    document
-      .querySelectorAll('[data-view]')
-      .forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   });
   new ResizeObserver(fit).observe(host);
   const stroke = new T.LineBasicMaterial({ color: 0x114b52, transparent: true, opacity: 0.34 });
   return {
     view,
+    interiors(items) {
+      clearContents();
+      for (const { bytes, x, y, z, color } of items) {
+        const geometry = new STLLoader().parse(bytes.buffer);
+        geometry.computeBoundingBox();
+        const c = geometry.boundingBox.getCenter(new T.Vector3());
+        geometry.translate(x - c.x, y - c.y, z - geometry.boundingBox.min.z);
+        contents.add(new T.Mesh(geometry, new T.MeshStandardMaterial({ color, roughness: 0.7 })));
+      }
+      draw();
+    },
     update(bytes, palette, sheet) {
+      clearContents();
       const geometry = new STLLoader().parse(bytes.buffer);
       geometry.computeBoundingBox();
-      const centerZ=geometry.boundingBox.getCenter(new T.Vector3()).z;
+      const centerZ = geometry.boundingBox.getCenter(new T.Vector3()).z;
       material.color.set(palette?.body ?? 0x338a91);
-      material.onBeforeCompile = shader => {
+      material.onBeforeCompile = (shader) => {
         if (!palette?.accent) return;
-        shader.uniforms.topColor = {value:new T.Color(palette.accent)};
-        shader.uniforms.cut = {value:palette.cut-centerZ};
-        shader.vertexShader = 'varying float heightZ;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nheightZ = position.z;');
-        shader.fragmentShader = 'varying float heightZ; uniform float cut; uniform vec3 topColor;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(heightZ > cut) diffuseColor.rgb = topColor;');
+        shader.uniforms.topColor = { value: new T.Color(palette.accent) };
+        shader.uniforms.cut = { value: palette.cut - centerZ };
+        shader.vertexShader =
+          'varying float heightZ;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nheightZ = position.z;',
+          );
+        shader.fragmentShader =
+          'varying float heightZ; uniform float cut; uniform vec3 topColor;\n' +
+          shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            '#include <color_fragment>\nif(heightZ > cut) diffuseColor.rgb = topColor;',
+          );
       };
-      material.customProgramCacheKey=()=>JSON.stringify(palette);
-      material.needsUpdate=true;
+      material.customProgramCacheKey = () => JSON.stringify(palette);
+      material.needsUpdate = true;
       if (insert) {
         scene.remove(insert);
         insert.geometry.dispose();
@@ -86,12 +116,21 @@ export function viewer(host, elevation = 0.93) {
         insert = undefined;
       }
       if (sheet) {
-        insert = new T.Mesh(new T.BoxGeometry(sheet.x, sheet.y, sheet.thickness),
-          new T.MeshStandardMaterial({ color:0xb4e8fa, transparent:true, opacity:0.28, roughness:0.15, depthWrite:false }));
+        insert = new T.Mesh(
+          new T.BoxGeometry(sheet.x, sheet.y, sheet.thickness),
+          new T.MeshStandardMaterial({
+            color: 0xb4e8fa,
+            transparent: true,
+            opacity: 0.28,
+            roughness: 0.15,
+            depthWrite: false,
+          }),
+        );
         insert.position.set(...sheet.position).sub(geometry.boundingBox.getCenter(new T.Vector3()));
-        insert.rotation.x=sheet.angle;
+        insert.rotation.x = sheet.angle;
         scene.add(insert);
       }
+      contents.position.copy(geometry.boundingBox.getCenter(new T.Vector3())).negate();
       geometry.center();
       if (mesh) {
         scene.remove(mesh, edges);

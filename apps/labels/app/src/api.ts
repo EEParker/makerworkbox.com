@@ -116,8 +116,8 @@ type Plate = PlateSettings & { label_ids: string[]; ams_flush: boolean; surface?
 // Keep Flush labels clear of the front purge zone and leave room for a rear tower.
 const amsFront = 30
 const amsRear = 40
-function layout(p: Plate) {
-  const labels = p.label_ids.map(find).map(l=>p.surface?{...l,surface:p.surface}:l).sort((a, b) => labelWidthMm(b) - labelWidthMm(a))
+function layout(p: Plate, source = p.label_ids.map(find)) {
+  const labels = source.map(l=>p.surface?{...l,surface:p.surface}:l).sort((a, b) => labelWidthMm(b) - labelWidthMm(a))
   const ams = p.ams_flush || labels.every((l) => l.surface === 'flush')
   const { plate_x, plate_y, gap } = p
   const placements: PlateEstimate['placements'] = []
@@ -235,6 +235,18 @@ function single(l: Label, ams: boolean, preview = false, fmt = '3mf') {
 }
 export const api = {
   defaults: getDefaults,
+  async caseLabels(items:{text:string,units:number}[]) {
+    const printer=window.currentPrinter?.()
+    const plate=await api.settings()
+    if(printer){plate.plate_x=printer.width;plate.plate_y=printer.depth}
+    const base=withDefaults(getDefaults())
+    const surface=printer?.ams===false && base.surface==='flush'?'emboss':base.surface
+    const labels=items.map(({text,units})=>validate({...base,id:crypto.randomUUID(),name:text,target:'gridfinity',surface,width_u:units,text1:{...base.text1,text}}))
+    const plan=layout({...plate,label_ids:[],ams_flush:surface==='flush'},labels)
+    if(!plan.fits) throw Error(plan.message)
+    return {kind:'labels',name:'Case bin labels',width:plate.plate_x,depth:plate.plate_y,
+      blob:new Blob([await bytes({...plan,printer,plate:true})],{type:'model/3mf'})}
+  },
   async nameplate(item:Label, plate:PlateSettings) {
     const label=validate(item)
     if (label.target!=='case') throw Error('Choose a case nameplate.')
