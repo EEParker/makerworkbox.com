@@ -1,6 +1,6 @@
 [submodule "apps/cad/source"]
 	path = apps/cad/source
-	url = https://github.com/EEParker/makerworkbox-scad.git
+	url = https://github.com/MakerWorkbox/makerworkbox-scad.git
 [submodule "apps/sbc/source"]
 	path = apps/sbc/source
 	url = https://github.com/hominoids/SBC_Case_Builder.git
