@@ -27,6 +27,12 @@ The queue rotates and packs bins on up to 36 plates. Baseplate segments and labe
 
 Select a bin and choose **Copy to SCAD** to edit a separate copy. Changes in the editor won't update your layout.
 
+### Make a board enclosure
+
+Open **SCAD > Templates > Board enclosures**. Choose a Pi 4 B, Pi 5, Zero 2 W, NodeMCU ESP-32S, or WisBlock RAK19007. Check the manufacturer's board revision. Select **Add layer** for each spacer or add-on. Enter the extra height it needs above the current case. For a connector, choose a wall and measure the opening center from the outside corner and the lid seam. Include plug clearance.
+
+The assembly shows the baseboard. Added layers extend the lid and cut openings. Measure the hardware separately to check standoffs, cable bends, and fan clearance. Select the print layout or one half for STL or 3MF. Choose **Open copy in SCAD** to edit a separate project.
+
 ### Trace a tool from a photo
 
 1. Select **Add tool > Trace photo**. Use a cutting mat with known spacing or [download the US Letter grid](apps/dashboard/planner/calibration-letter.pdf). Print the grid in landscape at 100% and verify the ruler.

@@ -1,3 +1,4 @@
+import {packageBoards} from '../apps/sbc/package.mjs';
 import {offline} from './offline.mjs';
 import { prepareExamples } from './scad-examples.mjs';
 import { build } from '../apps/labels/app/node_modules/vite/dist/node/index.js';
@@ -14,6 +15,7 @@ cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });
 cpSync('apps/cad/dist/app', 'dist/cad', { recursive: true });
 prepareExamples('dist/cad/assets');
+packageBoards();
 
 
 await build({
@@ -37,7 +39,7 @@ const icons = `
 const shared = '<script>' + readFileSync('apps/dashboard/theme.js', 'utf8') +
   '\n' + readFileSync('apps/dashboard/printers.js', 'utf8') +
   '</script><style>' + readFileSync('apps/dashboard/shared.css', 'utf8') + readFileSync('apps/dashboard/printers.css', 'utf8') + '</style>';
-for (const page of ['index', 'gridclick/index', 'bins/index', 'bins/cases/index', 'bins/storehouse', 'labels/index', 'cut-optimizer/index', 'bins/about']) {
+for (const page of ['index', 'gridclick/index', 'bins/index', 'bins/cases/index', 'bins/enclosures/index', 'bins/storehouse', 'labels/index', 'cut-optimizer/index', 'bins/about']) {
   const file = 'dist/' + page + '.html';
   writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', () => icons + shared + '</head>'));
 }

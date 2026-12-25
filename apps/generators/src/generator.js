@@ -59,7 +59,7 @@ export function mountGenerator(workerURL, host, downloadButtons, notify) {
       }
       result = data;
       done(data, !host.hidden);
-      for (const button of downloadButtons) button.disabled = false;
+      for (const button of downloadButtons) button.disabled = data.previewOnly === true;
     };
     w.postMessage(input);
   }

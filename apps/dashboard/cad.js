@@ -46,12 +46,12 @@
   // The library stays as it is. The main file has the settings and the call that makes the model, so
   // that both can be changed. `library` is the path of a file in `files`. Fonts among the files can be
   // used in the model.
-  window.editModel = ({ name, files, library, settings, call, template }) => {
+  window.editModel = ({ name, files, library, settings, call, template, choices: hints }) => {
     const code =
       typeof files[library] === 'string' ? files[library] : new TextDecoder().decode(files[library]);
     const assignments = Object.entries(settings).map(([key, value]) => {
       // The choices and limits that the library gives for a setting are used here too.
-      const choices = code.match(
+      const choices = hints?.[key] ?? code.match(
         new RegExp('^\\s*' + key + '\\s*=[^;\\n]*;[ \\t]*(//[ \\t]*\\[.*\\])', 'm'),
       )?.[1];
       return key + ' = ' + JSON.stringify(value) + ';' + (choices ? ' ' + choices : '');

@@ -4,6 +4,11 @@
   const tools = ['#bins', '#storehouse', '#cases', '#gridclick', '#labels'].map((hash) =>
     document.querySelector('.rail a[href="' + hash + '"]'),
   );
+  const boards = document.createElement('a');
+  boards.href = '#enclosures';
+  boards.dataset.app = '/bins/enclosures/';
+  boards.setAttribute('aria-label', 'Board enclosures');
+  tools.push(boards);
   const recent = [];
   const bar = document.createElement('div');
   bar.id = 'scad-templates';

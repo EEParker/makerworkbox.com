@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Board enclosures · Maker Workbox</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script type="importmap">
+      { "imports": { "three": "../lib/three.module.js" } }
+    </script>
+    <script type="module" src="./app.js"></script>
+    <style>
+      header {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      h2 {
+        margin-bottom: 10px;
+      }
+      p {
+        line-height: 1.5;
+      }
+      label {
+        display: block;
+        font-weight: 550;
+        font-size: 13px;
+      }
+      select,
+      input {
+        display: block;
+        width: 100%;
+        margin: 5px 0 10px;
+        padding: 6px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: light-dark(white, #252b2f);
+      }
+      fieldset {
+        margin: 10px 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      legend {
+        font-weight: 600;
+        color: light-dark(#096754, #92d9c4);
+      }
+      .pair {
+        margin-top: 0;
+      }
+      .pair label {
+        min-width: 0;
+      }
+      .row h2 {
+        margin: 0;
+      }
+      #dimensions {
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+      #status {
+        max-width: 95%;
+        border-radius: 9px;
+      }
+      #status:before {
+        flex-shrink: 0;
+      }
+      #add {
+        width: 100%;
+        margin-top: 12px;
+      }
+      @media (max-width: 700px) {
+        header {
+          padding: 8px 12px;
+        }
+        .actions {
+          margin-left: 0;
+        }
+        form {
+          overflow: visible;
+        }
+        .toolbar {
+          max-width: 60%;
+        }
+        #viewport {
+          min-height: 230px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Board enclosures</h1>
+      <div class="actions">
+        <button id="cad" disabled>Copy to SCAD</button>
+        <button data-format="stl" disabled>STL</button>
+        <button data-format="3mf" class="primary" disabled>Download 3MF</button>
+      </div>
+    </header>
+    <main>
+      <form>
+        <section>
+          <h2>Base board</h2>
+          <label>Model<select id="board"></select></label>
+          <label
+            >Output<select id="part">
+              <option value="platter">Both halves · print layout</option>
+              <option value="bottom">Base only</option>
+              <option value="top">Lid only</option>
+              <option value="assembly">Open assembly · preview only</option>
+            </select></label
+          >
+          <p id="dimensions"></p>
+          <p id="hint"></p>
+        </section>
+        <section>
+          <h2>Stack layers</h2>
+          <p>
+            Add only the extra height each board needs above the existing case. Include spacers and room
+            for cables. All measurements are in mm.
+          </p>
+          <div id="layers"></div>
+          <button type="button" id="add">+ Add layer</button>
+        </section>
+        <section>
+          <h2>Before printing</h2>
+          <p>
+            Layers change the lid height and openings. Add-on boards, mounts and cables aren’t modeled.
+            Check the port positions, screw posts and fan clearance against your hardware.
+          </p>
+        </section>
+      </form>
+      <div id="viewport">
+        <div id="scene"></div>
+        <div class="toolbar">
+          <div>
+            <b id="summary"></b>
+            <p id="measure"></p>
+          </div>
+        </div>
+        <progress id="generation" aria-label="Generating enclosure"></progress>
+        <div class="statusbar"><span id="status" role="status"></span></div>
+      </div>
+    </main>
+  </body>
+</html>
