@@ -806,6 +806,15 @@ test('stacking sockets accept a bin outside and hold base-height bins inside', a
       const hingeY = 42 + 2.5 + 6 + 4.5 + 0.2;
       const swing = keep(keep(top.mirror([0,0,1])).translate([0,-hingeY,lid*7+3.548+3]));
       const bins = [-21,21].map(y => keep(cup.translate([0,y,seat])));
+      // Each solid is checked independently. The full-width pockets occupy the same
+      // cells as the individual bins and must clear the retaining rims as the lid swings.
+      for (const tool of [
+        {...defaultTool,grips:true},
+        {...defaultTool,shape:'trace',points:[[0,0],[1,0],[1,.3],[.2,.3],[.2,1],[0,1]]},
+      ]) {
+        const settings={...bin,width:3,depth:2,lip:'reduced',style:'disabled',tool};
+        bins.push(keep(solid(render(await engine(),source,settings)).translate([0,0,seat])));
+      }
       // The closed assembly adds hinge clearance in Z. The open assembly
       // offsets its pivot in Y, even when the opening slider is at zero.
       const closed = keep(swing.translate([0,hingeY,hingeZ+0.1]));
