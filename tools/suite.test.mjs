@@ -21,7 +21,7 @@ test('all dashboard destinations and bundled assets resolve locally', () => {
   assert.ok(pin, 'SCAD must be a pinned Git submodule');
   assert.equal(JSON.parse(readFileSync('apps/cad/dist/version.json')).commit, pin);
   assert.ok(!existsSync('dist/cad/source.zip'));
-  assert.ok(readFileSync('dist/bins/about.html','utf8').includes('https://github.com/EEParker/makerworkbox-scad/tree/' + pin));
+  assert.ok(readFileSync('dist/bins/about.html','utf8').includes('https://github.com/MakerWorkbox/makerworkbox-scad/tree/' + pin));
   assert.ok(readFileSync('dist/bins/lib/openscad/engine.wasm').equals(
     readFileSync('apps/cad/source/wasm/dist/engine.wasm')));
 

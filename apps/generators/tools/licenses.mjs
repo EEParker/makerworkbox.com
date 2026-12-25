@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'nod
 import { strToU8, zipSync } from 'fflate';
 
 const {commit} = JSON.parse(readFileSync('../cad/dist/version.json','utf8'));
-const repo = 'https://github.com/EEParker/makerworkbox-scad';
+const repo = 'https://github.com/MakerWorkbox/makerworkbox-scad';
 const revision = repo + '/tree/' + commit;
 const about = 'dist/bins/about.html';
 writeFileSync(about, readFileSync(about,'utf8').replaceAll(repo + '">Source', revision + '">Source'));

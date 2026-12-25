@@ -1,6 +1,6 @@
 # Maker Workbox
 
-[Maker Workbox SCAD](https://github.com/EEParker/makerworkbox-scad) · [Sponsor EEParker](https://github.com/sponsors/EEParker)
+[Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) · [Sponsor EEParker](https://github.com/sponsors/EEParker)
 
 Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens the Planner, GridClick, Gridfinity bins, HF-compatible bins, Cases, Label Planner, Cut Optimizer, the SCAD editor and About. It keeps each tool open while you switch between them.
 
@@ -72,7 +72,7 @@ The editor keeps its projects in this browser. They are not part of saved projec
 
 ### Watch an agent edit a SCAD model
 
-1. In the [Maker Workbox SCAD desktop editor](https://github.com/EEParker/makerworkbox-scad), open the local project folder and select the main SCAD file.
+1. In the [Maker Workbox SCAD desktop editor](https://github.com/MakerWorkbox/makerworkbox-scad), open the local project folder and select the main SCAD file.
 2. Enable **Live**. Save your edits before the agent starts.
 3. Choose **Connect an AI assistant**. Copy the command for Codex or Claude Code and run it for the same project folder.
 4. Ask the agent to save changes to the open file. The editor watches that folder and refreshes the 3D view. Ask for an MCP `screenshot` to see a still image in chat.
@@ -136,7 +136,7 @@ Copyright © 2026 EEParker for MakerWorkbox contributions. Third-party component
 | --- | --- |
 | Dashboard, Cut Optimizer, generator application, Rust planner, Worker, tools and other original files | [GPL-3.0-or-later](LICENSE) |
 | Label Planner, including MakerWorkbox changes | [MIT](apps/labels/LICENSE) · [Notices](apps/labels/NOTICE) |
-| SCAD editor | [GPL v3 build, GPL-2.0-or-later source](apps/cad/README.md) · [Libraries and fonts](https://github.com/EEParker/makerworkbox-scad/blob/2c9b4155dc1124e9584050467ec62779e86dd7e8/app/public/licenses.txt) |
+| SCAD editor | [GPL v3 build, GPL-2.0-or-later source](apps/cad/README.md) · [Libraries and fonts](https://github.com/MakerWorkbox/makerworkbox-scad/blob/2c9b4155dc1124e9584050467ec62779e86dd7e8/app/public/licenses.txt) |
 | Cullenect model | [MIT](apps/labels/scad/LICENSE.upstream) |
 | [Rugged cases and clear lid](apps/generators/src/cases/models/) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with [MIT Gridfinity Rebuilt libraries](apps/generators/src/cases/models/gridfinity-rebuilt-openscad/LICENSE) |
 | Gridfinity Extended cup | [GPL-3.0](apps/generators/vendor/Gridfinity-LICENSE.txt) with [LGPL routines](apps/generators/notices/NOTICE.txt) |

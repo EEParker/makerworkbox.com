@@ -1,10 +1,10 @@
 # SCAD editor and engine
 
-[Maker Workbox SCAD](https://github.com/EEParker/makerworkbox-scad) is a public Git submodule at `apps/cad/source`. The source uses GPL-2.0-or-later. The built programs use GPL v3.
+[Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) is a public Git submodule at `apps/cad/source`. The source uses GPL-2.0-or-later. The built programs use GPL v3.
 
 ## Build on Windows
 
-Install PowerShell 7, Node.js 24.2 or later, Rust, and the [Visual Studio and WebAssembly prerequisites](https://github.com/EEParker/makerworkbox-scad/blob/main/docs/building.md). Run these commands from the Maker Workbox root.
+Install PowerShell 7, Node.js 24.2 or later, Rust, and the [Visual Studio and WebAssembly prerequisites](https://github.com/MakerWorkbox/makerworkbox-scad/blob/main/docs/building.md). Run these commands from the Maker Workbox root.
 
 ```powershell
 rustup target add wasm32-unknown-unknown

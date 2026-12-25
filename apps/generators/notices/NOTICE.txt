@@ -54,7 +54,7 @@ The original projects do not sponsor or endorse this edition.
 
 Geometry engine
 OpenSCAD models run in makerworkbox-scad, GNU GPL v3. It is an independent
-implementation of the OpenSCAD language. Source: https://github.com/EEParker/makerworkbox-scad
+implementation of the OpenSCAD language. Source: https://github.com/MakerWorkbox/makerworkbox-scad
 Its libraries and fonts are listed in /cad/licenses.txt
 Manifold for GridClick, Apache License 2.0
 https://github.com/elalish/manifold

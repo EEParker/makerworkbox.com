@@ -100,7 +100,7 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
   const github = page.locator('.repositories summary')
   await github.click()
   await expect(page.locator('.repositories a').evaluateAll(links=>links.map(link=>link.href))).resolves.toEqual([
-    'https://github.com/EEParker/makerworkbox.com','https://github.com/EEParker/makerworkbox-scad','https://github.com/sponsors/EEParker'
+    'https://github.com/MakerWorkbox/makerworkbox.com','https://github.com/MakerWorkbox/makerworkbox-scad','https://github.com/sponsors/EEParker'
   ])
   await page.keyboard.press('Escape')
   await expect(github).toBeFocused()
