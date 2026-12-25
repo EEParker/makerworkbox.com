@@ -4,11 +4,11 @@
 
 [Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) · [Sponsor EEParker](https://github.com/sponsors/EEParker)
 
-Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens the Planner, GridClick, Gridfinity bins, HF-compatible bins, Cases, Label Planner, Cut Optimizer, the SCAD editor and About. It keeps each tool open while you switch between them.
+Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens the Planner, GridClick, Gridfinity bins, HF-compatible bins, Cases, SBC cases, Label Planner, Cut Optimizer, the SCAD editor and About. It keeps each tool open while you switch between them.
 
 ## Plan a project
 
-1. Open **Projects > Printers** to save a printer, bed size, build height, nozzle, layer height, multicolor preference and slicer.
+1. Select **Printer settings** in the toolbar. Choose a printer by model and bed size, then check the build height, nozzle, layer height, multicolor setting, and slicer. Select **Save and use**.
 2. Open [Planner](https://makerworkbox.com/#planner). Enter drawer dimensions or select an HF case. The 10 × 4 case has two 2 × 2 sections beside the handle. The planner rotates these sections 90° and shows bin sizes in print orientation.
 3. Drag across empty cells to draw a bin with a mouse or finger. Drag the bin to move it or use the arrow keys. Drag the selected bin’s lower right corner to resize it.
 4. Set labels, scoops and colors under **Bin defaults**. To customize one bin, select **Edit bin**, adjust its settings and select **Return to layout**. Select **Use defaults** to remove overrides. **Make labels** sends named snap sockets to the label library.
@@ -27,13 +27,15 @@ The queue rotates and packs bins on up to 36 plates. Baseplate segments and labe
 5. Select **Build a case around this grid**. Check the case footprint against your printer and make sure the tools sit low enough for the lid to close. The preview shows empty pockets. It cannot check the height of your tools.
 6. In **Cases**, select **Design interior** to make changes. Use **Return to case** to inspect them. **Queue case, bins and labels** includes the planned bins and named snap labels. Tool names identify the pockets in the queue. They don't add label shelves.
 
+Select **Reset > Clear bins** to empty a layout and keep its dimensions and bin defaults. **Restore planner defaults** starts a new Gridfinity drawer. This option is hidden for linked case interiors. You can undo either reset.
+
 Select a bin and choose **Copy to SCAD** to edit a separate copy. Changes in the editor won't update your layout.
 
 ### Make a board enclosure
 
-Open **SCAD > Templates > Board enclosures**. Choose a Pi 4 B, Pi 5, Zero 2 W, NodeMCU ESP-32S, or WisBlock RAK19007. Check the manufacturer's board revision. Select **Add layer** for each spacer or add-on. Enter the extra height it needs above the current case. For a connector, choose a wall and measure the opening center from the outside corner and the lid seam. Include plug clearance.
+Open **SBC cases** in the toolbar or select **SCAD > Templates > Board enclosures**. Choose a Pi 4 B, Pi 5, Zero 2 W, NodeMCU ESP-32S, or WisBlock RAK19007. Check the manufacturer's board revision. Select **Add layer** for each spacer or add-on. Enter the extra height it needs above the current case. For a connector, choose a wall and measure the opening center from the outside corner and the lid seam. Include plug clearance.
 
-The assembly shows the baseboard. Added layers extend the lid and cut openings. Measure the hardware separately to check standoffs, cable bends, and fan clearance. Select the print layout or one half for STL or 3MF. Choose **Open copy in SCAD** to edit a separate project.
+The assembly shows the baseboard. Added layers extend the lid and cut openings. Measure the hardware separately to check standoffs, cable bends, and fan clearance. Select the print layout or one half for STL or 3MF. In **SBC cases**, select **Add to print queue** to include the finished parts in a print job. Save a project to keep the board, layers, and openings. Select **Copy to SCAD** to edit a separate copy.
 
 ### Trace a tool from a photo
 

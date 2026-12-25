@@ -6,7 +6,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 test('all dashboard destinations and bundled assets resolve locally', () => {
   const home = readFileSync('dist/index.html', 'utf8');
   const routes = Array.from(home.matchAll(/data-app="([^"]+)"/g), m => m[1]);
-  assert.deepEqual(routes.sort(), ['/bins/', '/bins/about.html', '/bins/cases/', '/bins/storehouse.html',
+  assert.deepEqual(routes.sort(), ['/bins/', '/bins/about.html', '/bins/cases/', '/bins/enclosures/', '/bins/storehouse.html',
     '/cad/?embed=site', '/cut-optimizer/', '/gridclick/', '/labels/']);
   const manifest = JSON.parse(readFileSync('dist/site.webmanifest'));
   assert.deepEqual(readFileSync('dist/cad/icon.svg'), readFileSync('apps/cad/icon.svg'));

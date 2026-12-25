@@ -20,10 +20,11 @@ header svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1
 .brand { font-weight:720;letter-spacing:-.5px;font-size:17px;color:white }
 .brand img { width:30px;height:30px }
 .rail { gap:3px;padding:4px;background:#091f20;border:1px solid #30504d;border-radius:14px }
-.rail a { padding:0 clamp(8px,1vw,19px);font-size:13px;--tint:#b6efcc }
+.rail a { padding:0 clamp(8px,calc(4vw - 56px),19px);font-size:13px;--tint:#b6efcc }
 .rail [href="#bins"]{--tint:#a5e8e4}
 .rail [href="#storehouse"]{--tint:#f0dfaa}
 .rail [href="#labels"]{--tint:#ffc897}
+.rail [href="#enclosures"]{--tint:#acd8fa}
 .rail [href="#kerfpath"]{--tint:#bbd8ff}
 .rail [href="#cad"]{--tint:#e7ccf4}
 .rail svg{color:var(--tint)}
@@ -34,7 +35,7 @@ header svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1
 [hidden] { display:none !important }
 main { max-width:1300px; margin:auto; padding:clamp(24px,5vh,64px) 5vw }
 h1 { font-size:clamp(36px,5vw,60px); letter-spacing:-.05em; font-weight:650; margin:0 }
-main nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px }
+main nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px }
 main a { background:white; border:1px solid #d5dcd7; border-radius:14px; padding:18px }
 main a:hover { border-color:#08715a; box-shadow:0 6px 20px #153e3110 }
 main svg, main img { width:100%; height:154px; background:#e5f2ec; stroke:#155c50; stroke-width:2; fill:none; border-radius:8px }
@@ -44,6 +45,7 @@ main a[href="#planner"] svg { background:#eee9fa; stroke:#665290; stroke-linejoi
 main a[href="#labels"] img { background:#f8edd9; stroke:#924917 }
 main a[href="#kerfpath"] svg { background:#e7eef7; stroke:#355678 }
 main a[href="#cad"] img { background:light-dark(#e5eef7,#1c3042); padding:clamp(9px,1.6vw,20px); box-sizing:border-box }
+main a[href="#enclosures"] svg { background:#e2f1fb; stroke:#285475; stroke-linejoin:round }
 h2 { font-size:20px; letter-spacing:-.03em; margin:16px 0 7px }
 h2 span { float:right; font-weight:400 }
 p { font-size:15px; line-height:1.5; margin:0; color:#516464 }
@@ -65,7 +67,7 @@ main svg, main img { display:block; object-fit:contain; min-width:0 }
 @media(max-width:850px){
   :root{--bar:46px;--dock:calc(60px + env(safe-area-inset-bottom))}
   .brand span{display:inline}
-  .rail{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));height:var(--dock);padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:2px}
+  .rail{position:fixed;inset:auto 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--dock);padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:2px}
   .rail a{flex-direction:column;gap:3px;font-size:clamp(10px,2.85vw,12px);height:52px;padding:0}
   .rail a span{display:none}
   .rail a::after{content:attr(data-short)}
@@ -105,7 +107,7 @@ header nav{flex:1;min-width:0}
 .repositories a:last-child { color:#ffcfda }
 @media(max-width:850px){.repositories div{position:fixed;right:8px;top:var(--bar)}}
 @media(min-width:851px) and (max-width:1010px){header{gap:5px;padding:0 6px}.rail a{padding:0 3px;font-size:12px}}
-@media(min-width:1181px) and (max-width:1310px){header .brand span{display:none}}
+@media(min-width:1181px) and (max-width:1599px){header .brand span{display:none}}
 @media(max-width:455px){header .brand span{display:none}}
 @media(max-width:359px){header{padding:0 4px;gap:2px} header nav{gap:2px}.repositories summary{width:28px}}
 main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:20px }
@@ -133,6 +135,8 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 10v4h4v-4"/></svg><span>HF bins</span></a>
 <a aria-label="Cases" data-short="Cases" href="#cases" data-app="/bins/cases/">
 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="15" rx="3"/><path d="M8 6V3h8v3M2 12h20M7 10v5m10-5v5"/></svg><span>Cases</span></a>
+<a aria-label="SBC cases" data-short="SBC" href="#enclosures" data-app="/bins/enclosures/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 8h6v6H6zM16 8h6m-6 5h6M6 17h1m3 0h1m3 0h1"/></svg><span>SBC cases</span></a>
 <a aria-label="Labels" data-short="Labels" href="#labels" data-app="/labels/">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h11l8 8-10 10-9-9z"/><circle cx="8" cy="9" r="1.5"/></svg><span>Labels</span></a>
 <a aria-label="Cut optimizer" data-short="Cuts" href="#kerfpath" data-app="/cut-optimizer/">
@@ -193,6 +197,15 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <a href="#cases">
 <img src="/bins/cases/case.webp" alt="" />
 <h2>Cases <span>→</span></h2><p>Design a rugged Gridfinity case with a solid or clear lid.</p></a>
+<a href="#enclosures">
+<svg viewBox="0 0 200 130" aria-hidden="true">
+<path fill="#b6d7ef" d="m28 72 60-27 84 28v19l-61 28-83-30z"/><path fill="#71c3b2" d="m28 72 60-27 84 28-61 28z"/>
+<path fill="#eff8ff" d="m68 74 24-11 28 10-24 11zM123 91l14-6v13l-14 6zM146 81l14-6v13l-14 6z"/>
+<path d="M111 101v19M42 83l16 6m6 2 16 6"/>
+<path fill="#b6d7ef" d="m28 36 60-27 84 28v13l-61 28-83-30z"/><path fill="#eff8ff" d="m28 36 60-27 84 28-61 28z"/>
+<path d="M111 65v13M68 35l24-11M80 39l24-11M92 43l24-11M104 47l24-11"/>
+</svg>
+<h2>SBC cases <span>→</span></h2><p>Make a Raspberry Pi, NodeMCU or WisBlock enclosure with room for add-on boards and ports.</p></a>
 <a href="#labels">
 <img src="/labels.webp" alt="" />
 <h2>Labels <span>→</span></h2><p>Make snap labels for bins and slide-in nameplates for cases.</p></a>
@@ -201,7 +214,7 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <h2>Cut optimizer <span>→</span></h2><p>Optimize cut lists and lay out parts on sheet stock.</p></a>
 <a href="#cad">
 <img src="/cad/icon.svg" alt="" />
-<h2>SCAD Editor <span>→</span></h2><p>Design board enclosures from templates or edit OpenSCAD code with a 3D preview.</p></a>
+<h2>SCAD Editor <span>→</span></h2><p>Write OpenSCAD code or customize a template with a live 3D preview.</p></a>
 </nav>
 <section class="community" aria-labelledby="community-title">
 <h2 id="community-title">Community tools</h2>

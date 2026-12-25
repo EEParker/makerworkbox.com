@@ -91,9 +91,10 @@
   </head>
   <body>
     <header>
-      <h1>Board enclosures</h1>
+      <h1>SBC cases</h1>
       <div class="actions">
         <button id="cad" disabled>Copy to SCAD</button>
+        <button id="queue" hidden disabled>Add to print queue</button>
         <button data-format="stl" disabled>STL</button>
         <button data-format="3mf" class="primary" disabled>Download 3MF</button>
       </div>
@@ -115,10 +116,10 @@
           <p id="hint"></p>
         </section>
         <section>
-          <h2>Stack layers</h2>
+          <h2>HATs and port openings</h2>
           <p>
-            Add only the extra height each board needs above the existing case. Include spacers and room
-            for cables. All measurements are in mm.
+            Add a layer for each board or spacer. Enter the extra height it needs in mm, including
+            cable clearance. To add just a port opening, set the added height to 0.
           </p>
           <div id="layers"></div>
           <button type="button" id="add">+ Add layer</button>

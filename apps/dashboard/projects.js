@@ -14,7 +14,7 @@ const keys = [
   'cutcraft.projects.v1',
   'cutcraft.blades.v1',
 ];
-const tools = ['#bins', '#storehouse', '#gridclick', '#cases'];
+const tools = ['#bins', '#storehouse', '#gridclick', '#cases', '#enclosures'];
 const read = () => JSON.parse(localStorage.getItem(projectsKey) || '[]');
 // Browser-local queue keys never leave the device.
 function portable({ queueId, queued, ...project }) {
@@ -53,7 +53,7 @@ function capture(name, snapshot) {
     );
     if (frame) {
       const app = frame.contentWindow;
-      states[hash] = app.captureBaseplate?.() ?? app.location.search;
+      states[hash] = app.captureEnclosure?.() ?? app.captureBaseplate?.() ?? app.location.search;
     }
   }
   return checkProject({ name, layout: snapshot(), tools: states, date: Date.now(), favorite: false });
@@ -147,7 +147,7 @@ export function projects(ui) {
   const { body, note, open, snapshot } = ui;
   const revision = localStorage.getItem(projectsKey);
   const rows = read().sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.date - a.date);
-  body.innerHTML = `<h2>Saved projects</h2><p>Save the layout, print queue and settings in open bin and baseplate tools. Queue snapshots stay in this browser.</p>
+  body.innerHTML = `<h2>Saved projects</h2><p>Save the layout, print queue and settings in open bin, baseplate and case tools. Queue snapshots stay in this browser.</p>
     <form class="row"><input class="grow" aria-label="Project name" required maxlength="80" placeholder="Electronics drawer">
     <button class="primary">Save project</button></form><div id="recent"></div>
     <div class="card"><strong>Back up this browser</strong><p>Includes saved projects, the current layout, labels, cut projects, saw and printer profiles, and preferences. Save open designs first. Print queues are excluded from backups and shared links.</p>

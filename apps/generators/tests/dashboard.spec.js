@@ -104,14 +104,14 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
   ])
   await page.keyboard.press('Escape')
   await expect(github).toBeFocused()
-  for(const width of [320,360,375,851,941,1101,1181,1241,1341,1440]){
+  for(const width of [320,360,375,851,941,1101,1181,1241,1341,1440,1451,1600,1651]){
     await page.setViewportSize({width,height:740})
     await expect(group).toBeInViewport({ratio:1})
     expect(await page.evaluate(()=>{
       const box=s=>document.querySelector(s).getBoundingClientRect()
       return document.documentElement.scrollWidth<=innerWidth &&
         box(innerWidth>850?'.rail':'.brand').right<=box('.info').left &&
-        box('.info').right<=box('#workbox').left
+        box('.info').right<=box('.repositories').left
     }),String(width)).toBe(true)
   }
 })

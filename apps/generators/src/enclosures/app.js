@@ -7,10 +7,12 @@ const form = $('form'),
   board = $('#board'),
   part = $('#part'),
   layers = $('#layers'),
+  queue = $('#queue'),
   cad = $('#cad');
 const buttons = [...document.querySelectorAll('[data-format]')];
 for (const [id, [name]] of Object.entries(boards)) board.add(new Option(name, id));
 cad.hidden = !parent.editModel;
+queue.hidden = !parent.enqueuePrint || window.frameElement?.id === 'scad-draft';
 const status = (text) => {
   $('#status').textContent = text;
   $('#generation').hidden = text !== 'Generating…';
@@ -55,10 +57,18 @@ function addLayer(data = {}) {
   layers.append(row);
   return row;
 }
+let validQuery;
+window.captureEnclosure = () => {
+  if (!validQuery) throw Error('Check the SBC case measurements before saving.');
+  return validQuery;
+};
 function update() {
+  validQuery = undefined;
   const id = ++revision;
   clearTimeout(timer);
   generator.reset();
+  queue.disabled = true;
+  queue.onclick = null;
   cad.disabled = true;
   const rows = [...layers.children];
   rows.forEach((row, i) => {
@@ -95,6 +105,7 @@ function update() {
     layers: JSON.stringify(input.layers),
   });
   history.replaceState(null, '', '?' + params);
+  validQuery = location.search;
   status('Generating…');
   timer = setTimeout(
     () =>
@@ -102,6 +113,23 @@ function update() {
         if (id !== revision) return;
         const preview = input.part === 'assembly';
         cad.disabled = preview;
+        if (!preview && !queue.hidden) {
+          queue.disabled = false;
+          queue.onclick = async () => {
+            queue.disabled = true;
+            try {
+              await parent.enqueuePrint({
+                kind: 'bin',
+                name: title + ' · ' + part.selectedOptions[0].text,
+                blob: new Blob([result.project], { type: 'model/3mf' }),
+              });
+            } catch (error) {
+              if (id === revision) status(error.message);
+            } finally {
+              if (id === revision) queue.disabled = false;
+            }
+          };
+        }
         $('#measure').textContent = preview
           ? 'Open assembly'
           : result.summary.max.map((v, i) => +(v - result.summary.min[i]).toFixed(2)).join(' × ') +

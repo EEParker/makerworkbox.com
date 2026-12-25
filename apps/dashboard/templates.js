@@ -4,10 +4,7 @@
   const tools = ['#bins', '#storehouse', '#cases', '#gridclick', '#labels'].map((hash) =>
     document.querySelector('.rail a[href="' + hash + '"]'),
   );
-  const boards = document.createElement('a');
-  boards.href = '#enclosures';
-  boards.dataset.app = '/bins/enclosures/';
-  boards.setAttribute('aria-label', 'Board enclosures');
+  const boards = document.querySelector('.rail a[href="#enclosures"]');
   tools.push(boards);
   const recent = [];
   const bar = document.createElement('div');
@@ -92,7 +89,8 @@
     button.onclick = () => open(tool, query, label);
     parent.append(button);
   }
-  for (const tool of tools) add(picker.querySelector('div'), tool.getAttribute('aria-label'), tool);
+  for (const tool of tools)
+    add(picker.querySelector('div'), tool === boards ? 'Board enclosures' : tool.getAttribute('aria-label'), tool);
   bar.firstElementChild.onclick = () => {
     if (draft && !suspended) {
       suspend();
