@@ -31,7 +31,8 @@ test('stacking case uses matched clip seats, preview and isolated acrylic pause 
   await c.locator('#assembly summary').click();
   await c.locator('#opening').press('Home');
   await c.locator('#hardware-view').uncheck();
-  await c.locator('#explode').check();
+  await c.getByRole('button', {name:'Exploded case'}).click();
+  await expect(c.locator('#summary')).toContainText('Exploded case');
   await expect(c.locator('#status')).toHaveText('Ready', { timeout: 20000 });
   await c.locator('#plan-case').click();
   await page.click('#add');

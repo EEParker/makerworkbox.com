@@ -8,6 +8,14 @@ test('rugged case and hardware, previews and downloadable set', async ({ page },
   await ready(page);
   await expect(page.locator('#summary')).toContainText('Open case');
   await expect(page.locator('#hardware')).toContainText('6 M3×30');
+  const views = page.locator('#viewport #views');
+  await expect(views.locator('[aria-pressed=true]')).toHaveText('Open');
+  for (const name of ['Exploded', 'Closed', 'Open']) {
+    await views.getByRole('button', { name: name + ' case' }).click();
+    await expect(views.locator('[aria-pressed=true]')).toHaveText(name);
+    await expect(page.locator('#summary')).toContainText(name + ' case');
+  }
+  await ready(page);
 
   await expect(page.locator('#mf')).toBeDisabled();
   await page.screenshot({ path: info.outputPath('case.png') });

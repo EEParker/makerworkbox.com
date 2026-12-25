@@ -170,7 +170,7 @@ async function paintBins(display,id){
   if(!bins.length)return;
   const controller=new AbortController();
   stopBins=()=>controller.abort();
-  const z=3-(s.stack?3.4:0)+(s.base==='minimal'?0:2.4)+($('explode').checked?s.bottom*3.5:0);
+  const z=3-(s.stack?3.4:0)+(s.base==='minimal'?0:2.4)+(exploded?s.bottom*3.5:0);
   try{
     const placements=bins.map(({x,y,settings})=>({
       settings,x:(x+(settings.width-s.width)/2)*42,y:((s.depth-settings.depth)/2-y)*42,z
@@ -277,7 +277,31 @@ function settings() {
   }
   return o;
 }
+let exploded = false;
+function updateAssembly(delay) {
+  part = +$('opening').value ? 'assembled_open' : 'assembled_closed';
+  cache.delete('assembled_open');
+  cache.delete('assembled_closed');
+  refresh(delay);
+}
+$('views').onclick = (event) => {
+  const view = event.target.closest('button')?.dataset.view;
+  if (!view) return;
+  $('assembly').open = false;
+  exploded = view === 'exploded';
+  $('opening').value = view === 'open' ? (+$('opening').value || 120) : 0;
+  updateAssembly(0);
+};
+$('assembly').oninput = () => updateAssembly(200);
 function setup() {
+  if (!previewOnly(part) && exploded) {
+    exploded = false;
+    cache.delete('assembled_open');
+    cache.delete('assembled_closed');
+  }
+  const view = !previewOnly(part) ? null : exploded ? 'exploded' : part === 'assembled_open' ? 'open' : 'closed';
+  for (const btn of $('views').children)
+    btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
   $('assembly').hidden = !previewOnly(part);
   if (part === 'assembled_closed') $('opening').value = 0;
   else if (+$('opening').value === 0) {
@@ -294,7 +318,7 @@ function setup() {
   const parts = [...Object.keys(kit), 'assembled_open', 'assembled_closed'];
   if (!parts.includes(part)) part = 'bottom';
   $('parts').replaceChildren(
-    ...parts.map((p) => {
+    ...Object.keys(kit).map((p) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = names[p];
@@ -315,7 +339,7 @@ function setup() {
     Object.entries(kit)
       .map(([p, n]) => n + ' × ' + names[p])
       .join(' · ');
-  $('summary').textContent = names[part] + ' · ' + (s.width + ' × ' + s.depth);
+  $('summary').textContent = (exploded ? 'Exploded case' : names[part]) + ' · ' + (s.width + ' × ' + s.depth);
   const screws = kit.latch * 3 + clips.screws + (defs.Third_Hinge ? 1 : 0);
   const length = s.screw;
   $('hardware').textContent =
@@ -353,7 +377,7 @@ function build(p, index, total) {
         ...s,
         view: {
           angle: +$('opening').value,
-          explode: $('explode').checked,
+          explode: exploded,
           hardware: $('hardware-view').checked,
         },
       },
@@ -472,11 +496,6 @@ $('fit-handle').onclick = () => {
   refresh(0);
 };
 form.oninput = (e) => {
-  if (e.target.closest('#assembly')) {
-    part = +$('opening').value ? 'assembled_open' : 'assembled_closed';
-    cache.delete('assembled_open');
-    cache.delete('assembled_closed');
-  }
   if (e.target === $('lid-style')) {
     const style = e.target.value;
     f.window.checked = style === 'window' || style === 'both';
@@ -500,6 +519,10 @@ form.onreset = () => {
   stop();
   block(true);
   status('Resetting…', true);
+  exploded = false;
+  $('opening').value = 120;
+  $('hardware-view').checked = $('show-bins').checked = true;
+  $('assembly').open = false;
   part = 'assembled_open';
   timer = setTimeout(() => {
     followLayer = true;

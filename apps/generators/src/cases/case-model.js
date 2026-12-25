@@ -152,8 +152,8 @@ export function generate(engine, files, font, s, part, log, insert) {
   if (insert && previewOnly(part)) fs.writeFile('/insert.stl', insert);
   if (insert && previewOnly(part))
     files['rugged-box-library.scad'] = files['rugged-box-library.scad'].replace(
-      '_box_label_placement(label=true)\n        rotate([0,0,180]) _box_label_assembly();',
-      '_box_label_placement(label=true) rotate([0,0,180]) translate([-(_label_size()[0]-1)/2,-_label_size()[1]/2,0]) import("/insert.stl");',
+      /_box_label_placement\(label=true\)\s+_box_label_assembly\(\);/,
+      '_box_label_placement(label=true) translate([-(_label_size()[0]-1)/2,-_label_size()[1]/2,0]) import("/insert.stl");',
     );
   fs.mkdir('/gridfinity-rebuilt-openscad');
   for (const name of sources) fs.writeFile('/' + name, files[name]);
@@ -197,10 +197,6 @@ export function generate(engine, files, font, s, part, log, insert) {
 export function prepareCaseFiles(files) {
   const lib = 'rugged-box-library.scad';
   files[lib] = files[lib]
-    .replace(
-      /_box_label_placement\(label=true\)\s+_box_label_assembly\(\);/,
-      '_box_label_placement(label=true)\n        rotate([0,0,180]) _box_label_assembly();',
-    )
     .replace('translate([0, 0, -delta])', 'translate([0, 0, -delta - 0.001])');
   const main = 'rugged-box-gridfinity.scad';
   files[main] = files[main].replace(

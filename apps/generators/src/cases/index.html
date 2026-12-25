@@ -33,6 +33,17 @@
         gap: 6px;
         margin: 12px 0;
       }
+      #views { display:flex; gap:2px; width:fit-content; background:light-dark(#ffffffed,#20272bee); padding:3px; border:1px solid var(--line); border-radius:11px; margin-bottom:6px; pointer-events:auto }
+      #views button { padding:5px 8px; min-height:32px; font-size:12px; border:1px solid transparent; background:transparent }
+      #views button:hover { border-color:var(--line) }
+      #assembly { pointer-events:auto; position:relative; width:fit-content; margin-top:5px; font-size:12px }
+      #assembly summary { cursor:pointer; padding:6px 9px; border:1px solid var(--line); border-radius:8px; background:light-dark(#ffffffee,#252b2fee) }
+      #assembly[open] { background:light-dark(#fff,#252b2f); padding:8px; border-radius:10px; box-shadow:0 4px 18px #0002; width:min(210px,100%) }
+      #assembly[open] summary { padding:0; border:0 }
+      #assembly .check { margin-top:8px }
+      #assembly input[type=range] { width:100% }
+      @media(max-width:420px) { #views button { padding:4px; font-size:11px } }
+      #views button[aria-pressed='true'],
       #parts button[aria-pressed='true'] {
         color: light-dark(#154b3d, #d8f6ea);
         background: light-dark(#d9f3e7, #185443);
@@ -219,16 +230,9 @@
         </section>
 
         <section>
-          <h2>Parts and preview</h2>
+          <h2>Printable parts</h2>
           <div id="parts"></div>
-          <details id="assembly">
-            <summary>Assembly view</summary>
-            <label class="text">Lid opening <output id="degrees">120°</output>
-              <input type="range" id="opening" min="0" max="120" value="120" step="5"></label>
-            <label class="check"><input type="checkbox" id="explode">Exploded view</label>
-            <label class="check"><input type="checkbox" id="hardware-view" checked>Show hardware</label>
-            <label class="check"><input type="checkbox" id="show-bins" checked>Show planned bins</label>
-          </details>
+
           <div id="case-actions">
             <button type="button" id="cad" hidden>Edit in SCAD</button>
             <button type="button" id="stl">STL</button><button type="button" id="mf">3MF</button
@@ -276,8 +280,20 @@
         <div id="scene"></div>
         <div class="toolbar">
           <div>
+            <div id="views" role="group" aria-label="Case view">
+              <button data-view="open" aria-label="Open case">Open</button>
+              <button data-view="closed" aria-label="Closed case">Closed</button>
+              <button data-view="exploded" aria-label="Exploded case">Exploded</button>
+            </div>
             <b id="summary"></b>
             <p id="measure"></p>
+            <details id="assembly">
+            <summary>View options</summary>
+            <label class="text">Lid opening <output id="degrees">120°</output>
+              <input type="range" id="opening" min="0" max="120" value="120" step="5"></label>
+            <label class="check"><input type="checkbox" id="hardware-view" checked>Show hardware</label>
+            <label class="check"><input type="checkbox" id="show-bins" checked>Show planned bins</label>
+          </details>
           </div>
         </div>
         <div id="notice" role="alert" hidden></div>
