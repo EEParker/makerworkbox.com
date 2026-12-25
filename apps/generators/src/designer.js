@@ -218,7 +218,7 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
       scene = display;
       try {
         if (!scene) throw Error('No WebGL');
-        scene.update(mesh, colors(s,model==='storehouse'));
+        scene.update(mesh, colors(s,model==='storehouse'),undefined,data.preview);
         $('#scene').style.visibility = 'visible';
       } catch (e) {
         notice('3D preview unavailable. You can still download the bin.');

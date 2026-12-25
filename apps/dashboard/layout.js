@@ -39,7 +39,7 @@ export function validatePlan(p) {
   const o = p.options === undefined ? defaults : p.options;
   if (
     !o ||
-    !['plain', 'single', 'shelf', 'rim', 'band'].includes(o.paint ?? 'plain') ||
+    !['plain', 'single', 'shelf', 'rim', 'labelRim', 'band'].includes(o.paint ?? 'plain') ||
     ![o.bodyColor, o.accent].every(
       (c) => c === undefined || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)),
     ) ||

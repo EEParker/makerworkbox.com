@@ -2,7 +2,32 @@ import { zipSync, strToU8 } from './lib/fflate.js';
 import { customBed } from '../gridclick/bed.js';
 
 let module;
-async function split(bytes, cut) {
+// Capture just the ledge that ends at the top of the label pocket. Subtract
+// the wall section above it so the surrounding wall keeps its body color.
+function frameMask(model, { z, range, left, right }, cut, keep) {
+  const { Manifold: M, CrossSection: C } = module;
+  const above = keep(model.slice(z + 0.02));
+  const below = keep(model.slice(z - 0.02));
+  let face = keep(below.subtract(above));
+  if (range) {
+    const [start, end] = range;
+    const strip = keep(keep(C.square([right - left, end - start])).translate([left, start]));
+    face = keep(face.intersect(strip));
+  }
+  // Two 0.2 mm layers, above even the shallow adhesive recess.
+  const skin = keep(keep(M.extrude(face, 0.45)).translate([0, 0, z - 0.4]));
+  if (cut === undefined) return skin;
+  const { min, max } = model.boundingBox();
+  const cap = keep(
+    keep(M.cube([max[0] - min[0] + 2, max[1] - min[1] + 2, max[2] - cut + 1])).translate([
+      min[0] - 1,
+      min[1] - 1,
+      cut,
+    ]),
+  );
+  return keep(cap.add(skin));
+}
+async function split(bytes, { cut, frame }, preview) {
   if (!module) {
     const { default: init } = await import('../gridclick/manifold.js');
     module = await init();
@@ -30,12 +55,25 @@ async function split(bytes, cut) {
       triVerts: new Uint32Array(triangles),
     }),
   );
+  const temporaries = [];
+  const keep = (value) => {
+    temporaries.push(value);
+    return value;
+  };
   let parts = [model];
   try {
-    if (cut !== undefined) parts = model.splitByPlane([0, 0, 1], cut).reverse();
+    if (frame) parts = model.split(frameMask(model, frame, cut, keep)).reverse();
+    else if (cut !== undefined) parts = model.splitByPlane([0, 0, 1], cut).reverse();
     return parts.map((part) => {
       if (part.isEmpty() || part.status() !== 'NoError') throw Error('Cannot split bin at this height.');
       const { vertProperties: points, triVerts: faces } = part.getMesh();
+      if (preview)
+        preview.push(
+          Float32Array.from(
+            { length: faces.length * 3 },
+            (_, i) => points[faces[Math.floor(i / 3)] * 3 + (i % 3)],
+          ),
+        );
       const xml = ['<mesh><vertices>'];
       for (let i = 0; i < points.length; i += 3)
         xml.push(`<vertex x="${points[i]}" y="${points[i + 1]}" z="${points[i + 2]}"/>`);
@@ -45,11 +83,11 @@ async function split(bytes, cut) {
       return xml.join('') + '</triangles></mesh>';
     });
   } finally {
-    for (const part of new Set([model, ...parts])) part.delete();
+    for (const part of new Set([model, ...parts, ...temporaries])) part.delete();
   }
 }
-export async function colored3mf(bytes, palette, printer) {
-  const meshes = await split(bytes, palette.cut);
+export async function colored3mf(bytes, palette, printer, preview) {
+  const meshes = await split(bytes, palette, preview);
   const colors = [palette.body, palette.accent].filter(Boolean);
   const meta = (key, value) => `<metadata key="${key}" value="${value}"/>`;
   const materials = colors.map((c) => `<base name="PLA" displaycolor="${c}FF"/>`).join('');

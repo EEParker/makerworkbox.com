@@ -24,7 +24,8 @@ test('shelf placement and stacking fit survive a reload', async ({ page }) => {
   await page.goto('/bins/');
   await expect(page.getByLabel('Fill', { exact: true })).toBeChecked();
   await page.locator('[name=position][value=left]').check({ force: true });
-  await page.selectOption('[name=lip]', 'reduced_double');
+  await expect(page.locator('[name=lip] option:not([hidden])')).toHaveCount(4);
+  await page.selectOption('[name=lip]', 'reduced');
   await page.locator('#lip-fit summary').click();
   await page.selectOption('[name=clip]', 'both');
   await expect(page.locator('[name=notches]')).not.toBeChecked();
@@ -118,4 +119,15 @@ test('design, preview and export a Cullenect bin', async ({ page }, info) => {
     expect(r.method()).toBe('GET');
     expect(new URL(r.url()).origin).toBe(new URL(page.url()).origin);
   }
+});
+test('lip and label rim use the exported material split and old double lip links still load',async({page},info)=>{
+ await page.goto('/bins/?style=cullenect&paint=labelRim&lip=reduced_double');
+ await expect(page.locator('[name=lip]')).toHaveValue('reduced_double');
+ await page.selectOption('[name=lip]','normal');
+ await expect(page.locator('#status')).toContainText('Ready',{timeout:20000});
+ await expect(page.locator('#scene canvas')).toBeVisible();
+ await page.screenshot({path:info.outputPath('lip-label.png')});
+ await page.reload();
+ await expect(page.locator('[name=paint]')).toHaveValue('labelRim');
+ await expect(page.locator('#mf')).toBeEnabled({timeout:20000});
 });

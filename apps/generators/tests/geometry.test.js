@@ -633,9 +633,18 @@ for (const hf of [true,false]) {
   test('Closed, aligned filament parts for '+(hf?'HF':'Gridfinity'),async()=>{
     const s={...colorDefaults,...bin,...(hf?{...profiles.high,profile:'high',wall:1.2,scoop:18,label:'v2',ledge:9}:{})};
     const mesh=render(await createOpenSCAD({print(){},printErr(){}}),hf?caseSource:source,s,hf?storehouse:parameters);
-    for(const paint of ['shelf','rim','band','single']){
+    for(const paint of ['shelf','rim','band','single','labelRim']){
       const palette=colors({...s,paint},hf);
-      const files=unzipSync(await colored3mf(mesh,palette));
+      const preview=[];
+      const files=unzipSync(await colored3mf(mesh,palette,undefined,preview));
+      if(paint==='labelRim'){
+        assert.equal(preview.length,2);
+        const [body,accent]=preview.map(a=>a.filter((_,i)=>i%3===2));
+        assert(Math.abs(Math.min(...accent)-(palette.frame.z-.4))<.001);
+        assert(accent.some(z=>Math.abs(z-palette.frame.z)<.002));
+        assert(accent.some(z=>z>palette.frame.z+1));
+        assert(body.some(z=>Math.abs(z-(palette.frame.z-1.5))<.01));
+      }
       const xml=strFromU8(files['3D/3dmodel.model']);
       const parts=[...xml.matchAll(/<mesh>([\s\S]*?)<\/mesh>/g)];
       const profile=JSON.parse(strFromU8(files['Metadata/project_settings.config']));
@@ -643,7 +652,7 @@ for (const hf of [true,false]) {
       assert.deepEqual(profile.filament_colour,paint==='single'?['#FFFFFF']:['#FFFFFF','#2854BF']);
       for (const [i,[,part]] of parts.entries()){
         const zs=[...part.matchAll(/ z="([^"]+)"/g)].map(m=>+m[1]);
-        if (parts.length===2) assert(Math.abs((i?Math.min(...zs):Math.max(...zs))-palette.cut)<0.001);
+        if (parts.length===2 && !palette.frame) assert(Math.abs((i?Math.min(...zs):Math.max(...zs))-palette.cut)<0.001);
         const edges=new Map();
         for (const [,a,b,c] of part.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"/g))
           for(const [x,y] of [[a,b],[b,c],[c,a]]){
@@ -656,6 +665,16 @@ for (const hf of [true,false]) {
     }
   });
 }
+
+test('a left label rim leaves unrelated dividers in the body color', async () => {
+  const s = {...bin,...colorDefaults,paint:'labelRim',position:'left',width:3,columns:3};
+  const mesh = render(await createOpenSCAD({print(){},printErr(){}}),source,s,parameters);
+  const parts = [];
+  await colored3mf(mesh,colors(s,false),undefined,parts);
+  const accent = parts[1];
+  const shelf = accent.filter((x,i)=>i%3===0 && accent[i+2]<27.5);
+  assert(shelf.length && shelf.every(x=>x<=-20.999));
+});
 
 import {stacking,generate as makeCase,sources as caseFiles} from '../dist/bins/cases/case-model.js';
 const rugged = {width:6,depth:5,bottom:4,lid:2,base:'minimal',stack:false,seal:'wedge',corners:true,

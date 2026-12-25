@@ -26,9 +26,12 @@ self.onmessage = async ({ data }) => {
     postMessage({ stage: 'Packaging 3MF…' });
     const rendered = performance.now();
     let project;
-    const palette=colors(data,isCase);
+    const palette = colors(data, isCase);
+    const preview = palette?.frame || (data.interior && palette?.accent) ? [] : undefined;
     try {
-      project = palette ? await (await import('./colored-3mf.js')).colored3mf(mesh,palette,data.printer) : make3mf(mesh);
+      project = palette
+        ? await (await import('./colored-3mf.js')).colored3mf(mesh, palette, data.printer, preview)
+        : make3mf(mesh);
     } catch (error) {
       if (palette) throw error;
       console.warn(error);
@@ -41,7 +44,11 @@ self.onmessage = async ({ data }) => {
       packagingMs: performance.now() - rendered,
       projectBytes: project.length,
     };
-    postMessage({ mesh, project, stats }, [mesh.buffer, project.buffer]);
+    postMessage({ mesh, project, stats, preview }, [
+      mesh.buffer,
+      project.buffer,
+      ...(preview ?? []).map((a) => a.buffer),
+    ]);
   } catch (e) {
     console.error(e, log.slice(-12));
     postMessage({ error: e.message || 'Render failed. Try a smaller bin.' });

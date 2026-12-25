@@ -1,3 +1,4 @@
+import { colors } from '../colors.js';
 import { pocket } from './pocket.js';
 import { footprint } from '../footprint.js';
 import { panel } from './panel.js';
@@ -187,19 +188,23 @@ async function paintBins(display, id) {
           };
           w.onmessage = ({ data }) => {
             if (!data.stage) clearTimeout(alarm);
-            if (!data.stage) data.error ? reject(Error(data.error)) : resolve(data.mesh);
+            if (!data.stage)
+              data.error
+                ? reject(Error(data.error))
+                : resolve({ bytes: data.mesh, preview: data.preview });
           };
           w.onerror = () => {
             clearTimeout(alarm);
             reject(Error('Could not render the interior.'));
           };
-          w.postMessage(c);
+          w.postMessage({ ...c, interior: true });
         });
         if (id !== revision) return;
         meshes.set(key, mesh);
       }
       items.push({
-        bytes: meshes.get(key),
+        ...meshes.get(key),
+        palette: colors(c, false),
         x: (bin.x + (c.width - s.width) / 2) * 42,
         y: ((s.depth - c.depth) / 2 - bin.y) * 42,
         z:

@@ -2,6 +2,24 @@ import * as T from 'three';
 import { OrbitControls } from './lib/OrbitControls.js';
 import { STLLoader } from './lib/STLLoader.js';
 
+// Use the actual filament meshes for nonplanar color layouts. Keep the
+// unsplit STL for measurements, outlines, and single-material downloads.
+function previewGeometry(bytes, preview, palette) {
+  if (!preview) return new STLLoader().parse(bytes.buffer);
+  const geometry = new T.BufferGeometry();
+  const [body, accent] = preview;
+  const positions = new Float32Array(body.length + accent.length);
+  positions.set(body);
+  positions.set(accent, body.length);
+  const colors = new Float32Array(positions.length);
+  const fill = new T.Color(palette.body),
+    rim = new T.Color(palette.accent);
+  for (let i = 0; i < positions.length; i += 3) (i < body.length ? fill : rim).toArray(colors, i);
+  geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
 export function viewer(host, elevation = 0.93) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -75,23 +93,33 @@ export function viewer(host, elevation = 0.93) {
     view,
     interiors(items) {
       clearContents();
-      for (const { bytes, x, y, z, color } of items) {
-        const geometry = new STLLoader().parse(bytes.buffer);
+      for (const { bytes, x, y, z, color, preview, palette } of items) {
+        const geometry = previewGeometry(bytes, preview, palette);
         geometry.computeBoundingBox();
         const c = geometry.boundingBox.getCenter(new T.Vector3());
         geometry.translate(x - c.x, y - c.y, z - geometry.boundingBox.min.z);
-        contents.add(new T.Mesh(geometry, new T.MeshStandardMaterial({ color, roughness: 0.7 })));
+        contents.add(
+          new T.Mesh(
+            geometry,
+            new T.MeshStandardMaterial({
+              color: preview ? 0xffffff : color,
+              vertexColors: !!preview,
+              roughness: 0.7,
+            }),
+          ),
+        );
       }
       draw();
     },
-    update(bytes, palette, sheet) {
+    update(bytes, palette, sheet, preview) {
       clearContents();
-      const geometry = new STLLoader().parse(bytes.buffer);
+      const geometry = previewGeometry(bytes, preview, palette);
       geometry.computeBoundingBox();
       const centerZ = geometry.boundingBox.getCenter(new T.Vector3()).z;
-      material.color.set(palette?.body ?? 0x338a91);
+      material.vertexColors = !!preview;
+      material.color.set(preview ? 0xffffff : (palette?.body ?? 0x338a91));
       material.onBeforeCompile = (shader) => {
-        if (!palette?.accent) return;
+        if (!palette?.accent || preview) return;
         shader.uniforms.topColor = { value: new T.Color(palette.accent) };
         shader.uniforms.cut = { value: palette.cut - centerZ };
         shader.vertexShader =
@@ -138,7 +166,9 @@ export function viewer(host, elevation = 0.93) {
         edges.geometry.dispose();
       }
       mesh = new T.Mesh(geometry, material);
-      edges = new T.LineSegments(new T.EdgesGeometry(geometry, 28), stroke);
+      const original = preview ? new STLLoader().parse(bytes.buffer).center() : geometry;
+      edges = new T.LineSegments(new T.EdgesGeometry(original, 28), stroke);
+      if (preview) original.dispose();
       scene.add(mesh, edges);
       view(mode);
     },
