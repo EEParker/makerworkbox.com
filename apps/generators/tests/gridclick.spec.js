@@ -13,6 +13,10 @@ test('common printer beds retain dimensions and model after reload', async ({ pa
   await page.reload();
   await expect(select).toHaveValue('Anycubic Kobra 3 Max');
   await expect(page.locator('[name=printer_bed_0]')).toHaveValue('420');
+  await page.selectOption('[name=original_part]', 'stack');
+  await expect(page.locator('#printer-warning')).toContainText('Stacks print two materials');
+  await page.selectOption('[name=original_part]', 'body');
+  await expect(page.locator('#printer-warning')).toBeHidden();
 });
 
 test('copies drive the preview without an extra click', async ({ page }) => {

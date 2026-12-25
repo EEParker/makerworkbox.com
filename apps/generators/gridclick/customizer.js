@@ -349,9 +349,10 @@ function syncControls() {
   if (inUse) {
     if (shared.nozzle !== 0.4) notes.push(`The joints are designed for a 0.4 mm nozzle. Print a joint sample with your ${shared.nozzle} mm nozzle first.`);
     if (!dividesPlate(shared.layer)) notes.push(`${shared.layer} mm layers don’t divide the 4 mm plate evenly, so this uses ${field('original_layer').value} mm.`);
-    if (field('original_part').value === 'stack' && !shared.ams && shared.preset !== 'x2d')
-      notes.push('Stacks print two materials. Your printer has no multicolor unit.');
   }
+  const device = selectedBed() ?? (inUse ? shared : null);
+  if (field('original_part').value === 'stack' && device && !device.ams && device.preset !== 'x2d')
+    notes.push('Stacks print two materials. Check multicolor support before slicing.');
   showNotice('printer-warning', notes.join('\n'));
   byId('shared-printer').hidden = !window.openPrinters;
   byId('shared-printer').textContent = shared ? 'Change shared printer' : 'Choose shared printer';
