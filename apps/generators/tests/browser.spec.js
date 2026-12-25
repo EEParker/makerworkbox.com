@@ -25,7 +25,8 @@ test('shelf placement and stacking fit survive a reload', async ({ page }) => {
   await expect(page.getByLabel('Fill', { exact: true })).toBeChecked();
   await page.locator('[name=position][value=left]').check({ force: true });
   await expect(page.locator('[name=lip] option:not([hidden])')).toHaveCount(4);
-  await page.selectOption('[name=lip]', 'reduced');
+  await expect(page.locator('[name=lip]')).toHaveValue('reduced');
+  await page.selectOption('[name=lip]', 'normal');
   await page.locator('#lip-fit summary').click();
   await page.selectOption('[name=clip]', 'both');
   await expect(page.locator('[name=notches]')).not.toBeChecked();
@@ -37,11 +38,13 @@ test('shelf placement and stacking fit survive a reload', async ({ page }) => {
   await expect(page.locator('#status')).toContainText('Ready', { timeout: 16000 });
   await expect(page.locator('[name=position][value=left]')).toBeChecked();
   await expect(page.locator('[name=notches]')).toBeChecked();
+  await expect(page.locator('[name=lip]')).toHaveValue('normal');
   await expect(page.locator('[name=clip]')).toHaveValue('both');
   await expect(page.locator('[name=topWidth]')).toHaveValue('8');
   await page.selectOption('[name=lip]', 'none');
   await expect(page.locator('#lip-fit')).toBeHidden();
   await page.click('#restore');
+  await expect(page.locator('[name=lip]')).toHaveValue('reduced');
   await expect(page.locator('[name=notches]')).not.toBeChecked();
   await expect(page.getByLabel('Fill', { exact: true })).toBeChecked();
 });

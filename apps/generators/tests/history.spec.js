@@ -4,6 +4,7 @@ test('bin history retains the planner edit and its initial settings', async ({ p
   await page.click('#add');
   await page.click('#edit');
   const bin = page.frameLocator('iframe[title=Bins]');
+  await expect(bin.locator('[name=lip]')).toHaveValue('reduced');
   await bin.locator('#width').fill('2');
   await bin.locator('#undo-edit').click();
   await expect(bin.locator('#width')).toHaveValue('1');

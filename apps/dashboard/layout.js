@@ -114,7 +114,7 @@ function settings(b) {
         height,
         style: tape ? 'adhesive' : snap ? 'cullenect' : 'disabled',
         wall: 'back',
-        lip: 'normal',
+        lip: 'reduced',
         scoop: !!o.scoop,
         ...common,
       }
