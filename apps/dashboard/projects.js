@@ -4,7 +4,7 @@ import { saveSnapshot, loadSnapshot, discardSnapshot } from './queue-store.js';
 const projectsKey = 'makerworkbox.projects.v1';
 const layoutKey = 'makerworkbox.layout.v1';
 const keys = [
- 'makerworkbox.presets.v1',
+  'makerworkbox.presets.v1',
   projectsKey,
   layoutKey,
   'makerworkbox.theme',
@@ -81,13 +81,18 @@ async function restore(file) {
   if (
     format !== 'makerworkbox/1' ||
     !data ||
-    keys.some((k) => !(k==='makerworkbox.presets.v1' && data[k]===undefined) && data[k] !== null && typeof data[k] !== 'string') ||
+    keys.some(
+      (k) =>
+        !(k === 'makerworkbox.presets.v1' && data[k] === undefined) &&
+        data[k] !== null &&
+        typeof data[k] !== 'string',
+    ) ||
     Object.keys(data).some((k) => !keys.includes(k))
   )
     throw Error('Invalid Maker Workbox backup.');
   const { validateData } = await import('./validate.js');
   for (const k of keys) {
-    if (k==='makerworkbox.presets.v1' && data[k]===undefined)data[k]=null;
+    if (k === 'makerworkbox.presets.v1' && data[k] === undefined) continue;
     if (data[k] === null) continue;
     if (k === 'makerworkbox.theme') {
       if (!['dark', 'system', 'light'].includes(data[k])) throw Error('Invalid theme.');
@@ -102,7 +107,11 @@ async function restore(file) {
   }
   if (
     !confirm(
-      'Replace all local projects, settings, layout and labels with this backup? Only unchanged local projects will keep their saved queues. Your current queue stays in this browser.',
+      'Replace local projects, settings, layout and labels with this backup? ' +
+        (data['makerworkbox.presets.v1'] === undefined
+          ? 'Your presets will stay on this device. '
+          : 'This also replaces your presets. ') +
+        'Only unchanged local projects will keep their saved queues. Your current queue stays in this browser.',
     )
   )
     return;
@@ -122,8 +131,8 @@ async function restore(file) {
     );
   }
   function apply(values) {
-    for (const k of keys) localStorage.removeItem(k);
-    for (const k of keys) if (values[k] !== null) localStorage.setItem(k, values[k]);
+    for (const k of keys) if (Object.hasOwn(values, k)) localStorage.removeItem(k);
+    for (const k of keys) if (values[k] != null) localStorage.setItem(k, values[k]);
   }
   try {
     apply(data);

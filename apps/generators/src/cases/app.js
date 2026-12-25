@@ -119,6 +119,14 @@ let part = args.get('part') || 'assembled_open',
   active;
 const cache = new Map();
 const interior = () => (embedded && parent.caseContents ? parent.caseContents(s) : []);
+let lastInterior;
+function interiorKey() {
+  try {
+    return JSON.stringify(interior());
+  } catch (error) {
+    return error.message;
+  }
+}
 let stopBins,
   returning = false;
 $('interior').hidden = !embedded || window.frameElement?.id === 'scad-draft';
@@ -129,9 +137,9 @@ $('plan-case').onclick = () => {
 $('queue-case').onclick = () => buildSet(true, true);
 if (embedded) {
   const resume = () => {
-    if (parent.location.hash === '#cases' && returning) {
+    if (s && parent.location.hash === '#cases' && (returning || lastInterior !== interiorKey())) {
+      if (returning) part = 'assembled_open';
       returning = false;
-      part = 'assembled_open';
       refresh(0);
     }
   };
@@ -139,12 +147,15 @@ if (embedded) {
   addEventListener('pagehide', () => parent.removeEventListener('hashchange', resume));
 }
 function interiorState() {
+  lastInterior = interiorKey();
   $('queue-case').hidden = true;
   try {
     const bins = interior();
     $('queue-case').hidden = !bins.length;
     $('interior-note').textContent = bins.length
-      ? bins.length + ' planned bins · named snap labels included'
+      ? bins.length +
+        (bins.length === 1 ? ' planned bin' : ' planned bins') +
+        ' · named snap labels included'
       : '';
     return bins;
   } catch (e) {

@@ -25,6 +25,18 @@ const update = () => {
 };
 function record(value, group = true) {
   if (state.current === value) return;
+  // Changing the preview part doesn't change the design.
+  if (tool.startsWith('/bins/cases/')) {
+    const design = (query) => {
+      const params = new URLSearchParams(query);
+      params.delete('part');
+      return params.toString();
+    };
+    if (design(state.current) === design(value)) {
+      state.current = value;
+      return;
+    }
+  }
   const now = performance.now();
   if (!group || !last || now - last > 550) state.past = [...state.past.slice(-39), state.current];
   last = now;
@@ -35,7 +47,9 @@ function record(value, group = true) {
 window.recordDesign = () => record(location.search);
 function restore() {
   sessionStorage.setItem(pending, JSON.stringify(state));
-  location.replace(tool + state.current);
+  const target = new URL(tool + state.current, location.origin);
+  window.restorePlannerEdit?.(target);
+  location.replace(target);
 }
 function move(from, to) {
   if (!from.length) return;

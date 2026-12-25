@@ -58,6 +58,11 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
   }
   let latest;
   if (edit && edit.token === args.get('layoutEdit')) {
+    edit.initial ??= initial;
+    // Carry the planner session only on local history navigation, never into a preset or share link.
+    window.restorePlannerEdit = (url) => {
+      if (parent.layoutEdit === edit) url.searchParams.set('layoutEdit', edit.token);
+    };
     back.type = 'button';
     back.textContent = '← Return to layout';
     back.style.width = '100%';
@@ -65,7 +70,7 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
     back.onclick = () => {
       try {
         if (parent.layoutEdit !== edit) throw Error('Reopen this bin from the planner.');
-        edit.apply(latest, initial);
+        edit.apply(latest, edit.initial);
         back.remove();
       } catch (e) { notice(e.message); }
     };
