@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { unzipSync, strFromU8 } from 'fflate';
 import { test, expect } from '@playwright/test';
 
 test('batch placement is atomic and carries into a fitted case', async ({ page }) => {
@@ -92,4 +94,40 @@ test('queue builds repeated designs once and keeps every copy after reload', asy
   await page.click('#build-batch');
   await expect(page.locator('#result details p')).toContainText('0 generated · 0 reused · 4 ready');
   expect(workers.filter((url) => url.includes('/bins/worker.js'))).toHaveLength(1);
+});
+
+test('named pockets are safe XML and separate files work even on a smaller bed', async ({ page }) => {
+  await page.goto('/#planner');
+  await page.click('#add-tool');
+  const name = 'Wrench & "ratchet" <kit> ../$&';
+  await page.fill('[name=title]', name);
+  await page.click('.pocket-dialog [type=submit]');
+  await page.click('#batch');
+  await page.fill('#jobs input', '2');
+  const download = async (selector) => {
+    const ready = page.waitForEvent('download', { timeout: 15000 });
+    await page.click(selector);
+    return unzipSync(readFileSync(await (await ready).path()));
+  };
+  await page.click('#build-batch');
+  const bundle = await download('#result .primary');
+  for (const key of ['Metadata/model_settings.config', '3D/3dmodel.model']) {
+    const xml = strFromU8(bundle[key]);
+    expect(xml).toContain('Wrench &amp; &quot;ratchet&quot; &lt;kit&gt;');
+    expect(
+      await page.evaluate(
+        (xml) => !new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror'),
+        xml,
+      ),
+    ).toBe(true);
+  }
+  await page.fill('#bedW', '80');
+  await page.fill('#bedD', '80');
+  const zip = await download('#separate-files');
+  const files = Object.keys(zip).filter((k) => k.endsWith('.3mf'));
+  expect(files).toHaveLength(1);
+  expect(files[0]).toContain('2x');
+  expect(files[0]).not.toMatch(/[\/\\]/);
+  expect(strFromU8(zip['Parts.txt'])).toContain(files[0]);
+  expect(unzipSync(zip[files[0]])['3D/3dmodel.model']).toBeDefined();
 });

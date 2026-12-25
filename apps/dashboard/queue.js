@@ -152,6 +152,7 @@ export function queue({ body, open, note }) {
     <label>Bed width (mm)<input id="bedW" type="number" min="56" max="510" step="any"></label>
     <label>Bed depth (mm)<input id="bedD" type="number" min="56" max="510" step="any"></label>
     <button id="build-batch" class="primary">Build multi-plate 3MF</button>
+    <button id="separate-files" title="One 3MF per queue entry and a copy list">Download separate 3MFs (ZIP)</button>
     <button id="cancel-batch">Cancel</button></div>
     <progress aria-label="Batch generation" hidden></progress><div id="result"></div>
     <p>Bins use a 5 mm edge margin and 4 mm gaps. Labels and baseplate segments keep their own plates. Custom projects default to a 180 mm build height without a shared printer. Check the printer, filament slots, purge towers and exclusion zones in your slicer.</p>`;
@@ -257,18 +258,21 @@ export function queue({ body, open, note }) {
   const build = $('#build-batch'),
     cancel = $('#cancel-batch'),
     progress = $('progress');
-  build.disabled = !jobs.length;
+  const separateFiles = $('#separate-files');
+  build.disabled = separateFiles.disabled = !jobs.length;
   cancel.hidden = true;
   if (output) show();
-  build.onclick = async () => {
+  build.onclick = () => generate(false);
+  separateFiles.onclick = () => generate(true);
+  async function generate(separate) {
     if (![...body.querySelectorAll('input')].every((el) => el.value && el.reportValidity()))
       return note('Check the bed and copy counts.');
     if (jobs.reduce((n, j) => n + j.qty, 0) > 576) return note('Use at most 576 copies per batch.');
-    clear();
+    if (!separate) clear();
     const controller = (run = new AbortController());
     const { signal } = controller;
     const controls = [
-      ...body.querySelectorAll('#jobs button,#jobs input,#bedW,#bedD,#build-batch'),
+      ...body.querySelectorAll('#jobs button,#jobs input,#bedW,#bedD,#build-batch,#separate-files'),
     ].filter((el) => !el.disabled);
     controls.forEach((el) => (el.disabled = true));
     cancel.hidden = progress.hidden = false;
@@ -285,9 +289,10 @@ export function queue({ body, open, note }) {
       if (stats.built || stats.reused) persist();
       progress.value = jobs.length;
       const packing = performance.now();
-      output = await worker(
+      const result = await worker(
         '/pack-worker.js',
         {
+          separate,
           jobs,
           width: bed[0],
           depth: bed[1],
@@ -301,6 +306,17 @@ export function queue({ body, open, note }) {
           note(d.text);
         },
       );
+      signal.throwIfAborted();
+      if (separate) {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(result.blob);
+        link.download = 'makerworkbox-parts.zip';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        note('ZIP ready. See Parts.txt for copy counts.');
+        return;
+      }
+      output = result;
       output.stats = {
         ...stats,
         elapsedMs: performance.now() - start,
@@ -317,5 +333,5 @@ export function queue({ body, open, note }) {
       progress.hidden = cancel.hidden = true;
       if (run === controller) run = null;
     }
-  };
+  }
 }

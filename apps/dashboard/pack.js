@@ -2,7 +2,14 @@
 // strings rather than allocating a DOM node per triangle in the browser.
 import { customBed } from './gridclick/bed.js';
 import { unzipSync, zipSync, strFromU8, strToU8 } from './bins/lib/fflate.js';
-const meta = (key, value) => '<metadata key="' + key + '" value="' + value + '"/>';
+const escapeXml = (value) =>
+  String(value)
+    .replace(/[\u0000-\u001f\ufffe\uffff]/g, ' ')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+const meta = (key, value) => '<metadata key="' + key + '" value="' + escapeXml(value) + '"/>';
 const origin = (i, n, w, d) => [
   (i % Math.ceil(Math.sqrt(n))) * w * 1.2,
   -Math.floor(i / Math.ceil(Math.sqrt(n))) * d * 1.2,
@@ -94,7 +101,7 @@ export async function pack(
     const model = text('3D/3dmodel.model');
     const credit = model.match(/<metadata name="Attribution">[^<]+<\/metadata>/)?.[0];
     if (credit) credits.add(credit);
-    const settings = text('Metadata/model_settings.config');
+    let settings = text('Metadata/model_settings.config');
     const profile = JSON.parse(text('Metadata/project_settings.config') || '{}');
     archive = {
       '[Content_Types].xml': files['[Content_Types].xml'],
@@ -108,10 +115,11 @@ export async function pack(
       if (!standalone && printer && box.h > printer.height + 0.01)
         throw Error('Bin exceeds the selected printer build height.');
       const filament = slot('PLA', '#409885');
-      const title = job.pauseLayer ? 'Acrylic lid' : 'Bin';
+      const title = job.name || (job.pauseLayer ? 'Acrylic lid' : 'Bin');
       resources += objects.replace(
         '<object id="1"',
-        '<object id="' + id + '" name="' + title + '" pid="1" pindex="' + filament + '"',
+        () =>
+          '<object id="' + id + '" name="' + escapeXml(title) + '" pid="1" pindex="' + filament + '"',
       );
       config +=
         '<object id="' + id + '">' + meta('name', title) + meta('extruder', filament + 1) + '</object>';
@@ -178,6 +186,13 @@ export async function pack(
           if (Number.isFinite(volume)) flush.set(key, Math.max(flush.get(key) ?? 0, volume));
         }),
       );
+    if (job.kind === 'bin' && job.name) {
+      settings = settings.replace(meta('name', 'Bin'), () => meta('name', job.name));
+      objects = objects.replace(
+        /(<object id="\d+") type="model"><components>/,
+        (_, prefix) => prefix + ' name="' + escapeXml(job.name) + '" type="model"><components>',
+      );
+    }
     const ids = new Map(Array.from(objects.matchAll(/<object id="(\d+)"/g), (m) => [m[1], next++]));
     const remap = (s) =>
       s.replace(

@@ -125,6 +125,18 @@ test('phone clear lid and printer queue', async ({ page }, info) => {
   await page.click('#result .primary');
   const bundle = unzipSync(readFileSync(await (await download).path()));
   expect(strFromU8(bundle['3D/3dmodel.model'])).toContain('CC BY-SA 4.0');
+  const separate = page.waitForEvent('download');
+  await page.click('#separate-files');
+  const archive = unzipSync(readFileSync(await (await separate).path()));
+  const lid = Object.keys(archive).find((name) => name.includes('Pause after layer 12'));
+  const project = unzipSync(archive[lid]);
+  expect(strFromU8(project['Metadata/custom_gcode_per_layer.xml'])).toEqual(
+    strFromU8(bundle['Metadata/custom_gcode_per_layer.xml']).replace(
+      /<plate_info id="\d+"/,
+      '<plate_info id="1"',
+    ),
+  );
+  expect(strFromU8(archive['Parts.txt'])).toContain('pause after layer 12');
 });
 
 test('side clips, handle and case label can be previewed individually', async ({ page }) => {

@@ -611,12 +611,13 @@ async function buildSet(queue, withBins = false) {
       labels = [],
       plates = [];
     for (const bin of planned) {
-      const key = JSON.stringify(bin.settings);
+      const key = JSON.stringify([bin.settings,bin.settings.tool?bin.text:'']);
       if (!grouped.has(key))
         grouped.set(key, {
           kind: 'bin',
           model: 'bins',
-          name: 'Interior · ' + bin.settings.width + ' × ' + bin.settings.depth,
+          name: 'Interior · ' + bin.settings.width + ' × ' + bin.settings.depth +
+            (bin.settings.tool ? ' · ' + (bin.text || bin.settings.tool.shape) + ' pocket' : ''),
           settings: bin.settings,
           qty: 0,
         });
