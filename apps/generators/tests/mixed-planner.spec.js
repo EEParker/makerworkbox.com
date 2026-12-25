@@ -31,3 +31,24 @@ test('batch placement is atomic and carries into a fitted case', async ({ page }
   await frame.locator('#plan-case').click();
   await expect(tiles).toHaveCount(12);
 });
+
+test('compact arrangements preserve tool settings and undo as one edit', async ({ page }) => {
+  await page.goto('/#planner');
+  await page.click('#add-tool');
+  await page.fill('[name=title]', 'Driver');
+  await page.check('[name=grips]');
+  await page.click('.pocket-dialog [type=submit]');
+  await page.click('[aria-label="Add at column 9 row 1"]');
+  await page.click('[aria-label="Add at column 9 row 2"]');
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('makerworkbox.layout.v1')));
+  const before = await read();
+  await page.click('#fit-bins');
+  await page.locator('.suggestions button').filter({ hasText: 'Compact · 4 × 2' }).click();
+  const plan = await read();
+  expect(plan).toMatchObject({ width: 168, depth: 84 });
+  expect(plan.bins[0].tool).toEqual(before.bins[0].tool);
+  await page.click('#plan-undo');
+  expect(await read()).toEqual(before);
+  await page.click('#plan-redo');
+  expect(await read()).toEqual(plan);
+});

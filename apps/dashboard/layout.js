@@ -3,6 +3,7 @@ import { colorDefaults, colors, colorFields, showColors } from './bins/colors.js
 import { parameters } from './bins/model.js';
 import { enqueue } from './queue.js';
 
+import { arrangeDialog } from './planner/arrange.js';
 import { previewLayout } from './planner/preview.js';
 import { toolFit } from './bins/tool-bin.js';
 import { toolDialog, sketch } from './planner/tool-editor.js';
@@ -194,7 +195,7 @@ export function layout({ body, close, note, open }) {
   ${gf ? '<label>Height (U)<input type="number" id="high" value="' + plan.height + '"></label>' : ''}
   <button id="apply">Apply size</button></div>
   <p>${gf ? '42 mm grid · ' + +(plan.width - cols * 42).toFixed(2) + ' × ' + +(plan.depth - rows * 42).toFixed(2) + ' mm remaining along the edges.' : 'The 10 × 4 case includes two rotated 2 × 2 sections beside the handle. Custom sizes use a rectangular grid.'}</p>
-  ${gf && !plan.interior ? '<button id="make-case">Build a case around this grid</button>' : ''}
+  ${gf && !plan.interior ? '<div class="case-actions"><button id="fit-bins">Fit grid to bins</button><button id="make-case">Build a case around this grid</button></div>' : ''}
   <div class="row card wb-defaults">
   <strong>Bin defaults</strong>
   <label>Labels<select id="label-type"><option value="named">Snap on named bins</option><option value="snap">Snap on all bins</option><option value="adhesive">Adhesive</option><option value="none">None</option></select></label>
@@ -239,8 +240,18 @@ export function layout({ body, close, note, open }) {
       location.hash = '#cases';
     };
   }
+  const unapplied = () => $('#wide').valueAsNumber !== plan.width || $('#deep').valueAsNumber !== plan.depth || $('#high').valueAsNumber !== plan.height;
+  if ($('#fit-bins')) $('#fit-bins').onclick = () => {
+    if (unapplied()) return note('Apply your size changes before fitting the grid.');
+    try {
+      arrangeDialog(body,plan,next=>{
+        try {loadLayout(next,true);open('layout');}
+        catch(err){note(err.message);}
+      });
+    } catch(err){note(err.message);}
+  };
   if ($('#make-case')) $('#make-case').onclick = () => {
-    if ($('#wide').valueAsNumber !== plan.width || $('#deep').valueAsNumber !== plan.depth || $('#high').valueAsNumber !== plan.height)
+    if (unapplied())
       return note('Apply your size changes before building a case.');
     if (cols>12 || rows>12) return note('Cases fit up to 12 × 12 cells. Reduce the grid size first.');
     const frame = document.querySelector('iframe[title="Cases"]');
@@ -682,6 +693,7 @@ export function layout({ body, close, note, open }) {
       groups()
         .map((g) => g.qty + ' × ' + g.name)
         .join(' / ') || 'Add your first bin to begin.';
+    if ($('#fit-bins')) $('#fit-bins').disabled=!plan.bins.length;
     $('#labels').disabled = !matchingLabels().length;
     $('#preview-layout').disabled = $('#batch').disabled = $('#csv').disabled = !plan.bins.length;
     for (const b of plan.bins) {
