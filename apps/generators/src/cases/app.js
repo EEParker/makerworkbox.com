@@ -126,7 +126,7 @@ let part = args.get('part') || 'assembled_open',
   kit,
   active;
 const cache = new Map();
-const interior = () => (embedded && parent.caseContents ? parent.caseContents(s) : []);
+const interior = () => (embedded && parent.caseContents ? parent.caseContents(s, location.search) : []);
 let lastInterior;
 function interiorKey() {
   try {
@@ -284,7 +284,6 @@ function settings() {
   return o;
 }
 function setup() {
-  interiorState();
   $('assembly').hidden = !previewOnly(part);
   if (part === 'assembled_closed') $('opening').value = 0;
   else if (+$('opening').value === 0) {
@@ -332,6 +331,7 @@ function setup() {
     length +
     (defs.Handle ? ' + 2 M3×' + (length === 30 ? 44 : 56) + ' with handle' : '');
   saveDesignQuery();
+  interiorState();
   window.recordDesign?.();
 }
 function build(p, index, total) {

@@ -194,6 +194,7 @@ window.updateLinkedCase = (frame, previous, params) => {
   const saved = params.toString();
   if (saved.length > 5000 || caseKey(saved) === caseKey(plan.caseQuery)) return;
   const before = JSON.stringify(plan);
+  journal.relink(plan.caseQuery, saved);
   plan.caseQuery = saved;
   try {
     if (localStorage.getItem(key) === before) localStorage.setItem(key, JSON.stringify(plan));
@@ -203,12 +204,17 @@ window.updateLinkedCase = (frame, previous, params) => {
 };
 
 window.designInterior = ({ width, depth, bottom }, caseQuery) => {
+  const sameCase =
+    plan.interior &&
+    plan.width === width * 42 &&
+    plan.depth === depth * 42 &&
+    caseKey(caseQuery) === caseKey(window.linkedCaseQuery());
   const area = {
     width: width * 42,
     depth: depth * 42,
-    height: Math.min(20, bottom),
+    height: Math.min(sameCase ? plan.height : 20, bottom),
     interior: true,
-    caseQuery,
+    caseQuery: sameCase && plan.caseQuery ? plan.caseQuery : caseQuery,
   };
   if (
     plan.bins.length &&
@@ -232,10 +238,14 @@ window.designInterior = ({ width, depth, bottom }, caseQuery) => {
   loadLayout(next, true);
   location.hash = '#planner';
 };
-window.caseContents = ({ width, depth, bottom }) => {
+window.caseContents = ({ width, depth, bottom }, query) => {
   if (!plan.interior) return [];
   if (plan.profile !== 'gf' || plan.width !== width * 42 || plan.depth !== depth * 42)
     throw Error('Case size changed. Select Design interior to update the layout.');
+  if (plan.caseQuery && query !== undefined && caseKey(query) !== caseKey(window.linkedCaseQuery()))
+    throw Error(
+      'These bins belong to another case. Return to the linked case from Planner or select Design interior to link this one.',
+    );
   return plan.bins.map((bin) => {
     const config = settings(bin);
     parameters(config);

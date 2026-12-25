@@ -266,3 +266,40 @@ test('printable layout map and parts CSV agree on tool and bin identifiers', asy
     names: ['1 · =Probe <script> & "tip" · 1 × 3', '2 · Bin · 1 × 1'],
   });
 });
+
+test('linked case edits stay out of planner undo and same-size replacements require relinking', async ({
+  page,
+}) => {
+  await page.goto('/#cases');
+  const frame = page.frameLocator('iframe[title=Cases]');
+  await frame.locator('[name=width]').fill('3');
+  await frame.locator('[name=depth]').fill('2');
+  await frame.locator('[name=bottom]').fill('6');
+  await frame.locator('#plan-case').click();
+  await expect(page.locator('#high')).toHaveValue('6');
+  await page.fill('#high', '4');
+  await page.click('#apply');
+  await page.click('#add');
+  await page.click('#return-case');
+  await frame.locator('#plan-case').click();
+  await expect(page.locator('#high')).toHaveValue('4');
+  await page.click('#return-case');
+  await frame.locator('#lid-style').selectOption('both');
+  await page.click('header a[href="#planner"]');
+  await page.click('#plan-undo');
+  await expect(page.locator('#case-grid .tile')).toHaveCount(0);
+  await page.click('#plan-redo');
+  await expect(page.locator('#case-grid .tile')).toHaveCount(1);
+  const linked = await page.evaluate(async () => {
+    const { snapshot, loadLayout } = await import('/layout.js');
+    const plan = snapshot();
+    const query = new URLSearchParams(plan.caseQuery);
+    query.set('lid', '8');
+    loadLayout({ ...plan, caseQuery: query.toString() });
+    return new URLSearchParams(plan.caseQuery).get('stack');
+  });
+  expect(linked).toBe('true');
+  await page.click('header a[href="#cases"]');
+  await expect(frame.locator('#interior-note')).toContainText('another case');
+  await expect(frame.locator('#queue-case')).toBeHidden();
+});

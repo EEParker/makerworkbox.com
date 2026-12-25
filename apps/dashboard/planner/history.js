@@ -18,6 +18,20 @@ export function layoutHistory() {
       back.length = next.length = 0;
       current = group = undefined;
     },
+    relink(previous, updated) {
+      // Lid and insert edits belong to Cases. Walking the placement history must
+      // never roll the linked case back to an older design.
+      if (!previous || previous === updated) return;
+      const needle = JSON.stringify(previous);
+      for (const entry of [current, ...back, ...next]) {
+        if (!entry?.json.includes(needle)) continue;
+        const plan = JSON.parse(entry.json);
+        if (plan.caseQuery === previous) {
+          plan.caseQuery = updated;
+          entry.json = JSON.stringify(plan);
+        }
+      }
+    },
     record(json, index, edit) {
       if (!current || current.json === json) {
         current = { json, index };
