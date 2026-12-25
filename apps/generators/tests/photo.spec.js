@@ -163,3 +163,23 @@ test('four-point correction and decoded image limits', async ({ page }) => {
   expect(result.rejected).toBeTruthy();
   expect(result.error).toContain('32 megapixels');
 });
+
+test('fit check exports a Letter PDF at actual size and tiles large tools', async ({ page }) => {
+  await page.goto('/#planner');
+  await page.click('#add-tool');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#fit-sheet')]);
+  expect(download.suggestedFilename()).toBe('pocket-fit-check.pdf');
+  const result = await page.evaluate(async () => {
+    const { fitSheet } = await import('/planner/fit-sheet.js');
+    const { defaultTool } = await import('/bins/tool-bin.js');
+    const read = (tool) => new TextDecoder().decode(fitSheet(tool));
+    const small = read(defaultTool),
+      big = read({ ...defaultTool, width: 280, length: 280 });
+    return {
+      pages: big.match(/\/Type \/Page /g).length,
+      letter: small.includes('/MediaBox [0 0 792 612]'),
+      scale: small.includes('2.83464567 0 0 -2.83464567'),
+    };
+  });
+  expect(result).toEqual({ pages: 4, letter: true, scale: true });
+});

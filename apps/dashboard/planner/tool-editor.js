@@ -1,4 +1,5 @@
 import { defaultTool, toolFit, toolShape } from '../bins/tool-bin.js';
+import { fitSheet } from './fit-sheet.js';
 import { photoDialog } from './photo.js';
 
 export function sketch(bin) {
@@ -58,7 +59,7 @@ export function toolDialog(parent, plan, bin, position, place) {
       <label>Pocket depth (mm)<input name="depth" type="number" required min=".5" step="any" max="${plan.height * 7 - 7}"></label>
       <label>Clearance per side (mm)<input name="clearance" type="number" required min="0" max="4" step="any"></label>
     </div>
-    <div class="row"><label class="grips"><input type="checkbox" role="switch" name="grips">Finger notches</label></div>
+    <div class="row"><label class="grips"><input type="checkbox" role="switch" name="grips">Finger notches</label><button type="button" id="fit-sheet">1:1 fit check (PDF)</button></div>
     <small>Enter the actual tool size. Check that the tool sits low enough for the lid. Pocket depth is measured from the flat surface below the lip.</small>
     <div class="dialog-actions"><span role="status"></span><button type="submit" class="primary">${bin ? 'Save pocket' : 'Add tool'}</button></div>
   </form>`;
@@ -74,7 +75,7 @@ export function toolDialog(parent, plan, bin, position, place) {
     submit = $('[type=submit]'),
     visual = $('.pocket-visual');
   const preview = () => {
-    submit.disabled = true;
+    submit.disabled = $('#fit-sheet').disabled = true;
     visual.replaceChildren();
     $('option[value=trace]').disabled = !points;
     try {
@@ -90,6 +91,14 @@ export function toolDialog(parent, plan, bin, position, place) {
       if (w > 7 || d > 7) throw Error('This pocket exceeds the 7 × 7 bin limit.');
       const next = { w, d, tool, text: f.title.value.trim() };
       visual.append(sketch(next));
+      $('#fit-sheet').disabled = false;
+      $('#fit-sheet').onclick = () => {
+        const link = document.createElement('a');
+        link.download = 'pocket-fit-check.pdf';
+        link.href = URL.createObjectURL(new Blob([fitSheet(tool)], { type: 'application/pdf' }));
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      };
       const target = position(next);
       const size = w + ' × ' + d + ' cells';
       if (!target) throw Error(size + ' won’t fit here. Try rotating the pocket or making space.');
