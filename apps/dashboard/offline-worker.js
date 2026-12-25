@@ -5,13 +5,36 @@ self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {
       const cache = await caches.open(cacheName);
-      // Cache.addAll is atomic. Integrity checks prevent mixed assets during a deployment.
-      await cache.addAll(
-        files.map(
-          ([path, integrity]) =>
-            new Request(path, { cache: 'reload', integrity, referrerPolicy: 'no-referrer' }),
-        ),
-      );
+      const previous = (await caches.keys())
+        .filter((key) => key.startsWith(prefix) && key !== cacheName)
+        .at(-1);
+      const old = previous && (await caches.open(previous));
+      const pending = files.slice(),
+        missing = [];
+      // Copy only verified bytes. An incomplete version is never activated.
+      async function copy() {
+        while (pending.length) {
+          const [path, integrity] = pending.pop();
+          const hit = old && (await old.match(path, { ignoreVary: true }));
+          if (hit) {
+            const digest = await crypto.subtle.digest('SHA-256', await hit.clone().arrayBuffer());
+            if ('sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest))) === integrity) {
+              await cache.put(path, hit);
+              continue;
+            }
+          }
+          missing.push(new Request(path, { cache: 'reload', integrity, referrerPolicy: 'no-referrer' }));
+        }
+      }
+      try {
+        const copied = await Promise.allSettled(Array.from({ length: 6 }, copy));
+        const failed = copied.find((r) => r.status === 'rejected');
+        if (failed) throw failed.reason;
+        await cache.addAll(missing);
+      } catch (error) {
+        await caches.delete(cacheName);
+        throw error;
+      }
     })(),
   ),
 );

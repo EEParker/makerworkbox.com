@@ -70,7 +70,7 @@ test('insert retains a local SVG, exports its pocket and rejects a missing profi
     name: 'part.svg',
     mimeType: 'image/svg+xml',
     buffer: Buffer.from(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="10mm" viewBox="0 0 20 10"><rect width="20" height="10"/></svg>',
+      '<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="20mm" height="10mm" viewBox="0 0 20 10"><defs/><style>.cut{fill:red}</style><sodipodi:namedview/><rect class="cut" width="20" height="10"/></svg>',
     ),
   });
   await expect(status).toContainText('20 × 10 mm', { timeout: 12000 });
@@ -100,8 +100,34 @@ test('insert retains a local SVG, exports its pocket and rejects a missing profi
 test('a fresh offline tab can generate parts and excludes transfer paths', async ({ page, context }) => {
   test.setTimeout(120000);
   await page.goto('/');
+  await page.evaluate(async () => {
+    const old = await caches.open('workbox-site-previous');
+    const original = await fetch('/measure.js');
+    await old.put(
+      '/measure.js',
+      new Response(await original.text(), {
+        headers: { 'content-type': 'text/javascript', 'x-from-previous': 'yes' },
+      }),
+    );
+    await old.put('/bench.js', new Response('obsolete'));
+    await caches.open('makerworkbox-scad-independent');
+  });
   await page.click('#offline');
   await expect(page.locator('#offline-note')).toContainText('Available offline', { timeout: 65000 });
+  const upgrade = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const names = await caches.keys(),
+      cache = await caches.open(names.find((k) => k.startsWith('workbox-site-')));
+    return {
+      names,
+      copied: (await cache.match('/measure.js')).headers.get('x-from-previous'),
+      fresh: (await cache.match('/bench.js')).headers.get('content-type'),
+    };
+  });
+  expect(upgrade.names).not.toContain('workbox-site-previous');
+  expect(upgrade.names).toContain('makerworkbox-scad-independent');
+  expect(upgrade.copied).toBe('yes');
+  expect(upgrade.fresh).toContain('javascript');
   const keys = await page.evaluate(async () =>
     Promise.all(
       (await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)),
