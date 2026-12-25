@@ -1,5 +1,5 @@
 import { photoSize } from './photo-size.js';
-import { targets, flatten, dimensions } from './calibration.js';
+import { targets, flatten, dimensions, straighten } from './calibration.js';
 import { silhouette } from './silhouette.js';
 import { checkTrace, maxVertices } from '../bins/tool-bin.js';
 
@@ -34,7 +34,7 @@ export function photoDialog(parent, accept) {
       <p class="guide"></p>
       <canvas aria-label="Photo with calibration and outline points"></canvas>
       <div class="row">
-        <button class="spin">Rotate photo</button><button class="undo-point">Undo point</button><button class="clear-points">Reset points</button>
+        <label class="grips align-tool"><input type="checkbox" role="switch" name="straighten">Straighten tool</label><button class="spin">Rotate photo</button><button class="undo-point">Undo point</button><button class="clear-points">Reset points</button>
       </div>
     </div>
     <div class="dialog-actions"><span role="status"></span><button class="primary" disabled>Check scale</button></div>`;
@@ -54,6 +54,38 @@ export function photoDialog(parent, accept) {
     seed,
     drag,
     version = 0;
+  // Sample the original pixels, without markers obscuring the target.
+  function magnify(pixels, position, scale) {
+    const [x, y] = position;
+    const r = Math.min(46 * scale, canvas.width / 5, canvas.height / 4);
+    if (r < 12) return;
+    const cx = x > canvas.width / 2 ? r + 6 * scale : canvas.width - r - 6 * scale;
+    const cy = y > canvas.height / 2 ? r + 6 * scale : canvas.height - r - 6 * scale;
+    const side = Math.ceil(r / 2);
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = side;
+    sample.getContext('2d').putImageData(pixels, Math.round(side / 2 - x), Math.round(side / 2 - y));
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, 2 * Math.PI);
+    ctx.clip();
+    ctx.fillStyle = '#20504c';
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.drawImage(sample, -r, -r, 2 * r, 2 * r);
+    ctx.moveTo(-r, 0);
+    ctx.lineTo(r, 0);
+    ctx.moveTo(0, -r);
+    ctx.lineTo(0, r);
+    ctx.lineWidth = 3 * scale;
+    ctx.strokeStyle = '#00322c';
+    ctx.stroke();
+    ctx.lineWidth = scale;
+    ctx.strokeStyle = '#befdeb';
+    ctx.stroke();
+    ctx.restore();
+  }
+  const history = [];
   const sheet = () => field('reference').value === 'sheet';
   const manual = () => field('method').value === 'manual';
   const points = () => (flat ? outline : corners);
@@ -64,9 +96,10 @@ export function photoDialog(parent, accept) {
     $('.mat').hidden = sheet();
     $('.print-note').hidden = !sheet();
     $('.spin').hidden = !!flat;
+    $('.align-tool').hidden = !flat;
     field('threshold').parentElement.hidden = manual();
     $('.undo-point').hidden = !!flat && !manual();
-    $('.undo-point').disabled = !points().length;
+    $('.undo-point').disabled = !history.length;
     next.textContent = flat ? 'Use outline' : 'Check scale';
     next.disabled = true;
     status.textContent = error;
@@ -81,7 +114,7 @@ export function photoDialog(parent, accept) {
     $('.guide').textContent = flat
       ? manual()
         ? 'Tap around the edge. Drag points to adjust. The last point connects to the first.'
-        : 'Tap inside the tool. Adjust the threshold to separate it from the background. Switch to hand tracing for difficult edges.'
+        : 'Tap inside the tool. Adjust the threshold to separate it from the background. Choose Trace by hand to adjust the points.'
       : corners.length === 4
         ? 'Check the four corners. Drag any dot to adjust it.'
         : 'Tap the ' +
@@ -118,6 +151,7 @@ export function photoDialog(parent, accept) {
           }
         });
     }
+    if (drag != null && pts[drag]) magnify(pixels, pts[drag], scale);
     if (error) return;
     if (!flat) {
       next.disabled = corners.length !== 4;
@@ -125,7 +159,7 @@ export function photoDialog(parent, accept) {
     }
     if (!outline.length) return;
     try {
-      const result = dimensions(outline, mmX, mmY);
+      const result = (field('straighten').checked ? straighten : dimensions)(outline, mmX, mmY);
       checkTrace(result.points);
       if ([result.width, result.length].some((v) => v < 1 || v > 290))
         throw Error('Use a tool between 1 and 290 mm on each side.');
@@ -141,6 +175,7 @@ export function photoDialog(parent, accept) {
     }
   };
   const reset = () => {
+    history.length = 0;
     flat = seed = drag = null;
     outline = [];
     corners = original && sheet() ? targets(original) : [];
@@ -199,9 +234,11 @@ export function photoDialog(parent, accept) {
     }
   };
   field('threshold').oninput = detect;
+  field('straighten').onchange = () => draw();
   field('method').onchange = () => {
     seed = null;
-    outline = [];
+    history.length = 0;
+    if (!manual()) outline = [];
     draw();
   };
   const locate = (e) => {
@@ -212,6 +249,10 @@ export function photoDialog(parent, accept) {
       clamp((e.clientY - rect.top) / rect.height) * (flat ? 1 : canvas.height),
     ];
   };
+  function remember() {
+    if (history.length >= 40) history.shift();
+    history.push(points().slice());
+  }
   canvas.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     const pos = locate(e);
@@ -222,20 +263,26 @@ export function photoDialog(parent, accept) {
     }
     const rect = canvas.getBoundingClientRect();
     const pts = points();
-    const idx = pts.findIndex(
-      ([x, y]) =>
-        Math.hypot(
-          ((x - pos[0]) * rect.width) / (flat ? 1 : canvas.width),
-          ((y - pos[1]) * rect.height) / (flat ? 1 : canvas.height),
-        ) < (flat ? 7 : 16),
-    );
+    let idx = -1,
+      best = flat ? 9 : 18;
+    pts.forEach(([x, y], i) => {
+      const distance = Math.hypot(
+        ((x - pos[0]) * rect.width) / (flat ? 1 : canvas.width),
+        ((y - pos[1]) * rect.height) / (flat ? 1 : canvas.height),
+      );
+      if (distance < best) {
+        idx = i;
+        best = distance;
+      }
+    });
     if (idx < 0 && pts.length >= (flat ? maxVertices : 4)) {
       status.textContent = flat ? 'Use up to ' + maxVertices + ' points.' : 'Drag a corner to move it.';
       return;
     }
+    remember();
     drag = idx < 0 ? pts.length : idx;
+    if (idx < 0) pts.push(pos);
     canvas.setPointerCapture(e.pointerId);
-    pts[drag] = pos;
     draw();
   };
   canvas.onpointermove = (e) => {
@@ -246,17 +293,20 @@ export function photoDialog(parent, accept) {
   };
   canvas.onlostpointercapture = () => {
     drag = null;
+    draw();
   };
   $('.undo-point').onclick = () => {
-    points().pop();
+    if (history.length) points().splice(0, points().length, ...history.pop());
     draw();
   };
   $('.clear-points').onclick = () => {
+    if (!flat || manual()) remember();
     points().length = 0;
     seed = null;
     draw();
   };
   $('.back').onclick = () => {
+    history.length = 0;
     flat = seed = null;
     outline = [];
     draw();
@@ -267,6 +317,7 @@ export function photoDialog(parent, accept) {
       mmY = sheet() ? 160 : field('down').valueAsNumber * Number(field('units').value);
       try {
         flat = flatten(original, corners, mmX, mmY);
+        history.length = 0;
         draw();
         dialog.scrollTop = 0;
       } catch (err) {

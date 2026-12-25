@@ -48,6 +48,11 @@ test('trace a tool locally, rotate the pocket and export with parts bins', async
   await expect(page.locator('.photo-dialog .primary')).toBeEnabled();
   await page.click('.photo-dialog .primary');
   await page.click('.photo-dialog canvas');
+  await page.selectOption('[name=method]', 'manual');
+  await expect(page.locator('.photo-dialog .primary')).toBeEnabled();
+  await page.click('.clear-points');
+  await expect(page.locator('.photo-dialog .primary')).toBeDisabled();
+  await page.click('.undo-point');
   await page.click('.photo-dialog .primary');
   const pocket = page.locator('.pocket-dialog');
   expect(+(await pocket.locator('[name=width]').inputValue())).toBeCloseTo(100, 0);
@@ -182,4 +187,33 @@ test('fit check exports a Letter PDF at actual size and tiles large tools', asyn
     };
   });
   expect(result).toEqual({ pages: 4, letter: true, scale: true });
+});
+
+test('straightening uses millimeter coordinates even on a rectangular mat', async ({ page }) => {
+  await page.goto('/#planner');
+  const result = await page.evaluate(async () => {
+    const { straighten } = await import('/planner/calibration.js');
+    const a = 0.55,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    const trace = [
+      [0, 0],
+      [100, 0],
+      [100, 20],
+      [50, 15],
+      [0, 20],
+    ].map(([x, y]) => [(x * c - y * s + 30) / 240, (y * c + x * s + 25) / 160]);
+    return straighten(trace, 240, 160);
+  });
+  expect(result).toEqual({
+    width: 100,
+    length: 20,
+    points: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0.5, 0.75],
+      [0, 1],
+    ],
+  });
 });

@@ -121,3 +121,48 @@ export function dimensions(points, width, height) {
     points: points.map(([u, v]) => [round((u - x) / dx), round((v - y) / dy)]),
   };
 }
+
+// Test bounding rectangles parallel to the convex hull in millimetres. Keep the
+// equivalent orientation nearest to the photo so users can still choose the front.
+export function straighten(points, width, height) {
+  if (points.length < 3) return dimensions(points, width, height);
+  const mm = points.map(([x, y]) => [x * width, y * height]);
+  const sorted = mm.slice().sort(([x, y], [u, v]) => x - u || y - v);
+  const half = (list) => {
+    const stack = [];
+    for (const [x, y] of list) {
+      while (stack.length >= 2) {
+        const [a, b] = stack.at(-2),
+          [c, d] = stack.at(-1);
+        if ((c - a) * (y - b) > (d - b) * (x - a)) break;
+        stack.pop();
+      }
+      stack.push([x, y]);
+    }
+    return stack.slice(0, -1);
+  };
+  const hull = [...half(sorted), ...half(sorted.reverse())];
+  let best = Infinity,
+    angle = 0,
+    aligned;
+  for (let i = 0; i < hull.length; i++) {
+    const [x, y] = hull[i],
+      [u, v] = hull[(i + 1) % hull.length];
+    const direction = Math.atan2(v - y, u - x);
+    const turn = direction - (Math.round(direction / (Math.PI / 2)) * Math.PI) / 2;
+    const cos = Math.cos(turn),
+      sin = Math.sin(turn);
+    const candidate = mm.map(([x, y]) => [x * cos + y * sin, y * cos - x * sin]);
+    const extent = (k) => {
+      const axis = candidate.map((pt) => pt[k]);
+      return Math.max(...axis) - Math.min(...axis);
+    };
+    const area = extent(0) * extent(1);
+    if (area < best - 1e-6 || (Math.abs(area - best) < 1e-6 && Math.abs(turn) < Math.abs(angle))) {
+      best = area;
+      angle = turn;
+      aligned = candidate;
+    }
+  }
+  return dimensions(aligned, 1, 1);
+}
