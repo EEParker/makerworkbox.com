@@ -1,4 +1,4 @@
-import { viewMenu } from './view-menu.js';
+import { axisPaths, quickTurn, viewMenu } from './view-menu.js';
 import { viewStyle } from './view-style.js';
 // Shared by the standalone viewers and the label app. Use the viewer's own Three instance.
 const key = 'makerworkbox.ground.v1';
@@ -36,6 +36,9 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     .orbit{position:absolute;inset:12px 11px;background:var(--disc);border-radius:50%;cursor:grab}
     .orbit:active{cursor:grabbing}
     .orbit button{width:23px;height:23px;transform:translate(-50%,-50%);background:transparent}
+    .orbit .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
+      width:6px;height:6px;border-radius:50%;background:#9cabb6;box-shadow:0 0 0 1px #1a344966;z-index:1}
+    .orbit svg{display:block;width:14px;height:14px;stroke:white;stroke-width:1.9;pointer-events:none}
     .orbit span{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;
       background:var(--axis);color:white;font:bold 12px system-ui}
     .orbit .negative{width:11px;height:11px;background:light-dark(#f5fafa,#172327);border:2px solid var(--axis)}
@@ -45,7 +48,7 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     <button type="button" class="home" aria-label="Default view" title="Default view"><svg viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></button>
     <button type="button" class="flip" aria-label="Look from the other side" title="Look from the other side"><svg viewBox="0 0 24 24"><path d="M15 3 20 8 15 13M20 8H10a6 6 0 0 0 0 12h4"/></svg></button>
     <button type="button" class="grid" aria-label="Ground grid" title="Ground grid"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
-    <div class="orbit" title="Drag to orbit"></div></section>`;
+    <div class="orbit" title="Drag to orbit"><div class="hub"></div></div></section>`;
   const orbit = root.querySelector('.orbit');
   const gridButton = root.querySelector('.grid');
   const grid = new T.Mesh(
@@ -79,6 +82,29 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     drag;
   const directions = [];
   const target = controls.target;
+  const motion = quickTurn(
+    host,
+    () => {
+      const offset = camera.position.clone().sub(target);
+      return [
+        Math.atan2(offset.y, offset.x),
+        controls.getPolarAngle(),
+        offset.length(),
+        ...target.toArray(),
+        camera.zoom,
+      ];
+    },
+    ([azimuth, polar, r, x, y, z, zoom]) => {
+      target.set(x, y, z);
+      camera.position
+        .set(Math.cos(azimuth) * Math.sin(polar), Math.sin(azimuth) * Math.sin(polar), Math.cos(polar))
+        .multiplyScalar(r)
+        .add(target);
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+      controls.update();
+    },
+  );
   function turn(direction) {
     const distance = camera.position.distanceTo(target);
     if (!distance) return;
@@ -100,10 +126,13 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
       button.title = (sign > 0 ? plus : minus) + ' view';
       button.setAttribute('aria-label', button.title);
       button.style.setProperty('--axis', color);
-      button.innerHTML = sign > 0 ? '<span>' + letter + '</span>' : '<span class="negative"></span>';
+      button.innerHTML = sign > 0
+        ? `<span><svg viewBox="-7 -7 14 14" aria-hidden="true"><path d="${axisPaths[letter]}"/></svg></span>`
+        : '<span class="negative"></span>';
       const axis = new T.Vector3().setComponent(i, sign);
       button.onclick = (e) => {
-        if (!e.detail || !drag?.moved) turn(i === 2 ? new T.Vector3(0, -0.00001, sign) : axis);
+        if (!e.detail || !drag?.moved)
+          motion.run(() => turn(i === 2 ? new T.Vector3(0, -0.00001, sign) : axis));
       };
       orbit.append(line, button);
       directions.push({ line, button, axis });
@@ -150,7 +179,7 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     if (name === 'Perspective' || name === 'Orthographic') parallel = name === 'Orthographic';
     else if (name === 'Isometric') {
       parallel = true;
-      turn(new T.Vector3(1, -1, 1));
+      motion.run(() => turn(new T.Vector3(1, -1, 1)));
     } else style.set(name);
     update();
   });
@@ -160,7 +189,7 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
       const { x, y, z } = axis.clone().applyQuaternion(inverse);
       button.style.left = 42 + 30 * x + 'px';
       button.style.top = 42 - 30 * y + 'px';
-      button.style.zIndex = String(6 + Math.round(z * 5));
+      button.style.zIndex = String(7 + Math.round(z * 5));
       line.style.width = 30 * Math.hypot(x, y) + 'px';
       line.style.transform = 'rotate(' + Math.atan2(-y, x) + 'rad)';
     }
@@ -192,10 +221,20 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     const damping = controls.enableDamping;
     controls.enableDamping = false;
     controls.update();
-    home();
+    motion.run(home);
     controls.enableDamping = damping;
   };
-  root.querySelector('.flip').onclick = () => turn(target.clone().sub(camera.position));
+  root.querySelector('.flip').onclick = () =>
+    motion.run(() => {
+      const offset = camera.position.clone().sub(target);
+      // At the poles preserve screen up. Else orbit to the far side at the same elevation.
+      if (Math.hypot(offset.x, offset.y) < offset.length() * 0.08) offset.z *= -1;
+      else {
+        offset.x *= -1;
+        offset.y *= -1;
+      }
+      turn(offset);
+    });
   orbit.onpointerdown = (e) => {
     if (e.button !== 0 || !e.isPrimary) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
@@ -232,6 +271,7 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
     activeCamera,
     refresh: style.refresh,
     floor(z, span, x = 0, y = 0) {
+      motion.cancel();
       grid.position.set(x, y, z - 0.03);
       grid.scale.setScalar(Math.max(200, span * 6));
       style.refresh();
@@ -239,6 +279,7 @@ export function navigation(T, host, scene, camera, controls, redraw, home, initi
       update();
     },
     dispose() {
+      motion.dispose();
       removeMenu();
       style.dispose();
       resize.disconnect();

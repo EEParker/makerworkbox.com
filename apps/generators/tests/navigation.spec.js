@@ -7,10 +7,12 @@ test('compass supports orbit, axis snap, opposite view, projection, shading and 
   const nav = page.locator('.view-compass');
   const button = (name) => nav.getByRole('button', { name, exact: true });
   await expect(page.locator('#status')).toContainText('Ready');
-  const shot = () =>
-    page
+  const shot = async () => {
+    await expect(page.locator('#scene[data-turning]')).toHaveCount(0);
+    return page
       .locator('#scene canvas')
       .screenshot({ style: '.view-compass { visibility:hidden !important }' });
+  };
   const home = await shot();
   await button('Ground grid').click();
   expect((await shot()).equals(home)).toBe(false);
@@ -64,4 +66,39 @@ test('SCAD compass changes the native projection and edge settings', async ({ pa
   await btn('Wireframe').click();
   await btn('View options').click();
   await expect(btn('Wireframe')).toHaveAttribute('aria-pressed', 'true');
+});
+import { turnProgress } from '../src/view-menu.js';
+
+test('camera easing stays below half a revolution per second even for compound turns', () => {
+  for (const angle of [0.01, 0.25, Math.PI / 2, Math.PI, Math.hypot(Math.PI, Math.PI / 2)]) {
+    let last = 0,
+      peak = 0;
+    for (let ms = 1; ms <= 1500; ms++) {
+      const position = angle * turnProgress(angle, ms);
+      peak = Math.max(peak, (position - last) * 1000);
+      if (position < last) throw Error('Turn reversed');
+      last = position;
+    }
+    expect(last).toBe(angle);
+    expect(peak).toBeLessThanOrEqual(Math.PI + 1e-9);
+  }
+  expect(turnProgress(Math.PI, 1000)).toBeLessThan(1);
+  expect(turnProgress(Math.PI, 1112)).toBe(1);
+});
+
+test('a new gesture interrupts easing and reduced motion snaps immediately', async ({ page }) => {
+  await page.goto('/bins/');
+  await expect(page.locator('#status')).toContainText('Ready');
+  const flip = page.getByRole('button', { name: 'Look from the other side' });
+  const active = page.locator('#scene[data-turning]');
+  await flip.click();
+  await expect(active).toHaveCount(1);
+  const box = await page.locator('#scene').boundingBox();
+  await page.mouse.move(box.x + 100, box.y + 110);
+  await page.mouse.down();
+  await expect(active).toHaveCount(0);
+  await page.mouse.up();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await flip.click();
+  expect(await active.count()).toBe(0);
 });

@@ -1,3 +1,63 @@
+// Symmetric glyphs around the projected axis endpoint. Font baselines vary by platform.
+export const axisPaths = {
+  X: 'M-3.2 -4.1 3.2 4.1 M3.2 -4.1 -3.2 4.1',
+  Y: 'M-3.4 -4.1 0 0 3.4 -4.1 M0 0V4.1',
+  Z: 'M-3.2 -4.1H3.2L-3.2 4.1H3.2',
+};
+
+// Spend 10% of each end accelerating and braking. The area under the
+// normalized speed curve is 0.9, so peak angular speed is at most pi rad/s.
+export function turnProgress(radians, elapsedMs) {
+  const ramp = 0.1;
+  const duration = Math.max(165, (1000 * radians) / (Math.PI * (1 - ramp)));
+  const t = Math.max(0, elapsedMs / duration);
+  if (t >= 1) return 1;
+  if (t < ramp) return (t * t) / (2 * ramp * (1 - ramp));
+  if (t > 1 - ramp) return 1 - (1 - t) ** 2 / (2 * ramp * (1 - ramp));
+  return (t - ramp / 2) / (1 - ramp);
+}
+
+// Orbit in angle space so a 180 degree turn never passes through the model.
+// Snapshot values start with azimuth and tilt (radians), then target and framing.
+export function quickTurn(host, get, set) {
+  let frame;
+  function cancel() {
+    cancelAnimationFrame(frame);
+    delete host.dataset.turning;
+  }
+  host.addEventListener('pointerdown', cancel, true);
+  host.addEventListener('wheel', cancel, { passive: true, capture: true });
+  function run(action) {
+    cancel();
+    const from = get();
+    action();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = get();
+    if (from.every((n, i) => Math.abs(n - to[i]) < 1e-7)) return;
+    const angle = to[0] - from[0];
+    const delta = to.map((n, i) => (i ? n - from[i] : Math.atan2(Math.sin(angle), Math.cos(angle))));
+    const radians = Math.hypot(delta[0], delta[1]);
+    const start = performance.now();
+    host.dataset.turning = 'true';
+    function tick(now) {
+      const mix = turnProgress(radians, now - start);
+      set(mix === 1 ? to : from.map((v, i) => v + mix * delta[i]));
+      if (mix < 1) frame = requestAnimationFrame(tick);
+      else delete host.dataset.turning;
+    }
+    tick(start);
+  }
+  return {
+    run,
+    cancel,
+    dispose() {
+      cancel();
+      host.removeEventListener('pointerdown', cancel, true);
+      host.removeEventListener('wheel', cancel, true);
+    },
+  };
+}
+
 // A popover keeps the choices inside short phone viewports and above canvas overlays.
 export function viewMenu(parent, read, choose) {
   const mount = document.createElement('div');
