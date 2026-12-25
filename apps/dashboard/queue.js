@@ -106,7 +106,7 @@ export function queue({ body, open, note }) {
   status(message);
   if(jobs.some(j=>j.pauseLayer)){
  const warning=document.createElement('p');
- warning.textContent='Add the pause shown on each lid plate manually in your slicer.'+(jobs.some(j=>j.pauseLayer&&j.pauseLayer!==0.2)&&jobs.some(j=>j.kind==='labels')?' Check label detail at this layer height or print labels separately at 0.2 mm.':'');
+ warning.textContent='Open the 3MF as a project in Bambu Studio or OrcaSlicer. Verify the pause on each lid plate before printing. Other slicers may need a manual pause.'+(jobs.some(j=>j.pauseLayer&&j.pauseLayer!==0.2)&&jobs.some(j=>j.kind==='labels')?' Check label detail at this layer height or print labels separately at 0.2 mm.':'');
  $('#jobs').before(warning)
  }
  if (!jobs.length) $('#jobs').innerHTML = '<p class="card">Your queue is empty.</p>';
@@ -214,7 +214,7 @@ export function queue({ body, open, note }) {
       if (generated) persist();
       progress.value = jobs.length;
       output = await worker(
-        '/pack.js',
+        '/pack-worker.js',
         {
           jobs,
           width: bed[0],

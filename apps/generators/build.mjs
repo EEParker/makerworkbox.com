@@ -35,6 +35,8 @@ if (hash !== 'fb85eb11c64563ad8b8e8dbdc03739ed433b213a')
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist/bins/lib', { recursive: true });
 cpSync('src', 'dist/bins', { recursive: true });
+cpSync('../dashboard/pack.js', 'dist/pack.js');
+cpSync('../dashboard/measure.js', 'dist/measure.js');
 const tapeFields = readFileSync('tape-fields.html', 'utf8');
 const shell = readFileSync('src/index.html', 'utf8');
 writeFileSync('dist/bins/index.html', shell.replace('<!-- tape fields -->', tapeFields));

@@ -39,7 +39,12 @@ test('stacking case uses matched clip seats, preview and isolated acrylic pause 
   await page.locator('#result .primary').click({ timeout: 19000 });
   const files = unzipSync(readFileSync(await (await dl).path()));
   expect(JSON.parse(strFromU8(files['Metadata/project_settings.config'])).layer_height).toBe('0.28');
-  expect(strFromU8(files['Metadata/model_settings.config'])).toContain('Pause after layer 31');
+  const plates = strFromU8(files['Metadata/model_settings.config']).split('<plate>').slice(1);
+  const lid = plates.findIndex((plate) => plate.includes('Pause after layer 31'));
+  expect(lid).toBeGreaterThanOrEqual(0);
+  const pauses = strFromU8(files['Metadata/custom_gcode_per_layer.xml']);
+  expect(pauses.match(/<layer /g)).toHaveLength(1);
+  expect(pauses).toContain('<plate_info id="' + (lid + 1) + '"/><layer top_z="8.96" type="1"');
 });
 test('presets, undo, redo and mesh inspection', async ({ page }) => {
   await page.goto('/bins/');

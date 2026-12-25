@@ -1,3 +1,4 @@
+import { panel } from './panel.js';
 import create from '../lib/openscad/openscad.js';
 import { generate, previewOnly, sources, attribution } from './case-model.js';
 import { make3mf } from '../three-mf.js';
@@ -11,7 +12,7 @@ const files = Promise.all(sources.map(async (n) => [n, await get('./models/' + n
   Object.fromEntries,
 );
 let font;
-self.onmessage = async ({ data: { s, part, insert } }) => {
+self.onmessage = async ({ data: { s, part, insert, printer } }) => {
   try {
     const start = performance.now(),
       log = [],
@@ -29,6 +30,11 @@ self.onmessage = async ({ data: { s, part, insert } }) => {
     if (!previewOnly(part)) {
       postMessage({ stage: 'Packaging' });
       result.project = make3mf(result.mesh, attribution);
+      if (part === 'top' && s.window) {
+        const { lidProject } = await import('/pack.js');
+        result.queueProject = result.project;
+        result.project = await lidProject(result.queueProject, s.layer, panel(s).pause, printer);
+      }
     }
     result.stats = {
       setupMs: ready - start,
@@ -37,7 +43,13 @@ self.onmessage = async ({ data: { s, part, insert } }) => {
     };
     postMessage(
       result,
-      result.project ? [result.mesh.buffer, result.project.buffer] : [result.mesh.buffer],
+      result.project
+        ? [
+            result.mesh.buffer,
+            result.project.buffer,
+            ...(result.queueProject ? [result.queueProject.buffer] : []),
+          ]
+        : [result.mesh.buffer],
     );
   } catch (error) {
     postMessage({ error: error.message });

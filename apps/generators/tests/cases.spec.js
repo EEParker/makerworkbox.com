@@ -100,9 +100,22 @@ test('phone clear lid and printer queue', async ({ page }, info) => {
   await ready(app);
   const kit = page.waitForEvent('download');
   await app.locator('#kit').click();
+  // Only the acrylic lid should carry the native pause.
   const files = unzipSync(readFileSync(await (await kit).path()));
   expect(strFromU8(files['Panel.svg'])).toContain('rx="3"');
   expect(strFromU8(files['Parts.txt'])).toContain('Pause after layer 12');
+  for (const [name, data] of Object.entries(files).filter(([key]) => key.endsWith('.3mf'))) {
+    const project = unzipSync(data);
+    const pause = project['Metadata/custom_gcode_per_layer.xml'];
+    if (!name.includes('-top-')) expect(pause).toBeUndefined();
+    else {
+      expect(strFromU8(pause)).toContain('<plate_info id="1"/><layer top_z="2.6" type="1"');
+      expect(JSON.parse(strFromU8(project['Metadata/project_settings.config']))).toMatchObject({
+        layer_height: '0.2',
+        initial_layer_print_height: '0.2',
+      });
+    }
+  }
   await app.locator('#queue').click();
   await expect(page.locator('#jobs input')).toHaveCount(3, { timeout: 20000 });
   await expect(page.locator('#jobs')).toContainText('Pause after layer 12');

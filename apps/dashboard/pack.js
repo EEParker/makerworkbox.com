@@ -63,7 +63,11 @@ function arrange(bins, width, depth, margin) {
   }
   return trays;
 }
-async function pack({ jobs, width, depth, margin, layer, printer }) {
+export async function pack(
+  { jobs, width, depth, margin, layer, printer },
+  progress = () => {},
+  standalone = false,
+) {
   let next = 2,
     resources = '',
     config = '',
@@ -75,7 +79,7 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
   const credits = new Set();
   const flush = new Map();
   let tower = false;
-  let machine = customBed(width,depth,printer);
+  let machine = customBed(width, depth, printer);
   const slot = (type, color, support = '0', preset = 'Generic ' + type) => {
     let n = materials.findIndex(
       (m) => m.type === type && m.color === color && m.preset === preset && m.support === support,
@@ -84,7 +88,7 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     return n;
   };
   for (const [index, job] of jobs.entries()) {
-    postMessage({ step: index, text: 'Packing ' + job.name });
+    progress({ step: index, text: 'Packing ' + job.name });
     const files = unzipSync(new Uint8Array(await job.blob.arrayBuffer()));
     const text = (path) => (files[path] ? strFromU8(files[path]) : '');
     const model = text('3D/3dmodel.model');
@@ -101,29 +105,56 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     if (job.kind === 'bin' && !settings) {
       const id = next++;
       const box = bounds(objects);
-      if (printer && box.h > printer.height + 0.01)
+      if (!standalone && printer && box.h > printer.height + 0.01)
         throw Error('Bin exceeds the selected printer build height.');
       const filament = slot('PLA', '#409885');
+      const title = job.pauseLayer ? 'Acrylic lid' : 'Bin';
       resources += objects.replace(
         '<object id="1"',
-        '<object id="' + id + '" name="Bin" pid="1" pindex="' + filament + '"',
+        '<object id="' + id + '" name="' + title + '" pid="1" pindex="' + filament + '"',
       );
       config +=
-        '<object id="' + id + '">' + meta('name', 'Bin') + meta('extruder', filament + 1) + '</object>';
-      if(job.pauseLayer){
-        if(!(job.pauseLayer>=0.1&&job.pauseLayer<=0.32) || (stackLayer && stackLayer!==job.pauseLayer))
+        '<object id="' + id + '">' + meta('name', title) + meta('extruder', filament + 1) + '</object>';
+      if (job.pauseLayer) {
+        if (
+          !(job.pauseLayer >= 0.1 && job.pauseLayer <= 0.32) ||
+          (stackLayer && stackLayer !== job.pauseLayer)
+        )
           throw Error('Queue different pause layer heights separately.');
-        stackLayer=job.pauseLayer;
-        for(let i=0;i<job.qty;i++) plates.push({...arrange([{id,...box}],width,depth,margin)[0],name:job.name});
-      }else for (let i = 0; i < job.qty; i++) bins.push({ id, ...box });
+        stackLayer = job.pauseLayer;
+        // Queues saved before native pauses only have the layer number in the plate name.
+        const after = job.pauseAfter ?? Number(job.name.match(/Pause after layer (\d+)/)?.[1]);
+        const pauseZ = +((after + 1) * stackLayer).toFixed(5);
+        if (!Number.isInteger(after) || after < 1 || pauseZ > box.h)
+          throw Error('Rebuild the acrylic lid to set its pause.');
+        for (let i = 0; i < job.qty; i++) {
+          // Standalone downloads remain available for large designs without inventing a larger printer.
+          const oversized =
+            standalone &&
+            !(
+              (box.w <= width - margin - 5 && box.d <= depth - 10) ||
+              (box.d <= width - margin - 5 && box.w <= depth - 10)
+            );
+          const tray = oversized
+            ? { items: [{ id, x: margin - box.lo[0], y: 5 - box.lo[1], z: -box.lo[2] }] }
+            : arrange([{ id, ...box }], width, depth, margin)[0];
+          const item = tray.items[0];
+          item.x += (width - margin - 5 - (item.rotate ? box.d : box.w)) / 2;
+          item.y += (depth - 10 - (item.rotate ? box.w : box.d)) / 2;
+          plates.push({ ...tray, name: job.name, pauseZ });
+        }
+      } else for (let i = 0; i < job.qty; i++) bins.push({ id, ...box });
       continue;
     }
     if (job.kind === 'base' && profile.layer_height) {
       if (profile.printer_model && profile.printer_model !== 'Custom') {
         if (machine.printer_model !== 'Custom' && machine.printer_model !== profile.printer_model)
           throw Error('Queue baseplates for different printers separately.');
-        machine = Object.fromEntries(Object.entries(profile).filter(([key]) =>
-          /^(printer_|print_settings_id|nozzle_diameter|extruder_type|printable_)/.test(key)));
+        machine = Object.fromEntries(
+          Object.entries(profile).filter(([key]) =>
+            /^(printer_|print_settings_id|nozzle_diameter|extruder_type|printable_)/.test(key),
+          ),
+        );
       }
       const h = +profile.layer_height;
       if (stackLayer && stackLayer !== h)
@@ -165,11 +196,12 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     );
     const items = [...model.matchAll(/<item objectid="(\d+)"[^>]*transform="([^"]+)"/g)];
     if (!items.length) throw Error('No printable objects.');
-    if (job.kind==='bin') {
-      const id=ids.get(items[0][1]);
-      const box=bounds(objects);
-      if (printer && box.h>printer.height+0.01) throw Error('Bin exceeds the selected printer build height.');
-      for (let i=0;i<job.qty;i++) bins.push({id,...box});
+    if (job.kind === 'bin') {
+      const id = ids.get(items[0][1]);
+      const box = bounds(objects);
+      if (printer && box.h > printer.height + 0.01)
+        throw Error('Bin exceeds the selected printer build height.');
+      for (let i = 0; i < job.qty; i++) bins.push({ id, ...box });
       continue;
     }
     const isBase = job.kind === 'base';
@@ -208,7 +240,7 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     config +=
       '<plate>' +
       meta('plater_id', i + 1) +
-      meta('plater_name', name.includes('Pause after layer')?name:name + ' ' + (i + 1)) +
+      meta('plater_name', name.includes('Pause after layer') ? name : name + ' ' + (i + 1)) +
       meta('locked', false);
     for (const { id, x, y, z, rotate } of items) {
       const n = counts.get(id) || 0;
@@ -229,10 +261,29 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     }
     config += '</plate>';
   });
-  postMessage({ step: jobs.length, text: 'Compressing ' + plates.length + ' plates…' });
+  progress({ step: jobs.length, text: 'Compressing ' + plates.length + ' plates…' });
   const bases = materials
     .map((m) => '<base name="' + m.type + '" displaycolor="' + m.color + 'FF"/>')
     .join('');
+  // Both slicers run PausePrint (type 1) before extruding the layer with this top Z.
+  // Use the active printer's pause command. Plate IDs are one-based.
+  const pauses = plates
+    .map(({ pauseZ }, i) =>
+      pauseZ
+        ? '<plate><plate_info id="' +
+          (i + 1) +
+          '"/><layer top_z="' +
+          pauseZ +
+          '" type="1" extruder="1" color="" extra="Insert acrylic panel" gcode=""/><mode value="SingleExtruder"/></plate>'
+        : '',
+    )
+    .join('');
+  if (pauses)
+    archive['Metadata/custom_gcode_per_layer.xml'] = strToU8(
+      '<?xml version="1.0" encoding="UTF-8"?><custom_gcodes_per_layer>' +
+        pauses +
+        '</custom_gcodes_per_layer>',
+    );
   const types = strFromU8(archive['[Content_Types].xml']);
   if (!types.includes('Extension="config"'))
     archive['[Content_Types].xml'] = strToU8(
@@ -243,7 +294,8 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     );
   archive['3D/3dmodel.model'] = strToU8(
     '<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">BambuStudio-2.0.0.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>' +
-      [...credits].join('') + '<resources><basematerials id="1">' +
+      [...credits].join('') +
+      '<resources><basematerials id="1">' +
       bases +
       '</basematerials>' +
       resources +
@@ -280,10 +332,27 @@ async function pack({ jobs, width, depth, margin, layer, printer }) {
     slots: materials.length,
   };
 }
-self.onmessage = async ({ data }) => {
-  try {
-    postMessage(await pack(data));
-  } catch (e) {
-    postMessage({ error: e.message });
-  }
-};
+// Package a single lid as a project, even if it exceeds the current bed.
+export async function lidProject(raw, pauseLayer, pauseAfter, printer) {
+  const { blob } = await pack(
+    {
+      jobs: [
+        {
+          kind: 'bin',
+          name: 'Lid · Pause after layer ' + pauseAfter,
+          qty: 1,
+          blob: new Blob([raw]),
+          pauseLayer,
+          pauseAfter,
+        },
+      ],
+      width: printer?.width ?? 256,
+      depth: printer?.depth ?? 256,
+      margin: printer?.preset === 'x2d' ? 25.5 : 5,
+      printer,
+    },
+    undefined,
+    true,
+  );
+  return new Uint8Array(await blob.arrayBuffer());
+}

@@ -39,7 +39,8 @@ printerLayer();
 window.addEventListener('printerchange', () => {
   const old = f.layer.value;
   printerLayer();
-  if (old !== f.layer.value) refresh();
+  cache.delete('top');
+  if (old !== f.layer.value || (part === 'top' && s?.window)) refresh();
 });
 let insert,
   savedInsert = args.get('nameplate');
@@ -383,6 +384,7 @@ function build(p, index, total) {
         },
       },
       part: p,
+      printer: window.currentPrinter?.(),
       insert: previewOnly(p) ? insert?.mesh : undefined,
     });
   });
@@ -673,9 +675,9 @@ async function buildSet(queue, withBins = false) {
           (s.window && p === 'top'
             ? ' · Pause after layer ' + panel(s).pause + ' (' + s.layer + ' mm layers)'
             : ''),
-        ...(s.window && p === 'top' ? { pauseLayer: s.layer } : {}),
+        ...(s.window && p === 'top' ? { pauseLayer: s.layer, pauseAfter: panel(s).pause } : {}),
         qty: kit[p],
-        blob: new Blob([result.project], { type: 'model/3mf' }),
+        blob: new Blob([result.queueProject ?? result.project], { type: 'model/3mf' }),
       });
     }
     if (withBins) {

@@ -6,7 +6,7 @@ import { cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 rmSync('dist', { recursive: true, force: true });
 cpSync('apps/generators/dist', 'dist', { recursive: true });
 cpSync('apps/dashboard/index.html', 'dist/index.html');
-for (const file of ['workbox.js','workbox.css','layout.js','queue.js','queue-store.js','pack.js','projects.js'])
+for (const file of ['workbox.js','workbox.css','layout.js','queue.js','queue-store.js','pack-worker.js','projects.js'])
   cpSync('apps/dashboard/' + file, 'dist/' + file);
 for (const name of ['gridclick', 'bins', 'storehouse', 'labels']) cpSync('apps/dashboard/' + name + '.webp', 'dist/' + name + '.webp');
 cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
@@ -41,7 +41,7 @@ for (const page of ['index', 'gridclick/index', 'bins/index', 'bins/cases/index'
   writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', () => icons + shared + '</head>'));
 }
 
-for(const file of ['offline.js','bench.js','bench.css','measure.js'])cpSync('apps/dashboard/'+file,'dist/'+file);
+for(const file of ['offline.js','bench.js','bench.css'])cpSync('apps/dashboard/'+file,'dist/'+file);
 for(const page of ['gridclick/index','bins/index','bins/cases/index','bins/storehouse']){
  const f='dist/'+page+'.html';
  writeFileSync(f,readFileSync(f,'utf8').replace('</head>','<link rel="stylesheet" href="/bench.css"></head>').replace('</body>','<script type="module" src="/bench.js"></script></body>'))
