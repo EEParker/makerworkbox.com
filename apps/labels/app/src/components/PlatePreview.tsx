@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useDialog } from '../useDialog'
 import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
+import { navigation } from '../../../../generators/src/navigation.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
 import type { PlateEstimate, PlatePlacement } from '../types'
@@ -96,15 +97,21 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
     camera.position.set(cx, cy - span * 0.75, span * 0.95)
     controls.update()
 
+    const compass = navigation(THREE, mount, scene, camera, controls, () => {}, () => controls.reset())
+    compass.floor(0, span, cx, cy)
+    let framed = false
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = mount
       if (!w || !h) return
       renderer.setSize(w, h, false)
-      if (camera.aspect !== w / h) {
+      if (!framed || camera.aspect !== w / h) {
+        framed = true
         camera.aspect = w / h
         const distance = Math.max((used.x1-used.x0)/camera.aspect, used.y1-used.y0, 28) * 1.85
+        controls.target.set(cx, cy, 0)
         camera.position.set(cx, cy - distance * 0.35, distance)
         controls.update()
+        controls.saveState()
       }
       camera.updateProjectionMatrix()
     }
@@ -116,7 +123,7 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
     const tick = () => {
       raf = requestAnimationFrame(tick)
       controls.update()
-      renderer.render(scene, camera)
+      renderer.render(scene, compass.activeCamera())
     }
     tick()
 
@@ -153,6 +160,7 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
           clone.position.set(place.x, place.y, 0)
           scene.add(clone)
         }
+        compass.refresh()
       }
       if (!cancelled) setCurrent('')
     })()
@@ -161,6 +169,7 @@ export function PlateView({estimate}: {estimate: PlateEstimate}) {
       cancelled = true
       cancelAnimationFrame(raf)
       ro.disconnect()
+      compass.dispose()
       controls.dispose()
       renderer.dispose()
       mount.removeChild(renderer.domElement)

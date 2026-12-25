@@ -1,3 +1,4 @@
+import { navigation } from './navigation.js';
 import * as T from 'three';
 import { OrbitControls } from './lib/OrbitControls.js';
 import { STLLoader } from './lib/STLLoader.js';
@@ -55,7 +56,7 @@ export function viewer(host, elevation = 0.93) {
     }
     contents.clear();
   }
-  const draw = () => renderer.render(scene, camera);
+  const draw = (eye) => renderer.render(scene, eye);
   function fit() {
     const w = host.clientWidth,
       h = host.clientHeight;
@@ -74,7 +75,7 @@ export function viewer(host, elevation = 0.93) {
       bottom: (-h * scale) / 2,
     });
     camera.updateProjectionMatrix();
-    draw();
+    compass.update();
   }
   function view(next) {
     mode = next;
@@ -87,25 +88,30 @@ export function viewer(host, elevation = 0.93) {
     controls.update();
     fit();
   }
-  controls.addEventListener('change', draw);
+  const presets = (host.closest('dialog') ?? host.parentElement).querySelectorAll('[data-view]');
+  const compass = navigation(T, host, scene, camera, controls, draw, () => {
+    view('iso');
+    presets.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === 'iso')));
+  }, 'Shaded with outlines');
   controls.addEventListener('start', () => {
-    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    presets.forEach((b) => b.setAttribute('aria-pressed', 'false'));
   });
   const observer = new ResizeObserver(fit);
   observer.observe(host);
-  const stroke = new T.LineBasicMaterial({ color: 0x114b52, transparent: true, opacity: 0.34 });
+
   return {
     view,
     dispose() {
       observer.disconnect();
+      compass.dispose();
       controls.dispose();
       clearContents();
       mesh?.geometry.dispose();
-      edges?.geometry.dispose();
+      edges?.dispose();
       insert?.geometry.dispose();
       insert?.material.dispose();
       material.dispose();
-      stroke.dispose();
+
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
@@ -114,6 +120,7 @@ export function viewer(host, elevation = 0.93) {
       renderer.toneMapping = T.NeutralToneMapping;
       const corner = new T.Vector3(width / 2, depth / 2, height / 2);
       layoutBox = new T.Box3(corner.clone().negate(), corner);
+      compass.floor(-height / 2, Math.max(width, depth));
       this.interiors(items);
       const outline = new T.BufferGeometry().setFromPoints(
         [
@@ -167,7 +174,8 @@ export function viewer(host, elevation = 0.93) {
         });
         contents.add(batch);
       }
-      draw();
+      compass.refresh();
+      compass.update();
     },
     update(bytes, palette, sheet, preview) {
       layoutBox = undefined;
@@ -220,15 +228,17 @@ export function viewer(host, elevation = 0.93) {
       contents.position.copy(geometry.boundingBox.getCenter(new T.Vector3())).negate();
       geometry.center();
       if (mesh) {
-        scene.remove(mesh, edges);
+        scene.remove(mesh);
         mesh.geometry.dispose();
-        edges.geometry.dispose();
+        edges.dispose();
       }
       mesh = new T.Mesh(geometry, material);
       const original = preview ? new STLLoader().parse(bytes.buffer).center() : geometry;
-      edges = new T.LineSegments(new T.EdgesGeometry(original, 28), stroke);
+      edges = new T.EdgesGeometry(original, 28);
+      mesh.userData.outline = edges;
       if (preview) original.dispose();
-      scene.add(mesh, edges);
+      scene.add(mesh);
+      compass.floor(geometry.boundingBox.min.z, geometry.boundingBox.getSize(new T.Vector3()).length());
       view(mode);
     },
   };

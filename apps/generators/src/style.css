@@ -271,6 +271,7 @@ aside p {
   overflow: hidden;
 }
 #scene {
+  --compass-top: 61px;
   position: absolute;
   inset: 0;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
+import { navigation } from '../../../../generators/src/navigation.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
 import { api } from '../api'
@@ -108,20 +109,28 @@ export function Preview({ label }: { label: Label }) {
       camera.updateProjectionMatrix()
       controls.update()
     }
-    frameRef.current = frame
+    const compass = navigation(THREE, mount, scene, camera, controls, () => {}, () => {
+      controls.target.set(0, 0, 0)
+      frame(modelRef.current?.userData.radius ?? 30, true)
+    })
+    frameRef.current = (radius, reset) => {
+      compass.floor(modelRef.current?.userData.floor ?? 0, radius * 2)
+      frame(radius, reset)
+    }
     frame(30, true)
 
     let raf = 0
     const tick = () => {
       raf = requestAnimationFrame(tick)
       controls.update()                 // damping needs a per-frame update
-      renderer.render(scene, camera)
+      renderer.render(scene, compass.activeCamera())
     }
     tick()
 
     return () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
+      compass.dispose()
       controls.dispose()
       key.shadow.dispose()
       renderer.dispose()
@@ -148,6 +157,7 @@ export function Preview({ label }: { label: Label }) {
         const box = new THREE.Box3().setFromObject(group)
         const center = box.getCenter(new THREE.Vector3())
         group.position.sub(center)                    // centre on the origin
+        group.userData.floor = box.min.z - center.z
         group.userData.radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 10)
 
         const scene = sceneRef.current!
@@ -176,7 +186,7 @@ export function Preview({ label }: { label: Label }) {
         {+labelWidthMm(label).toFixed(1)} {label.target==='case' ? '× '+label.nameplate!.height+' × 2 mm' : '× 11 × 1.2 mm · '+label.width_u+'U'}
       </div>
       {status === 'rendering' && (
-        <div className="pointer-events-none absolute right-3 top-3 rounded-md bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300">
+        <div className="pointer-events-none absolute left-3 bottom-3 rounded-md bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300">
           rendering…
         </div>
       )}
@@ -185,7 +195,7 @@ export function Preview({ label }: { label: Label }) {
           {error || 'render failed'}
         </div>
       )}
-      <div className="pointer-events-none absolute bottom-3 left-3 text-xs text-slate-500">drag to orbit · scroll to zoom</div>
+      {status === 'idle' && <div className="pointer-events-none absolute bottom-3 left-3 text-xs text-slate-500">drag to orbit · scroll to zoom</div>}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { navigation } from '../bins/navigation.js';
 import * as THREE from 'three';
 import { OrbitControls } from '../bins/lib/OrbitControls.js';
 import { STLLoader } from '../bins/lib/STLLoader.js';
@@ -30,7 +31,8 @@ export class CustomizerViewer {
       this.tooltip.hidden = true;
     });
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.addEventListener('change', () => this.draw());
+    this.compass = navigation(THREE, element, this.scene, this.camera, this.controls,
+      (eye) => this.renderer.render(this.scene, eye), () => this.setView('angle'));
     this.group = new THREE.Group();
     this.scene.add(this.group);
     this.scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x506677, 2.3));
@@ -51,7 +53,7 @@ export class CustomizerViewer {
   }
 
   draw() {
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.compass.activeCamera());
   }
 
   resize() {
@@ -84,7 +86,7 @@ export class CustomizerViewer {
       (2 * (event.clientX - rect.left)) / rect.width - 1,
       1 - (2 * (event.clientY - rect.top)) / rect.height,
     );
-    this.raycaster.setFromCamera(this.pointer, this.camera);
+    this.raycaster.setFromCamera(this.pointer, this.compass.activeCamera());
     let nearest = Infinity;
     let description;
     for (const [index, bounds] of this.segmentBounds) {
@@ -148,6 +150,8 @@ export class CustomizerViewer {
       }),
     );
     this.bounds.setFromObject(this.group);
+    const center = this.bounds.getCenter(new THREE.Vector3());
+    this.compass.floor(this.bounds.min.z, this.bounds.getSize(new THREE.Vector3()).length(), center.x, center.y);
     this.setView(this.view);
     this.element.dataset.modelCount = String(this.group.children.length);
     return [...this.segmentDescriptions.values()];

@@ -2,6 +2,7 @@ import { generate } from '../api'
 import { useEffect, useRef, useState } from 'react'
 import { lightLabel, shadeLabel } from './lighting'
 import * as THREE from 'three'
+import { navigation } from '../../../../generators/src/navigation.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
 
@@ -34,6 +35,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
     controls.enableDamping = true
     controls.dampingFactor = 0.08
 
+    const compass = navigation(THREE, mount, scene, camera, controls, () => {}, () => controls.reset())
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = mount
       if (!w || !h) return
@@ -46,7 +48,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
     resize()
 
     let raf = 0
-    const tick = () => { raf = requestAnimationFrame(tick); controls.update(); renderer.render(scene, camera) }
+    const tick = () => { raf = requestAnimationFrame(tick); controls.update(); renderer.render(scene, compass.activeCamera()) }
     tick()
 
     let cancelled = false
@@ -74,6 +76,8 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
           .multiplyScalar(distance))
         controls.target.set(0, 0, 0)
         controls.update()
+        controls.saveState()
+        compass.floor(box.min.z - centre.z, radius * 2)
         setStatus('ready')
       } catch (err) {
         if (!cancelled) { setStatus('error'); setError((err as Error).message) }
@@ -84,6 +88,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
       cancelled = true
       cancelAnimationFrame(raf)
       ro.disconnect()
+      compass.dispose()
       controls.dispose()
       renderer.dispose()
       mount.removeChild(renderer.domElement)
@@ -94,7 +99,7 @@ export function ModelViewer({ kind, width, className = '' }: { kind: string; wid
     <div className={`relative min-w-0 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 ${className}`}>
       <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
       {status === 'loading' && (
-        <div className="pointer-events-none absolute right-3 top-3 rounded-md bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300">
+        <div className="pointer-events-none absolute left-3 bottom-3 rounded-md bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300">
           rendering…
         </div>
       )}

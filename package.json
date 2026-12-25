@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "setup": "git submodule update --init apps/cad/source && npm -C apps/cad/source/app ci && npm ci && npm -C apps/generators ci && npm -C apps/labels/app ci && npm -C apps/cut-optimizer ci",
-    "build:scad": "pwsh -NoProfile -File apps/cad/source/tools/build-wasm.ps1 && npm -C apps/cad/source/app run build && node apps/cad/source/tools/site.mjs apps/cad/dist",
+    "build:scad": "pwsh -NoProfile -File apps/cad/source/tools/build-wasm.ps1 && npm -C apps/cad/source/app run build -- --config ../../../../tools/cad-vite.mjs && node apps/cad/source/tools/site.mjs apps/cad/dist",
     "build": "npm run build:scad && npm -C apps/generators run build && npm -C apps/labels/app run build && npm -C apps/cut-optimizer run build && node tools/assemble.mjs",
     "start": "cf dev",
     "test": "npm run build && npm -C apps/generators run test:built && npm -C apps/cut-optimizer test && cargo test --locked --manifest-path apps/generators/rust/Cargo.toml && node --test tools/suite.test.mjs tools/scad-examples.test.mjs",
