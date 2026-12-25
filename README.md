@@ -41,6 +41,15 @@ Open **SCAD > Templates** to start with a generator or reopen recent settings fr
 
 The editor keeps its projects in this browser. They are not part of saved projects, shared links or JSON backups. Edits do not go back to the designer.
 
+### Watch an agent edit a SCAD model
+
+1. In the [Maker Workbox SCAD desktop editor](https://github.com/EEParker/makerworkbox-scad), open the local project folder and select the main SCAD file.
+2. Enable **Live**. Save your edits before the agent starts.
+3. Choose **Connect an AI assistant**. Copy the command for Codex or Claude Code and run it for the same project folder.
+4. Ask the agent to save changes to the open file. The editor watches that folder and refreshes the 3D view. Ask for an MCP `screenshot` to see a still image in chat.
+
+This workflow uses a local folder. The browser editor keeps a separate project library.
+
 ## Run locally
 
 On Windows, install PowerShell 7, Node.js 24.2 or later with npm, Rust with Cargo, and the [SCAD build prerequisites](apps/cad/README.md). Run these commands from the repository root in PowerShell.
