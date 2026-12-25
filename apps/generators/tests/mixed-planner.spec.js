@@ -52,3 +52,44 @@ test('compact arrangements preserve tool settings and undo as one edit', async (
   await page.click('#plan-redo');
   expect(await read()).toEqual(plan);
 });
+
+test('queue builds repeated designs once and keeps every copy after reload', async ({ page }) => {
+  await page.goto('/#planner');
+  const workers = [];
+  page.on('worker', (w) => workers.push(w.url()));
+  await page.evaluate(async () => {
+    const settings = {
+      width: 1,
+      depth: 1,
+      height: 4,
+      lip: 'reduced',
+      columns: 1,
+      rows: 1,
+      wall: 'back',
+      position: 'center',
+      style: 'disabled',
+      units: 1,
+      scoop: false,
+      paint: 'plain',
+    };
+    await window.enqueuePrint(
+      ...[1, 2, 1, 2].map((width, i) => ({
+        name: 'Queue ' + i,
+        kind: 'bin',
+        model: 'bins',
+        settings: { ...settings, width },
+      })),
+    );
+  });
+  await page.click('#build-batch');
+  await expect(page.locator('#result details p')).toContainText('2 generated · 2 reused', {
+    timeout: 20000,
+  });
+  expect(workers.filter((url) => url.includes('/bins/worker.js'))).toHaveLength(1);
+  await expect(page.locator('#queue-status')).toContainText('Queue saved');
+  await page.reload();
+  await page.click('#wb [data-panel=queue]');
+  await page.click('#build-batch');
+  await expect(page.locator('#result details p')).toContainText('0 generated · 0 reused · 4 ready');
+  expect(workers.filter((url) => url.includes('/bins/worker.js'))).toHaveLength(1);
+});

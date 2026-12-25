@@ -63,9 +63,61 @@ export function enqueue(...items) {
   invalidate();
   persist();
 }
-function worker(url, data, signal, update) {
+async function buildJobs(jobs, signal, progress, note) {
+  // Only deduplicate jobs generated from planner settings. Finished uploads, label plates
+  // and case parts are independent snapshots, even when their names match.
+  const keyOf = (job) => JSON.stringify([job.model, job.settings, job.printer]);
+  const cache = new Map(),
+    workers = new Map();
+  const stats = { built: 0, reused: 0, saved: 0, setupMs: 0, geometryMs: 0, packagingMs: 0 };
+  for (const job of jobs) if (job.generated && job.blob) cache.set(keyOf(job), job.blob);
+  try {
+    for (const [i, job] of jobs.entries()) {
+      signal.throwIfAborted();
+      progress.value = i;
+      if (job.blob) {
+        stats.saved++;
+        continue;
+      }
+      if (!['bins', 'storehouse'].includes(job.model) || !job.settings)
+        throw Error('Missing design for ' + job.name);
+      const key = keyOf(job);
+      if (cache.has(key)) {
+        job.blob = cache.get(key);
+        stats.reused++;
+      } else {
+        if (!workers.has(job.model))
+          workers.set(job.model, new Worker('/bins/worker.js?model=' + job.model, { type: 'module' }));
+        note('Generating ' + job.name + '…');
+        const result = await request(workers.get(job.model), job.settings, signal, (d) =>
+          note(job.name + ' · ' + d.stage),
+        );
+        signal.throwIfAborted();
+        if (!result.project) throw Error('Could not package ' + job.name);
+        job.blob = new Blob([result.project], { type: 'model/3mf' });
+        cache.set(key, job.blob);
+        stats.built++;
+        for (const field of ['setupMs', 'geometryMs', 'packagingMs'])
+          stats[field] += result.stats?.[field] ?? 0;
+      }
+      job.generated = true;
+    }
+    return stats;
+  } finally {
+    for (const w of workers.values()) w.terminate();
+  }
+}
+async function worker(url, data, signal, update) {
+  signal.throwIfAborted();
+  const w = new Worker(url, { type: 'module' });
+  try {
+    return await request(w, data, signal, update);
+  } finally {
+    w.terminate();
+  }
+}
+function request(w, data, signal, update) {
   return new Promise((resolve, reject) => {
-    const w = new Worker(url, { type: 'module' });
     const stop = () => finish(null, Error('Canceled.'));
     const timer = setTimeout(
       () => finish(null, Error('Generation timed out. Try a smaller batch.')),
@@ -74,7 +126,7 @@ function worker(url, data, signal, update) {
     function finish(result, error) {
       clearTimeout(timer);
       signal.removeEventListener('abort', stop);
-      w.terminate();
+      w.onmessage = w.onerror = null;
       if (error) reject(error);
       else resolve(result);
     }
@@ -104,12 +156,16 @@ export function queue({ body, open, note }) {
     <progress aria-label="Batch generation" hidden></progress><div id="result"></div>
     <p>Bins use a 5 mm edge margin and 4 mm gaps. Labels and baseplate segments keep their own plates. Custom projects default to a 180 mm build height without a shared printer. Check the printer, filament slots, purge towers and exclusion zones in your slicer.</p>`;
   status(message);
-  if(jobs.some(j=>j.pauseLayer)){
- const warning=document.createElement('p');
- warning.textContent='Open the 3MF as a project in Bambu Studio or OrcaSlicer. Verify the pause on each lid plate before printing. Other slicers may need a manual pause.'+(jobs.some(j=>j.pauseLayer&&j.pauseLayer!==0.2)&&jobs.some(j=>j.kind==='labels')?' Check label detail at this layer height or print labels separately at 0.2 mm.':'');
- $('#jobs').before(warning)
- }
- if (!jobs.length) $('#jobs').innerHTML = '<p class="card">Your queue is empty.</p>';
+  if (jobs.some((j) => j.pauseLayer)) {
+    const warning = document.createElement('p');
+    warning.textContent =
+      'Open the 3MF as a project in Bambu Studio or OrcaSlicer. Verify the pause on each lid plate before printing. Other slicers may need a manual pause.' +
+      (jobs.some((j) => j.pauseLayer && j.pauseLayer !== 0.2) && jobs.some((j) => j.kind === 'labels')
+        ? ' Check label detail at this layer height or print labels separately at 0.2 mm.'
+        : '');
+    $('#jobs').before(warning);
+  }
+  if (!jobs.length) $('#jobs').innerHTML = '<p class="card">Your queue is empty.</p>';
   function clear() {
     invalidate();
     $('#result').replaceChildren();
@@ -163,6 +219,31 @@ export function queue({ body, open, note }) {
       slots +
       ' filament slot' +
       (slots === 1 ? '' : 's');
+    if (output.stats) {
+      const s = output.stats;
+      const details = document.createElement('details'),
+        summary = document.createElement('summary'),
+        info = document.createElement('p');
+      summary.textContent = 'Build time · ' + (s.elapsedMs / 1000).toFixed(2) + ' s';
+      info.textContent =
+        s.built +
+        ' generated · ' +
+        s.reused +
+        ' reused · ' +
+        s.saved +
+        ' ready in queue. ' +
+        'Engine setup ' +
+        Math.round(s.setupMs) +
+        ' ms · Geometry ' +
+        Math.round(s.geometryMs) +
+        ' ms · 3MF encoding ' +
+        Math.round(s.packagingMs) +
+        ' ms · Plate layout and compression ' +
+        Math.round(s.packMs) +
+        ' ms.';
+      details.append(summary, info);
+      $('#result').append(details);
+    }
     $('#result button').onclick = () =>
       openSlicer([{ title: 'Print queue', name: 'makerworkbox', get: () => blob }]);
     $('#result button.primary').onclick = () => {
@@ -197,22 +278,13 @@ export function queue({ body, open, note }) {
     dialog.addEventListener('close', abort);
     dialog.querySelector('nav').addEventListener('click', abort);
     try {
-      let generated = false;
+      const start = performance.now();
       progress.max = jobs.length * 2 + 1;
-      for (const [i, job] of jobs.entries()) {
-        progress.value = i;
-        if (!job.blob) {
-          note('Generating ' + job.name + '…');
-          const result = await worker('/bins/worker.js?model=' + job.model, job.settings, signal, (d) =>
-            note(job.name + ' · ' + d.stage),
-          );
-          if (!result.project) throw Error('Could not package ' + job.name);
-          job.blob = new Blob([result.project]);
-          generated = true;
-        }
-      }
-      if (generated) persist();
+      const stats = await buildJobs(jobs, signal, progress, note);
+      signal.throwIfAborted();
+      if (stats.built || stats.reused) persist();
       progress.value = jobs.length;
+      const packing = performance.now();
       output = await worker(
         '/pack-worker.js',
         {
@@ -229,6 +301,11 @@ export function queue({ body, open, note }) {
           note(d.text);
         },
       );
+      output.stats = {
+        ...stats,
+        elapsedMs: performance.now() - start,
+        packMs: performance.now() - packing,
+      };
       show();
       note();
     } catch (e) {
