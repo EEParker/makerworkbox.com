@@ -844,3 +844,41 @@ test('side clips count mirrored mounting positions and stow screws',()=>{
   assert.deepEqual(Array.from({length:10},(_,i)=>stacking({...rugged,clips:true,depth:i+1}).count),[0,2,4,4,4,6,8,8,8,10]);
   assert.equal(stacking({...rugged,clips:true,bottom:6}).screws,12);
 });
+
+import { defaultTool, toolShape, toolFit, checkTool } from '../dist/bins/tool-bin.js';
+
+test('pocket clearance and finger space determine the minimum grid footprint', () => {
+  assert.deepEqual([toolShape(defaultTool).cols,toolShape(defaultTool).rows],[3,1]);
+  const turned=toolShape({...defaultTool,grips:true,turn:1});
+  assert.deepEqual([turned.cols,turned.rows],[2,3]);
+  assert.throws(()=>toolFit(defaultTool,2,1,4),/3 × 1/);
+  assert.throws(()=>toolFit({...defaultTool,depth:15},3,1,3),/14 mm/);
+  assert.throws(()=>checkTool({...defaultTool,shape:'trace',points:[[0,0],[1,1],[1,0],[0,1]]}),/crosses/);
+  assert.throws(()=>checkTool({...defaultTool,shape:'trace',points:[[0,0],[1,'1'],[0,1]]}),/closed/);
+  assert.throws(()=>checkTool({...defaultTool,clearance:NaN}),/dimensions/);
+});
+
+for (const shape of ['rectangle','capsule','ellipse','trace']) {
+  test('closed Gridfinity tool pocket and grips · '+shape,async()=>{
+    const tool = {...defaultTool,shape,grips:true};
+    if(shape==='trace') tool.points=[[0,0],[1,0],[.8,.45],[1,1],[0,1]];
+    const s={...bin,width:3,depth:2,lip:'reduced',style:'disabled',tool};
+    const log=[],print=m=>log.push(m);
+    const mesh=render(await createOpenSCAD({print,printErr:print}),source,s);
+    const vertices=checkMesh(mesh);
+    assert(!log.some(m=>/^ERROR:|^WARNING:/.test(m)));
+    assert(vertices.some(([,,z])=>Math.abs(z-31.74)<.001));
+    const top=(x,y)=>coverStart(mesh,x,y,6);
+    assert(Math.abs(top(0,0)-15.99)<.001);
+    assert(Math.abs(top(0,16)-19.99)<.001);
+    assert(Math.abs(top(0,21)-27.99)<.001);
+    if(shape==='rectangle'){
+      assert(Math.abs(top(50.4,1)-15.99)<.001);
+      assert(Math.abs(top(50.6,1)-27.99)<.001);
+    }
+    if(shape==='trace'){
+      assert(Math.abs(top(45,0)-27.99)<.001);
+      assert(Math.abs(top(-45,0)-15.99)<.001);
+    }
+  });
+}

@@ -1,3 +1,4 @@
+import { toolParameters, toolSource } from './tool-bin.js';
 export function parameters(s) {
   for (const [key, max] of Object.entries({
     width: 7,
@@ -69,6 +70,7 @@ export function parameters(s) {
     label_walls: s.wall === 'back' ? [0, 1, 0, 0] : [1, 0, 0, 0],
     // Explicit size avoids the automatic font probe for disabled base lettering.
     text_size: 5,
+    ...(s.tool ? toolParameters(s) : {}),
   };
 }
 
@@ -91,6 +93,9 @@ export function render(engine, source, settings, define = parameters) {
     '-D',
     name + '=' + JSON.stringify(value),
   ]);
+  if (settings.tool && define === parameters) {
+    source = toolSource(typeof source === 'string' ? source : new TextDecoder().decode(source));
+  }
   engine.FS.writeFile('/bin.scad', source);
   const code = engine.callMain([
     '/bin.scad',
