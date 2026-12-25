@@ -285,7 +285,7 @@ function updateAssembly(delay) {
   refresh(delay);
 }
 $('views').onclick = (event) => {
-  const view = event.target.closest('button')?.dataset.view;
+  const view = event.target.closest('button')?.dataset.caseView;
   if (!view) return;
   $('assembly').open = false;
   exploded = view === 'exploded';
@@ -301,7 +301,7 @@ function setup() {
   }
   const view = !previewOnly(part) ? null : exploded ? 'exploded' : part === 'assembled_open' ? 'open' : 'closed';
   for (const btn of $('views').children)
-    btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
+    btn.setAttribute('aria-pressed', String(btn.dataset.caseView === view));
   $('assembly').hidden = !previewOnly(part);
   if (part === 'assembled_closed') $('opening').value = 0;
   else if (+$('opening').value === 0) {
