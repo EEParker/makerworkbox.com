@@ -244,8 +244,12 @@ function switchTool() {
   for (const [src, frame] of frames) frame.inert = src !== url;
   window.routeTemplates();
 }
-window.addEventListener('hashchange', switchTool);
-switchTool();
+// Child tools detect planner and queue support when their scripts start. Wait for
+// the dashboard modules before mounting a tool opened through a direct link.
+window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('hashchange', switchTool);
+  switchTool();
+}, {once:true});
 </script>
 <link rel="stylesheet" href="/workbox.css">
 <link rel="stylesheet" href="/planner/planner.css">

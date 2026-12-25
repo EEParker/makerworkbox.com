@@ -25,7 +25,11 @@ function fits(p, b, skip = -1) {
   if (b.section !== undefined && (!fronts(p) || !['left', 'right'].includes(b.section))) return false;
   if (b.tool !== undefined) {
     if (p.profile !== 'gf' || b.custom !== undefined) return false;
-    try {toolFit(b.tool,b.w,b.d,p.height);} catch {return false;}
+    try {
+      toolFit(b.tool, b.w, b.d, p.height);
+    } catch {
+      return false;
+    }
   }
   const [cols, rows] = b.section ? [2, 2] : grid(p);
   const [w, d] = span(b);
@@ -48,6 +52,11 @@ function fits(p, b, skip = -1) {
   );
 }
 export function validatePlan(p) {
+  if (
+    p?.caseQuery !== undefined &&
+    (typeof p.caseQuery !== 'string' || p.caseQuery.length > 5000 || !p.interior || p.profile !== 'gf')
+  )
+    throw Error('Check the linked case settings.');
   const o = p.options === undefined ? defaults : p.options;
   if (
     !o ||
@@ -122,10 +131,17 @@ function settings(b) {
     width: b.w,
     depth: b.d,
   };
-  if (b.tool) return {
-    ...common,height,wall:'back',lip:'reduced',style:'disabled',scoop:false,tool:b.tool,
-    paint:['shelf','labelRim'].includes(common.paint)?'rim':common.paint,
-  };
+  if (b.tool)
+    return {
+      ...common,
+      height,
+      wall: 'back',
+      lip: 'reduced',
+      style: 'disabled',
+      scoop: false,
+      tool: b.tool,
+      paint: ['shelf', 'labelRim'].includes(common.paint) ? 'rim' : common.paint,
+    };
   return profile === 'gf'
     ? {
         height,
@@ -148,11 +164,18 @@ function settings(b) {
       };
 }
 
-window.designInterior = ({ width, depth, bottom }) => {
-  const area = { width: width * 42, depth: depth * 42, height: Math.min(20, bottom), interior: true };
+window.designInterior = ({ width, depth, bottom }, caseQuery) => {
+  const area = {
+    width: width * 42,
+    depth: depth * 42,
+    height: Math.min(20, bottom),
+    interior: true,
+    caseQuery,
+  };
   if (
     plan.bins.length &&
-    plan.profile==='gf'&&!plan.interior &&
+    plan.profile === 'gf' &&
+    !plan.interior &&
     !confirm('Use this layout for the case? Its dimensions and bin height will change.')
   )
     return;
@@ -232,47 +255,81 @@ export function layout({ body, close, note, open }) {
     detach.textContent = 'Use as drawer';
     detach.onclick = () => {
       delete plan.interior;
+      delete plan.caseQuery;
       open('layout');
     };
     $('#return-case').after(detach);
     $('#wide').disabled = $('#deep').disabled = true;
     $('#return-case').onclick = () => {
-      location.hash = '#cases';
+      const frame = document.querySelector('iframe[title="Cases"]');
+      if (frame) {
+        location.hash = '#cases';
+        return;
+      }
+      const query = new URLSearchParams(plan.caseQuery);
+      query.set('width', cols);
+      query.set('depth', rows);
+      if (!query.has('bottom')) query.set('bottom', plan.height);
+      query.set('part', 'assembled_open');
+      window.openTool('#cases', query);
     };
   }
-  const unapplied = () => $('#wide').valueAsNumber !== plan.width || $('#deep').valueAsNumber !== plan.depth || $('#high').valueAsNumber !== plan.height;
-  if ($('#fit-bins')) $('#fit-bins').onclick = () => {
-    if (unapplied()) return note('Apply your size changes before fitting the grid.');
-    try {
-      arrangeDialog(body,plan,next=>{
-        try {loadLayout(next,true);open('layout');}
-        catch(err){note(err.message);}
-      });
-    } catch(err){note(err.message);}
-  };
-  if ($('#make-case')) $('#make-case').onclick = () => {
-    if (unapplied())
-      return note('Apply your size changes before building a case.');
-    if (cols>12 || rows>12) return note('Cases fit up to 12 × 12 cells. Reduce the grid size first.');
-    const frame = document.querySelector('iframe[title="Cases"]');
-    const params = new URLSearchParams(frame?.contentWindow.location.search ?? '');
-    const shell = {width:cols, depth:rows, bottom:plan.height};
-    const resized = Object.entries(shell).some(([k,v])=> Number(params.get(k))!==v);
-    if(frame && resized && !confirm('Resize the open case to this grid? This removes its fitted nameplate and insert.')) return;
-    if(resized) {
-      params.delete('nameplate');
-      params.delete('profileId');
-    }
-    for(const [k,v] of Object.entries(shell)) params.set(k,v);
-    params.set('part','assembled_open');
-    if(params.get('latch')==='draw' && plan.height+Number(params.get('lid'))<9) params.set('latch','clip');
-    if(plan.bins.some(bin=>settings(bin).height>plan.height)) return note('A custom bin is taller than this case. Increase the grid height first.');
-    try {
-      loadLayout({...plan,width:cols*42,depth:rows*42,interior:true}, true);
-      journal.record(JSON.stringify(plan),selected);
-      window.openTool('#cases', params);
-    } catch(err) { note(err.message); }
-  };
+  const unapplied = () =>
+    $('#wide').valueAsNumber !== plan.width ||
+    $('#deep').valueAsNumber !== plan.depth ||
+    $('#high').valueAsNumber !== plan.height;
+  if ($('#fit-bins'))
+    $('#fit-bins').onclick = () => {
+      if (unapplied()) return note('Apply your size changes before fitting the grid.');
+      try {
+        arrangeDialog(body, plan, (next) => {
+          try {
+            loadLayout(next, true);
+            open('layout');
+          } catch (err) {
+            note(err.message);
+          }
+        });
+      } catch (err) {
+        note(err.message);
+      }
+    };
+  if ($('#make-case'))
+    $('#make-case').onclick = () => {
+      if (unapplied()) return note('Apply your size changes before building a case.');
+      if (cols > 12 || rows > 12)
+        return note('Cases fit up to 12 × 12 cells. Reduce the grid size first.');
+      const frame = document.querySelector('iframe[title="Cases"]');
+      const params = new URLSearchParams(frame?.contentWindow.location.search ?? '');
+      const shell = { width: cols, depth: rows, bottom: plan.height };
+      const resized = Object.entries(shell).some(([k, v]) => Number(params.get(k)) !== v);
+      if (
+        frame &&
+        resized &&
+        !confirm('Resize the open case to this grid? This removes its fitted nameplate and insert.')
+      )
+        return;
+      if (resized) {
+        params.delete('nameplate');
+        params.delete('profileId');
+      }
+      for (const [k, v] of Object.entries(shell)) params.set(k, v);
+      params.set('part', 'assembled_open');
+      if (params.get('latch') === 'draw' && plan.height + Number(params.get('lid')) < 9)
+        params.set('latch', 'clip');
+      if (plan.bins.some((bin) => settings(bin).height > plan.height))
+        return note('A custom bin is taller than this case. Increase the grid height first.');
+      try {
+        loadLayout(
+          { ...plan, width: cols * 42, depth: rows * 42, interior: true, caseQuery: params.toString() },
+          true,
+        );
+        journal.record(JSON.stringify(plan), selected);
+        window.openTool('#cases', params);
+      } catch (err) {
+        note(err.message);
+      }
+    };
   const palette = $('#planner-colors');
   for (const input of palette.querySelectorAll('select,input')) {
     input.value = (plan.options ?? defaults)[input.name] ?? colorDefaults[input.name];
@@ -457,43 +514,57 @@ export function layout({ body, close, note, open }) {
         }
   }
   function add(b) {
-    const next=findSpace(b);
-    if(next)return place(next,plan.bins.length);
+    const next = findSpace(b);
+    if (next) return place(next, plan.bins.length);
     note('No available space for this bin.');
   }
   const current = () => plan.bins[selected];
   function pocket(bin) {
-    const index=bin?selected:plan.bins.length;
-    toolDialog(body,plan,bin,b=>{
-      if(!bin)return findSpace(b);
-      const next={...bin,...b};
-      return fits(plan,next,index)?next:null;
-    },b=>place(b,index));
+    const index = bin ? selected : plan.bins.length;
+    toolDialog(
+      body,
+      plan,
+      bin,
+      (b) => {
+        if (!bin) return findSpace(b);
+        const next = { ...bin, ...b };
+        return fits(plan, next, index) ? next : null;
+      },
+      (b) => place(b, index),
+    );
   }
-  if(gf)$('#add-tool').onclick=()=>pocket();
-  $('#add-parts').onclick = () => partsDialog(body,plan,grids,(bins)=>{
-    selected = plan.bins.length;
-    plan.bins.push(...bins);
-    paint();
-
-  });
+  if (gf) $('#add-tool').onclick = () => pocket();
+  $('#add-parts').onclick = () =>
+    partsDialog(body, plan, grids, (bins) => {
+      selected = plan.bins.length;
+      plan.bins.push(...bins);
+      paint();
+    });
   function travel(redo) {
     const item = journal.move(redo);
     if (!item) return;
-    plan=item.plan;
-    selected=item.selected;
-    const top=body.closest('dialog').scrollTop;
+    plan = item.plan;
+    selected = item.selected;
+    const top = body.closest('dialog').scrollTop;
     open('layout');
-    body.closest('dialog').scrollTop=top;
-    $(redo?'#plan-undo':'#plan-redo')?.focus({preventScroll:true});
+    body.closest('dialog').scrollTop = top;
+    $(redo ? '#plan-undo' : '#plan-redo')?.focus({ preventScroll: true });
   }
-  $('#plan-undo').onclick = ()=>travel(false);
-  $('#plan-redo').onclick = ()=>travel(true);
-  body.onkeydown = e=>{
-    if (!$('#case-grid') || body.querySelector('dialog[open]') || !(e.ctrlKey || e.metaKey) ||
-        e.target.matches('input,textarea,select,[contenteditable]')) return;
-    const key=e.key.toLowerCase();
-    if (key==='z' || key==='y') {e.preventDefault();travel(key==='y'||e.shiftKey);}
+  $('#plan-undo').onclick = () => travel(false);
+  $('#plan-redo').onclick = () => travel(true);
+  body.onkeydown = (e) => {
+    if (
+      !$('#case-grid') ||
+      body.querySelector('dialog[open]') ||
+      !(e.ctrlKey || e.metaKey) ||
+      e.target.matches('input,textarea,select,[contenteditable]')
+    )
+      return;
+    const key = e.key.toLowerCase();
+    if (key === 'z' || key === 'y') {
+      e.preventDefault();
+      travel(key === 'y' || e.shiftKey);
+    }
   };
   $('#add').onclick = () => add({ w: 1, d: 1, text: '' });
   $('#copy').onclick = () => add(current());
@@ -503,9 +574,10 @@ export function layout({ body, close, note, open }) {
     paint();
   };
   $('#rotate').onclick = () => {
-    const b=current(),next={...b,w:b.d,d:b.w};
-    if(b.tool)next.tool={...b.tool,turn:(b.tool.turn+1)%4};
-    place(next,selected);
+    const b = current(),
+      next = { ...b, w: b.d, d: b.w };
+    if (b.tool) next.tool = { ...b.tool, turn: (b.tool.turn + 1) % 4 };
+    place(next, selected);
   };
   for (const [id, k] of [
     ['#bw', 'w'],
@@ -515,28 +587,40 @@ export function layout({ body, close, note, open }) {
       if (!place({ ...current(), [k]: e.target.valueAsNumber }, selected)) e.target.value = current()[k];
     };
   let typing;
-  $('#caption').onfocus = ()=>{ typing = {}; };
+  $('#caption').onfocus = () => {
+    typing = {};
+  };
   $('#caption').oninput = (e) => {
     current().text = e.target.value;
     paint(typing);
   };
-  $('#plan-scad').onclick = async e => {
-    const bin=current(),button=e.currentTarget;
-    const s=settings(bin);
-    button.disabled=true;
+  $('#plan-scad').onclick = async (e) => {
+    const bin = current(),
+      button = e.currentTarget;
+    const s = settings(bin);
+    button.disabled = true;
     try {
-      const src=gf
-        ? await parts('/bins/lib/bin.scad','gridfinity-extended.scad','set_environment(',parameters(s))
-        : await parts('/bins/storehouse.scad','storehouse.scad','difference() {',storehouse(s));
-      if(!button.isConnected || bin!==current())return;
-      if(s.tool)src.call=toolSource(src.call);
-      const name=(gf?(s.tool?'tool-pocket':'gridfinity'):'hf-bin')+'-'+s.width+'x'+s.depth;
-      window.editModel({name,...src});
-    }catch(err){note(err.message);}
-    finally{button.disabled=!current();}
+      const src = gf
+        ? await parts(
+            '/bins/lib/bin.scad',
+            'gridfinity-extended.scad',
+            'set_environment(',
+            parameters(s),
+          )
+        : await parts('/bins/storehouse.scad', 'storehouse.scad', 'difference() {', storehouse(s));
+      if (!button.isConnected || bin !== current()) return;
+      if (s.tool) src.call = toolSource(src.call);
+      const name =
+        (gf ? (s.tool ? 'tool-pocket' : 'gridfinity') : 'hf-bin') + '-' + s.width + 'x' + s.depth;
+      window.editModel({ name, ...src });
+    } catch (err) {
+      note(err.message);
+    } finally {
+      button.disabled = !current();
+    }
   };
   $('#edit').onclick = () => {
-    if(current().tool)return pocket(current());
+    if (current().tool) return pocket(current());
     const bin = current(),
       original = JSON.stringify(settings(bin));
     const args = settings(bin);
@@ -653,17 +737,31 @@ export function layout({ body, close, note, open }) {
         b.d +
         (['v2', 'cullenect'].includes(type) ? ' · snap' : type === 'adhesive' ? ' · tape' : '') +
         (s.scoop ? ' · scoop' + (gf ? '' : ' ' + s.scoop + ' mm') : '') +
-        (b.custom ? ' · custom' : '')+
-        (b.tool?' · '+(b.text.trim()||b.tool.shape)+' · '+b.tool.width+' × '+b.tool.length+' × '+b.tool.depth+
-          ' mm · '+b.tool.turn*90+'° · '+b.tool.clearance+' mm clearance'+(b.tool.grips?' · notches':''):'');
-      const key = JSON.stringify([s,b.tool?b.text:'']);
+        (b.custom ? ' · custom' : '') +
+        (b.tool
+          ? ' · ' +
+            (b.text.trim() || b.tool.shape) +
+            ' · ' +
+            b.tool.width +
+            ' × ' +
+            b.tool.length +
+            ' × ' +
+            b.tool.depth +
+            ' mm · ' +
+            b.tool.turn * 90 +
+            '° · ' +
+            b.tool.clearance +
+            ' mm clearance' +
+            (b.tool.grips ? ' · notches' : '')
+          : '');
+      const key = JSON.stringify([s, b.tool ? b.text : '']);
       if (!map.has(key))
         map.set(key, { name, kind: 'bin', model: gf ? 'bins' : 'storehouse', settings: s, qty: 0 });
       map.get(key).qty++;
     }
     return [...map.values()];
   }
-  $('#preview-layout').onclick=()=>previewLayout(body,plan,settings);
+  $('#preview-layout').onclick = () => previewLayout(body, plan, settings);
   $('#batch').onclick = () => {
     enqueue(...groups());
     open('queue');
@@ -671,7 +769,7 @@ export function layout({ body, close, note, open }) {
   function paint(edit) {
     note();
     const json = JSON.stringify(plan);
-    journal.record(json,selected,edit);
+    journal.record(json, selected, edit);
     $('#plan-undo').disabled = !journal.undo;
     $('#plan-redo').disabled = !journal.redo;
     try {
@@ -686,9 +784,11 @@ export function layout({ body, close, note, open }) {
     $('#align').disabled = o.label === 'none';
     $('#inherit').hidden = !current()?.custom;
     const chosen = current();
-    $('#edit').textContent=chosen?.tool?'Edit pocket':'Edit bin';
-    $('#caption').parentElement.firstChild.textContent=chosen?.tool?'Tool name':'Label text (optional)';
-    $('#caption').placeholder=chosen?.tool?'Socket wrench':'M3 screws';
+    $('#edit').textContent = chosen?.tool ? 'Edit pocket' : 'Edit bin';
+    $('#caption').parentElement.firstChild.textContent = chosen?.tool
+      ? 'Tool name'
+      : 'Label text (optional)';
+    $('#caption').placeholder = chosen?.tool ? 'Socket wrench' : 'M3 screws';
     for (const id of ['#bw', '#bd', '#caption', '#remove', '#copy', '#rotate', '#edit', '#plan-scad'])
       $(id).disabled = !chosen;
     $('#bw').value = chosen?.w ?? '';
@@ -708,7 +808,7 @@ export function layout({ body, close, note, open }) {
       groups()
         .map((g) => g.qty + ' × ' + g.name)
         .join(' / ') || 'Add your first bin to begin.';
-    if ($('#fit-bins')) $('#fit-bins').disabled=!plan.bins.length;
+    if ($('#fit-bins')) $('#fit-bins').disabled = !plan.bins.length;
     $('#labels').disabled = !matchingLabels().length;
     $('#preview-layout').disabled = $('#batch').disabled = $('#csv').disabled = !plan.bins.length;
     for (const b of plan.bins) {
@@ -757,11 +857,11 @@ export function layout({ body, close, note, open }) {
         }
       } catch {}
       el.title = el.textContent + ' · ' + b.w + ' × ' + b.d;
-      if(b.tool) {
-        const name=document.createElement('span');
-        name.textContent=el.textContent;
+      if (b.tool) {
+        const name = document.createElement('span');
+        name.textContent = el.textContent;
         el.classList.add('tool-tile');
-        el.replaceChildren(sketch(b),name);
+        el.replaceChildren(sketch(b), name);
       }
       if (i === selected) {
         const grip = document.createElement('span');

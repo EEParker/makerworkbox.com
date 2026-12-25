@@ -134,7 +134,7 @@ let stopBins,
 $('interior').hidden = !embedded || window.frameElement?.id === 'scad-draft';
 $('plan-case').onclick = () => {
   returning = true;
-  parent.designInterior(s);
+  parent.designInterior(s,designQuery().toString());
 };
 $('queue-case').onclick = () => buildSet(true, true);
 if (embedded) {

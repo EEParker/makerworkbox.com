@@ -172,3 +172,33 @@ test('separate colored projects keep the queued printer when another printer is 
   expect(profile.printable_area).toContain('180x180');
   expect(profile.nozzle_diameter).toEqual(['0.6']);
 });
+
+test('return to a linked clear stacking case after reloading the planner', async ({ page }) => {
+  // Ensure a cached child frame can't initialize ahead of the dashboard modules.
+  await page.route('**/workbox.js', async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.fulfill({ response });
+  });
+  await page.goto('/#cases');
+  const c = page.frameLocator('iframe[title=Cases]');
+  await c.locator('[name=width]').fill('3');
+  await c.locator('[name=depth]').fill('2');
+  await c.locator('#lid-style').selectOption('both');
+  await expect(c.locator('#plan-case')).toBeVisible({ timeout: 6000 });
+  await c.locator('#plan-case').click();
+  await page.click('#add-tool');
+  await page.click('.pocket-dialog [type=submit]');
+  await page.reload();
+  await page.click('#return-case');
+  await expect(c.locator('[name=width]')).toHaveValue('3');
+  await expect(c.locator('[name=depth]')).toHaveValue('2');
+  await expect(c.locator('#lid-style')).toHaveValue('both');
+  await expect(c.locator('#interior-note')).toContainText('1 planned bin');
+  await expect
+    .poll(
+      () => c.locator('body').evaluate((el) => el.ownerDocument.defaultView.printModel?.interior?.count),
+      { timeout: 25000 },
+    )
+    .toBe(1);
+});
