@@ -3,6 +3,10 @@ import { colorDefaults, colors, colorFields, showColors } from './bins/colors.js
 import { parameters } from './bins/model.js';
 import { enqueue } from './queue.js';
 
+import { layoutHistory } from './planner/history.js';
+import { partsDialog } from './planner/parts.js';
+
+const journal = layoutHistory();
 const fresh = () => ({ profile: 'gf', width: 420, depth: 294, height: 4, bins: [] });
 const key = 'makerworkbox.layout.v1';
 let plan = fresh(),
@@ -82,9 +86,10 @@ export function validatePlan(p) {
   return p;
 }
 export const snapshot = () => structuredClone(plan);
-export function loadLayout(p) {
+export function loadLayout(p, keepHistory = false) {
   validatePlan(p);
   localStorage.setItem(key, JSON.stringify(p));
+  if (!keepHistory) journal.reset();
   plan = structuredClone(p);
   selected = -1;
 }
@@ -151,7 +156,7 @@ window.designInterior = ({ width, depth, bottom }) => {
       return;
     next.bins = [];
   }
-  loadLayout(next);
+  loadLayout(next, true);
   location.hash = '#planner';
 };
 window.caseContents = ({ width, depth, bottom }) => {
@@ -172,12 +177,13 @@ export function layout({ body, close, note, open }) {
     [cols, rows] = grid(plan);
   body.innerHTML = `<section class="plan-settings"><h2>${plan.interior ? 'Case interior' : 'Plan a drawer or case'}</h2>
   ${plan.interior ? '<button id="return-case" class="primary">Return to case</button>' : ''}
-  <div class="row"><label>System<select id="system"><option value="gf">Gridfinity drawer</option><option value="high">HF medium · New</option><option value="short">HF medium · ⚠️ Old</option><option value="tall">HF large</option></select></label>
+  <div class="row"><label>System<select id="system"><option value="gf">${plan.interior ? 'Gridfinity case' : 'Gridfinity drawer'}</option><option value="high">HF medium · New</option><option value="short">HF medium · ⚠️ Old</option><option value="tall">HF large</option></select></label>
   <label>${gf ? 'Width (mm)' : 'Columns'}<input type="number" id="wide" value="${plan.width}"></label>
   <label>${gf ? 'Depth (mm)' : 'Rows'}<input type="number" id="deep" value="${plan.depth}"></label>
   ${gf ? '<label>Height (U)<input type="number" id="high" value="' + plan.height + '"></label>' : ''}
   <button id="apply">Apply size</button></div>
   <p>${gf ? '42 mm grid · ' + +(plan.width - cols * 42).toFixed(2) + ' × ' + +(plan.depth - rows * 42).toFixed(2) + ' mm remaining along the edges.' : 'The 10 × 4 case includes two rotated 2 × 2 sections beside the handle. Custom sizes use a rectangular grid.'}</p>
+  ${gf && !plan.interior ? '<button id="make-case">Build a case around this grid</button>' : ''}
   <div class="row card wb-defaults">
   <strong>All bins</strong>
   <label>Labels<select id="label-type"><option value="named">Snap on named bins</option><option value="snap">Snap on all bins</option><option value="adhesive">Adhesive</option><option value="none">None</option></select></label>
@@ -185,10 +191,19 @@ export function layout({ body, close, note, open }) {
   <label>Tape (mm)<select id="tape">${[6, 9, 12, 18, 24].map((n) => '<option>' + n + '</option>').join('')}</select></label>
   <label>Finger scoop<select id="scoops"><option value="0">None</option>${gf ? '<option value="1">Rounded</option>' : [12, 18, 24, 32, 40].map((n) => '<option value="' + n + '">' + n + ' mm radius</option>').join('')}</select></label>
   <div id="planner-colors">${colorFields(!gf)}</div></div>
-  </section><div class="wb-layout"><div><div id="case-grid"><div id="wb-board" class="wb-grid" aria-label="Bin layout"></div>
+  </section><div class="wb-layout"><div>
+  <div class="plan-bar">
+    <button id="add" class="primary">+ Add bin</button>
+    <button id="add-parts">Add parts list</button>
+    <div class="plan-history">
+      <button id="plan-undo" aria-label="Undo layout change" title="Undo layout change (Ctrl+Z)">↶</button>
+      <button id="plan-redo" aria-label="Redo layout change" title="Redo layout change (Ctrl+Shift+Z)">↷</button>
+    </div>
+  </div>
+  <div id="case-grid"><div id="wb-board" class="wb-grid" aria-label="Bin layout"></div>
   ${fronts(plan) ? '<div class="fronts"><div id="left" class="wb-grid" aria-label="Front left"></div><span>Handle<br>↻ 90°</span><div id="right" class="wb-grid" aria-label="Front right"></div></div>' : ''}</div>
   <p id="summary"></p></div><div class="wb-options"><strong>Bin settings</strong>
-  <div class="row"><button id="add" class="primary">+ Add bin</button>
+  <div class="row">
   <label>Width (cells)<input type="number" min="1" id="bw"></label>
   <label>Depth (cells)<input type="number" min="1" id="bd"></label>
   <label class="grow">Label text (optional)<input maxlength="60" id="caption" placeholder="M3 screws"></label></div>
@@ -211,6 +226,29 @@ export function layout({ body, close, note, open }) {
       location.hash = '#cases';
     };
   }
+  if ($('#make-case')) $('#make-case').onclick = () => {
+    if ($('#wide').valueAsNumber !== plan.width || $('#deep').valueAsNumber !== plan.depth || $('#high').valueAsNumber !== plan.height)
+      return note('Apply your size changes before building a case.');
+    if (cols>12 || rows>12) return note('Cases fit up to 12 × 12 cells. Reduce the grid size first.');
+    const frame = document.querySelector('iframe[title="Cases"]');
+    const params = new URLSearchParams(frame?.contentWindow.location.search ?? '');
+    const shell = {width:cols, depth:rows, bottom:plan.height};
+    const resized = Object.entries(shell).some(([k,v])=> Number(params.get(k))!==v);
+    if(frame && resized && !confirm('Resize the open case to this grid? This removes its fitted nameplate and insert.')) return;
+    if(resized) {
+      params.delete('nameplate');
+      params.delete('profileId');
+    }
+    for(const [k,v] of Object.entries(shell)) params.set(k,v);
+    params.set('part','assembled_open');
+    if(params.get('latch')==='draw' && plan.height+Number(params.get('lid'))<9) params.set('latch','clip');
+    if(plan.bins.some(bin=>settings(bin).height>plan.height)) return note('A custom bin is taller than this case. Increase the grid height first.');
+    try {
+      loadLayout({...plan,width:cols*42,depth:rows*42,interior:true}, true);
+      journal.record(JSON.stringify(plan),selected);
+      window.openTool('#cases', params);
+    } catch(err) { note(err.message); }
+  };
   const palette = $('#planner-colors');
   for (const input of palette.querySelectorAll('select,input')) {
     input.value = (plan.options ?? defaults)[input.name] ?? colorDefaults[input.name];
@@ -251,10 +289,10 @@ export function layout({ body, close, note, open }) {
         e.target.value = plan.profile;
         return;
       }
-      loadLayout(profile === 'gf' ? fresh() : { ...fresh(), profile, width: 10, depth: 4 });
+      loadLayout(profile === 'gf' ? fresh() : { ...fresh(), profile, width: 10, depth: 4 }, true);
       open('layout');
     } else {
-      loadLayout({ ...plan, profile });
+      loadLayout({ ...plan, profile }, true);
       open('layout');
     }
   };
@@ -266,7 +304,7 @@ export function layout({ body, close, note, open }) {
       height: gf ? $('#high').valueAsNumber : 4,
     };
     try {
-      loadLayout(p);
+      loadLayout(p, true);
       open('layout');
     } catch (e) {
       note('Use 1–24 cells per side and 3–20 U height. ' + e.message);
@@ -396,6 +434,30 @@ export function layout({ body, close, note, open }) {
     note('No available space for this bin.');
   }
   const current = () => plan.bins[selected];
+  $('#add-parts').onclick = () => partsDialog(body,plan,grids,(bins)=>{
+    selected = plan.bins.length;
+    plan.bins.push(...bins);
+    paint();
+    note('Added '+bins.length+(bins.length===1?' bin.':' bins.'));
+  });
+  function travel(redo) {
+    const item = journal.move(redo);
+    if (!item) return;
+    plan=item.plan;
+    selected=item.selected;
+    const top=body.closest('dialog').scrollTop;
+    open('layout');
+    body.closest('dialog').scrollTop=top;
+    $(redo?'#plan-undo':'#plan-redo')?.focus({preventScroll:true});
+  }
+  $('#plan-undo').onclick = ()=>travel(false);
+  $('#plan-redo').onclick = ()=>travel(true);
+  body.onkeydown = e=>{
+    if (!$('#case-grid') || body.querySelector('dialog[open]') || !(e.ctrlKey || e.metaKey) ||
+        e.target.matches('input,textarea,select,[contenteditable]')) return;
+    const key=e.key.toLowerCase();
+    if (key==='z' || key==='y') {e.preventDefault();travel(key==='y'||e.shiftKey);}
+  };
   $('#add').onclick = () => add({ w: 1, d: 1, text: '' });
   $('#copy').onclick = () => add(current());
   $('#remove').onclick = () => {
@@ -411,9 +473,11 @@ export function layout({ body, close, note, open }) {
     $(id).onchange = (e) => {
       if (!place({ ...current(), [k]: e.target.valueAsNumber }, selected)) e.target.value = current()[k];
     };
+  let typing;
+  $('#caption').onfocus = ()=>{ typing = {}; };
   $('#caption').oninput = (e) => {
     current().text = e.target.value;
-    paint();
+    paint(typing);
   };
   $('#edit').onclick = () => {
     const bin = current(),
@@ -544,10 +608,14 @@ export function layout({ body, close, note, open }) {
     enqueue(...groups());
     open('queue');
   };
-  function paint() {
+  function paint(edit) {
     note();
+    const json = JSON.stringify(plan);
+    journal.record(json,selected,edit);
+    $('#plan-undo').disabled = !journal.undo;
+    $('#plan-redo').disabled = !journal.redo;
     try {
-      localStorage.setItem(key, JSON.stringify(plan));
+      localStorage.setItem(key, json);
     } catch {
       note('Storage full. This layout is only available in this tab.');
     }

@@ -1,0 +1,109 @@
+#wb .plan-bar,
+#wb .plan-history,
+#wb .dialog-title,
+#wb .dialog-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#wb .plan-bar {
+  margin: 14px 0 8px;
+}
+#wb .plan-history {
+  margin-left: auto;
+  gap: 4px;
+}
+#wb .plan-history button {
+  padding: 0;
+  width: 38px;
+  font: 600 21px/1 system-ui;
+}
+#wb .plan-bar button {
+  white-space: nowrap;
+}
+#wb #make-case {
+  width: 100%;
+  color: var(--accent);
+}
+#wb .planner-dialog {
+  box-sizing: border-box;
+  width: min(510px, 94vw);
+  max-width: none;
+  max-height: 93dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: inherit;
+  box-shadow: 0 20px 80px #001b1838;
+}
+#wb .planner-dialog::backdrop {
+  background: #031c1b91;
+}
+#wb .planner-dialog h2 {
+  font-size: 20px;
+  margin: 0;
+}
+#wb .planner-dialog p {
+  margin: 8px 0;
+}
+#wb .planner-dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  font: 400 15px/1.5 system-ui;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+#wb .dialog-title,
+#wb .dialog-actions {
+  justify-content: space-between;
+}
+#wb .dialog-actions {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+#wb .dialog-actions [role='status'] {
+  flex: 1;
+  min-width: 140px;
+  font-size: 14px;
+  color: var(--accent);
+}
+#wb .parts-dialog small {
+  flex: 1;
+  min-width: 140px;
+}
+#wb .parts-dialog .row {
+  gap: 12px;
+}
+#wb .parts-dialog .row label {
+  flex: 1 1 82px;
+}
+#wb .parts-dialog .row input {
+  width: 100%;
+}
+@media (max-width: 500px) {
+  #wb .plan-bar {
+    gap: 5px;
+  }
+  #wb .plan-bar button {
+    padding: 6px 8px;
+  }
+  #wb .plan-history button {
+    width: 34px;
+  }
+  #wb .planner-dialog {
+    padding: 14px;
+  }
+  #wb .planner-dialog input,
+  #wb .planner-dialog select {
+    font-size: 16px;
+  }
+}

@@ -5,6 +5,7 @@ import { cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 
 rmSync('dist', { recursive: true, force: true });
 cpSync('apps/generators/dist', 'dist', { recursive: true });
+cpSync('apps/dashboard/planner', 'dist/planner', { recursive: true });
 cpSync('apps/dashboard/index.html', 'dist/index.html');
 for (const file of ['workbox.js','workbox.css','layout.js','queue.js','queue-store.js','pack-worker.js','projects.js'])
   cpSync('apps/dashboard/' + file, 'dist/' + file);
