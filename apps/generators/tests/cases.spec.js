@@ -129,6 +129,7 @@ test('phone clear lid and printer queue', async ({ page }, info) => {
   await page.click('#separate-files');
   const archive = unzipSync(readFileSync(await (await separate).path()));
   const lid = Object.keys(archive).find((name) => name.includes('Pause after layer 12'));
+  expect(lid).toContain('0.2 mm layers');
   const project = unzipSync(archive[lid]);
   expect(strFromU8(project['Metadata/custom_gcode_per_layer.xml'])).toEqual(
     strFromU8(bundle['Metadata/custom_gcode_per_layer.xml']).replace(

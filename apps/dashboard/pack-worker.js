@@ -18,11 +18,14 @@ async function separateFiles(jobs, progress) {
     const stem = Array.from(
       String(job.name)
         .normalize('NFC')
-        .replace(/[^\p{L}\p{N} _+()-]/gu, ' ')
+        .replaceAll('×', 'x')
+        .replaceAll('°', ' deg')
+        .replace(/[^\p{L}\p{N} ._+()-]/gu, ' ')
+        .replace(/(?<!\d)\.|\.(?!\d)/g, ' ')
         .replace(/\s+/g, ' ')
         .trim(),
     )
-      .slice(0, 72)
+      .slice(0, 58)
       .join('');
     const name = String(i + 1).padStart(3, '0') + ' - ' + job.qty + 'x ' + (stem || 'Model') + '.3mf';
     let bytes = new Uint8Array(await job.blob.arrayBuffer());
