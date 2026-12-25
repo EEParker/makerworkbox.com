@@ -1,13 +1,12 @@
 // Flat-base bodies. Factory measurements can include feet seated below the case floor.
-// A medium cell measures 39.5 × 55 at the rim and 36.5 × 52 on the bed.
-// Keep the measured case pitches when joining adjacent cells.
-function medium(height) {
+// The old medium case needs 0.5 mm more width clearance per bin, regardless of span.
+function medium(height, gap) {
   const draft = Math.atan(0.35 / height) * 180 / Math.PI;
-  return { sku: 93928, pitchX: 40.6, pitchY: 55.5, height, draft: +draft.toFixed(5), gap: 1.1, gapY: 0.5 };
+  return { sku: 93928, pitchX: 40.6, pitchY: 55.5, height, draft: +draft.toFixed(5), gap, gapY: 0.5 };
 }
 export const profiles = {
-  short: medium(46.25),
-  high: medium(49.25),
+  short: medium(46.25, 1.6),
+  high: medium(49.25, 1.1),
   tall: { sku: 93927, pitchX: 40, pitchY: 55, height: 94, draft: 1, gap: 1.7, gapY: 1.7 },
 };
 

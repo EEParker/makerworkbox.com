@@ -71,6 +71,7 @@ designer({
     function apply(initial) {
       const selected = profiles[f.profile.value];
       if (!initial && previous.sku === 93928 && selected.sku === 93928) {
+        if (f.gap.valueAsNumber === previous.gap) f.gap.value = selected.gap;
         if (f.draft.valueAsNumber === previous.draft) f.draft.value = selected.draft;
         f.height.value = selected.height;
         previous = selected;

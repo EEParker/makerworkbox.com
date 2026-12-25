@@ -12,6 +12,10 @@ test('Storehouse case sizes, ledge and downloads', async ({ page }, info) => {
   await expect(page.locator('#measure')).toHaveText('39.5 × 55 × 49.25 mm');
   await expect(page.locator('#base')).toContainText('36.5 × 52 mm');
   await expect(page.locator('#label-help')).toContainText('1.5 mm below the rim');
+  await page.selectOption('[name=profile]', 'short');
+  await expect(page.locator('#measure')).toHaveText('39 × 55 × 46.25 mm');
+  await expect(page.locator('#base')).toContainText('36 × 52 mm');
+  await page.selectOption('[name=profile]', 'high');
   await page.fill('#along', '3');
   await expect(page.getByLabel('Decrease Along length')).toBeEnabled();
   await page.getByLabel('Decrease Along length').click();
@@ -27,7 +31,7 @@ test('Storehouse case sizes, ledge and downloads', async ({ page }, info) => {
   await ready();
   await page.selectOption('[name=profile]', 'short');
   await ready();
-  await expect(page.locator('#measure')).toHaveText('80.1 × 55 × 46.25 mm');
+  await expect(page.locator('#measure')).toHaveText('79.6 × 55 × 46.25 mm');
   await page.selectOption('[name=profile]', 'high');
   await ready();
   await expect(page.locator('#across')).toHaveValue('2');
