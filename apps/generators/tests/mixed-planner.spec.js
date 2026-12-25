@@ -235,3 +235,34 @@ test('toolbar navigation follows the linked shell and prompts before replacing a
   await expect(c.locator('[name=width]')).toHaveValue('3');
   await expect(c.locator('#lid-style')).toHaveValue('both');
 });
+
+test('printable layout map and parts CSV agree on tool and bin identifiers', async ({ page }) => {
+  await page.goto('/#planner');
+  await page.click('#add-tool');
+  await page.fill('[name=title]', '=Probe <script> & "tip"');
+  await page.click('.pocket-dialog [type=submit]');
+  await page.click('#rotate');
+  await page.click('#add');
+  const get = async (selector) => {
+    const ready = page.waitForEvent('download', { timeout: 6000 });
+    await page.click(selector);
+    return readFileSync(await (await ready).path(), 'utf8');
+  };
+  const svg = await get('#assembly-map'),
+    csv = await get('#csv');
+  expect(csv).toContain('1,capsule,100,22,12,0.5,90,0');
+  expect(csv).toContain("'=Probe");
+  const details = await page.evaluate((text) => {
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    return {
+      bad: doc.querySelectorAll('parsererror,script').length,
+      width: doc.documentElement.getAttribute('width'),
+      names: [...doc.querySelectorAll('g title')].map((el) => el.textContent),
+    };
+  }, svg);
+  expect(details).toEqual({
+    bad: 0,
+    width: '420mm',
+    names: ['1 · =Probe <script> & "tip" · 1 × 3', '2 · Bin · 1 × 1'],
+  });
+});

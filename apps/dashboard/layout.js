@@ -3,6 +3,7 @@ import { colorDefaults, colors, colorFields, showColors } from './bins/colors.js
 import { parameters, parts } from './bins/model.js';
 import { enqueue } from './queue.js';
 
+import { assemblyMap } from './planner/assembly.js';
 import { arrangeDialog } from './planner/arrange.js';
 import { previewLayout } from './planner/preview.js';
 import { toolFit, toolSource } from './bins/tool-bin.js';
@@ -286,7 +287,7 @@ export function layout({ body, close, note, open }) {
   <p>Drag across empty cells to draw a bin. Drag a bin to move it, or drag its lower right corner to resize. Arrow keys move a selected bin.</p>
   </div></div><div class="row card"><div class="grow"><strong>Parts list</strong><small id="list"></small></div>
   <button id="save">Save project</button><button id="labels">Make labels</button><button class="primary" id="batch">Queue bins</button></div>
-  <button id="csv">Download parts CSV</button>`;
+  <div class="plan-downloads"><button id="csv">Download parts CSV</button><button id="assembly-map" title="Numbered layout with the front at the bottom">Layout map (SVG)</button></div>`;
   if (plan.interior) {
     const detach = document.createElement('button');
     detach.textContent = 'Use as drawer';
@@ -740,8 +741,15 @@ export function layout({ body, close, note, open }) {
     }
   };
   $('#save').onclick = () => open('projects');
+  $('#assembly-map').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(assemblyMap(plan, settings));
+    a.download = 'bin-layout.svg';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
   $('#csv').onclick = () => {
-    const data = plan.bins.map((b) =>
+    const data = plan.bins.map((b, index) =>
       [
         plan.profile,
         b.section || 'main',
@@ -751,12 +759,25 @@ export function layout({ body, close, note, open }) {
         b.d,
         settings(b).height * (gf ? 7 : 1),
         '"' + b.text.replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""') + '"',
+        index + 1,
+        b.tool?.shape ?? '',
+        b.tool?.width ?? '',
+        b.tool?.length ?? '',
+        b.tool?.depth ?? '',
+        b.tool?.clearance ?? '',
+        b.tool ? b.tool.turn * 90 : '',
+        b.tool ? Number(b.tool.grips) : '',
       ].join(','),
     );
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
       new Blob(
-        [['system,section,column,row,width_cells,depth_cells,body_mm,label', ...data].join('\r\n')],
+        [
+          [
+            'system,section,column,row,width_cells,depth_cells,body_mm,label,map_id,pocket,width_mm,length_mm,pocket_depth_mm,clearance_mm,rotation_deg,notches',
+            ...data,
+          ].join('\r\n'),
+        ],
         {
           type: 'text/csv',
         },
@@ -852,7 +873,11 @@ export function layout({ body, close, note, open }) {
         .join(' / ') || 'Add your first bin to begin.';
     if ($('#fit-bins')) $('#fit-bins').disabled = !plan.bins.length;
     $('#labels').disabled = !matchingLabels().length;
-    $('#preview-layout').disabled = $('#batch').disabled = $('#csv').disabled = !plan.bins.length;
+    $('#preview-layout').disabled =
+      $('#batch').disabled =
+      $('#csv').disabled =
+      $('#assembly-map').disabled =
+        !plan.bins.length;
     for (const b of plan.bins) {
       try {
         (gf ? parameters : storehouse)(settings(b));

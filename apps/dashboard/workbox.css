@@ -390,7 +390,7 @@
     order: 1;
   }
   #wb .wb-defaults ~ .card,
-  #wb #csv {
+  #wb .plan-downloads {
     order: 2;
   }
   .planning #wb-body > p {
@@ -453,14 +453,14 @@
   #wb .plan-settings label:has(#system),#wb .plan-settings label:has(#label-type) {flex-basis:100%}
   #wb .plan-settings input[type=number] {width:100%}
   #wb.planning .wb-layout {align-content:center;gap:8px;min-width:0}
-  #wb.planning #csv {justify-self:start;margin-bottom:14px}
+  #wb.planning .plan-downloads {justify-self:start;margin-bottom:14px}
   #wb .wb-options .row {justify-content:flex-start}
 }
 @media(max-width:899px){
   #wb .plan-settings {display:contents}
   #wb.planning #wb-body:has(.wb-layout){display:flex;flex-direction:column}
   #wb .wb-defaults {order:1}
-  #wb .wb-defaults ~ .card,#wb #csv,#wb .wb-layout + .card {order:2}
+  #wb .wb-defaults ~ .card,#wb .plan-downloads,#wb .wb-layout + .card {order:2}
   #wb.planning .wb-options {padding:10px}
 }
 

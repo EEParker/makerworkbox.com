@@ -257,3 +257,8 @@
 #wb .suggestions .tool {
   background: #4775a6;
 }
+#wb .plan-downloads {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
