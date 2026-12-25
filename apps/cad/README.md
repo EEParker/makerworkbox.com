@@ -1,6 +1,6 @@
 # SCAD editor and engine
 
-[Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) is a public Git submodule at `apps/cad/source`. The source uses GPL-2.0-or-later. The built programs use GPL v3.
+[Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) is a public Git submodule at `apps/cad/source`. The editor and engine use AGPL-3.0-or-later. The About page links to the matching source revision.
 
 ## Build on Windows
 

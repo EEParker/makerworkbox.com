@@ -9,7 +9,7 @@ test('all dashboard destinations and bundled assets resolve locally', () => {
   assert.deepEqual(routes.sort(), ['/bins/', '/bins/about.html', '/bins/cases/', '/bins/enclosures/', '/bins/storehouse.html',
     '/cad/?embed=site', '/cut-optimizer/', '/gridclick/', '/labels/']);
   const manifest = JSON.parse(readFileSync('dist/site.webmanifest'));
-  assert.deepEqual(readFileSync('dist/cad/icon.svg'), readFileSync('apps/cad/icon.svg'));
+  assert.deepEqual(readFileSync('dist/cad/icon.svg'), readFileSync('apps/cad/source/app/public/icon.svg'));
   assert.ok(home.includes('src="/mark.svg"'));
   assert.deepEqual(readFileSync('dist/mark.svg'), readFileSync('docs/logos/makerworkbox-transparent.svg'));
   const icons = ['/favicon.ico','/favicon-32.png','/favicon.svg','/apple-touch-icon.png','/site.webmanifest'];
@@ -19,6 +19,10 @@ test('all dashboard destinations and bundled assets resolve locally', () => {
   const editor = readFileSync('dist/cad/index.html', 'utf8');
   for (const [, asset] of editor.matchAll(/(?:src|href)="(\.\/[^"]+)"/g))
     assert.ok(statSync('dist/cad/' + asset).isFile(), asset);
+  const revision = execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
+  assert.ok(readFileSync('dist/bins/about.html', 'utf8').includes('https://github.com/MakerWorkbox/makerworkbox.com/tree/' + revision));
+  assert.deepEqual(readFileSync('dist/bins/LICENSE.txt'), readFileSync('LICENSE'));
+  assert.match(readFileSync('dist/cad/licenses.txt', 'utf8'), /GNU AFFERO GENERAL PUBLIC LICENSE/);
   const link = execFileSync('git', ['ls-files', '--stage', 'apps/cad/source'], { encoding: 'utf8' });
   const pin = link.match(/^160000 ([a-f0-9]{40}) /)?.[1];
   assert.ok(pin, 'SCAD must be a pinned Git submodule');

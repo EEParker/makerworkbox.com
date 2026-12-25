@@ -38,7 +38,7 @@ The generators and Labels use the engine of the editor in place of OpenSCAD's bu
 
 - The editor is a frame like the other tools. [cad.js](../../apps/dashboard/cad.js) is the only code that talks to it, with messages of the same origin.
 - The queue gets an STL from the editor and packs it with the bin designers' 3MF writer, because the packer expects a mesh without materials.
-- `apps/cad` holds build output of another repository, with the source it was built from. The site has to offer that source under the GPL.
+- `apps/cad` holds build output of another repository, with the source it was built from. The site has to offer that source under the AGPL.
 
 ## Accepted when
 

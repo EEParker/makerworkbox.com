@@ -136,11 +136,15 @@ See [Cloudflare deployment and temporary slicer transfers](docs/plans/cloudflare
 
 Copyright © 2026 EEParker for MakerWorkbox contributions. Third-party components retain their original terms.
 
+If you modify Maker Workbox and let users interact with it over a network, offer those users free access to the corresponding source, including your changes and build scripts. Point the source links on the About page to the version you deploy.
+
+The software license does not automatically apply to designs you create. Check the terms of models and templates you include, especially when sharing or selling prints.
+
 | Scope | License |
 | --- | --- |
-| Dashboard, Cut Optimizer, generator application, Rust planner, Worker, tools and other original files | [GPL-3.0-or-later](LICENSE) |
+| Dashboard, Cut Optimizer, generator application, Rust planner, Worker, tools and other original files | [AGPL-3.0-or-later](LICENSE) |
 | Label Planner, including MakerWorkbox changes | [MIT](apps/labels/LICENSE) · [Notices](apps/labels/NOTICE) |
-| SCAD editor | [GPL v3 build, GPL-2.0-or-later source](apps/cad/README.md) · [Libraries and fonts](https://github.com/MakerWorkbox/makerworkbox-scad/blob/2c9b4155dc1124e9584050467ec62779e86dd7e8/app/public/licenses.txt) |
+| SCAD editor | [AGPL-3.0-or-later](apps/cad/README.md) · [Libraries and fonts](https://github.com/MakerWorkbox/makerworkbox-scad/blob/main/app/public/licenses.txt) |
 | Cullenect model | [MIT](apps/labels/scad/LICENSE.upstream) |
 | [Rugged cases and clear lid](apps/generators/src/cases/models/) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with [MIT Gridfinity Rebuilt libraries](apps/generators/src/cases/models/gridfinity-rebuilt-openscad/LICENSE) |
 | Gridfinity Extended cup | [GPL-3.0](apps/generators/vendor/Gridfinity-LICENSE.txt) with [LGPL routines](apps/generators/notices/NOTICE.txt) |

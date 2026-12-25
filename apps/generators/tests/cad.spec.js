@@ -75,7 +75,7 @@ test('every model that is sent reaches the editor', async ({ page }) => {
   await reloaded;
   await expect.poll(() => size(page), { timeout: 20000 }).toEqual([7, 7, 7]);
   await editor(page).getByRole('button', { name: 'Open or create a project' }).click();
-  for (const name of ['first', 'part', 'third'])
+  for (const name of ['first', 'part', 'third · Current'])
     await expect(
       editor(page).getByRole('dialog').getByText(name, { exact: true }).first(),
     ).toBeVisible();

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {packageBoards} from '../apps/sbc/package.mjs';
 import {offline} from './offline.mjs';
 import { prepareExamples } from './scad-examples.mjs';
@@ -14,7 +15,6 @@ for (const name of ['gridclick', 'bins', 'storehouse', 'labels']) cpSync('apps/d
 cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });
 cpSync('apps/cad/dist/app', 'dist/cad', { recursive: true });
-cpSync('apps/cad/icon.svg', 'dist/cad/icon.svg');
 prepareExamples('dist/cad/assets');
 packageBoards();
 
@@ -58,7 +58,10 @@ writeFileSync(cad, readFileSync(cad,'utf8')
   .replace('</head>', '<link rel="stylesheet" href="./workbox.css"></head>'));
 
 const about = 'dist/bins/about.html';
+const suiteRevision = execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
 writeFileSync(about, readFileSync(about, 'utf8').replace(
+  'makerworkbox.com">Full suite source', `makerworkbox.com/tree/${suiteRevision}">Full suite source`,
+).replace(
   'Planner MIT license</a>',
   'Planner MIT license</a> · <a href="/labels/licenses.txt">Label fonts and libraries</a>',
 ));
