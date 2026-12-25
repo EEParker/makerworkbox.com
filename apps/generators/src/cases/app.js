@@ -190,15 +190,18 @@ async function paintBins(display, id) {
   let w,
     built = 0;
   try {
-    for (const bin of bins) {
-      const c = bin.settings,
-        key = JSON.stringify(c);
+    // Pin all hits before the first miss can evict another bin in this view.
+    const placements = bins.map((bin) => ({ bin, key: JSON.stringify(bin.settings) }));
+    for (const { key } of placements) {
       const hit = meshCache.get(key);
       if (!meshes.has(key) && hit) {
         meshCache.delete(key);
         meshCache.set(key, hit);
         meshes.set(key, hit.mesh);
       }
+    }
+    for (const { bin, key } of placements) {
+      const c = bin.settings;
       if (!meshes.has(key)) {
         w ??= new Worker('../worker.js?model=bins', { type: 'module' });
         const mesh = await new Promise((resolve, reject) => {
