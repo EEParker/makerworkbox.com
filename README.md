@@ -9,10 +9,33 @@ Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The da
 1. Open **Projects > Printers** to save a printer, bed size, build height, nozzle, layer height, multicolor preference and slicer.
 2. Open [Planner](https://makerworkbox.com/#planner). Enter drawer dimensions or select an HF case. The 10 × 4 case has two 2 × 2 sections beside the handle. The planner rotates these sections 90° and shows bin sizes in print orientation.
 3. Drag across empty cells to draw a bin with a mouse or finger. Drag the bin to move it or use the arrow keys. Drag the selected bin’s lower right corner to resize it.
-4. Set labels, scoops and colors under **All bins**. To customize one bin, select **Edit bin**, adjust its settings and select **Return to layout**. Select **Use defaults** to remove overrides. **Make labels** sends named snap sockets to the label library.
+4. Set labels, scoops and colors under **Bin defaults**. To customize one bin, select **Edit bin**, adjust its settings and select **Return to layout**. Select **Use defaults** to remove overrides. **Make labels** sends named snap sockets to the label library.
 5. Select **Queue bins**. Add finished baseplates with **+ Queue** and checked label plates with **More > Add plate to queue**. Build the multi-plate 3MF and verify printer, filament slots, exclusion zones and tower placement in the slicer.
 
+Choose **Download separate 3MFs (ZIP)** for one project per queue entry. The filenames and Parts.txt include copy counts. For a combined 3MF, expand **Build time** to see which steps took the longest.
+
 The queue rotates and packs bins on up to 36 plates. Baseplate segments and label plates keep their original arrangements. The active queue survives reloads in this browser. **Save project** captures a separate copy with the layout and generator settings. Save again to update it. Rebuild the combined 3MF after reopening. Queues stay local and are excluded from links and JSON backups. **Copy link** includes the project name, layout text and design settings. **Back up workbox** also includes the label library, cut projects and printer and saw profiles.
+
+## Plan a case around tools and parts
+
+1. In **Planner**, start with a Gridfinity drawer. Leave room to arrange the bins. Select **Add tool** for each tool. Choose a slot, rectangle, oval or photo outline.
+2. Enter the tool dimensions, pocket depth and clearance per side. **Finger notches** add room to lift the tool. Check the outline on paper with **1:1 fit check (PDF)**. Print at actual size and measure the 100 mm line. Overlap tiled pages at their alignment marks.
+3. Select **Parts list**. Paste one name per line, set the number of copies and choose the bin size. **Fill open cells** adds unnamed bins around existing bins. Undo removes the whole batch.
+4. Select **Fit grid to bins**. Keep the current arrangement or compare compact layouts. The suggestions keep the same bin orientations. Use **3D preview** to inspect the arrangement. The grid dimensions exclude case hardware and walls.
+5. Select **Build a case around this grid**. Check the case footprint against your printer and make sure the tools sit low enough for the lid to close. The preview shows empty pockets. It cannot check the height of your tools.
+6. In **Cases**, select **Design interior** to make changes. Use **Return to case** to inspect them. **Queue case, bins and labels** includes the planned bins and named snap labels. Tool names identify the pockets in the queue. They don't add label shelves.
+
+Select a bin and choose **Copy to SCAD** to edit a separate copy. Changes in the editor won't update your layout.
+
+### Trace a tool from a photo
+
+1. Select **Add tool > Trace photo**. Use a cutting mat with known spacing or [download the US Letter grid](apps/dashboard/planner/calibration-letter.pdf). Print the grid in landscape at 100% and verify the ruler.
+2. Set the tool flat on a contrasting background. Photograph it from directly above in diffuse light. Step back and zoom in. Keep all four reference points visible.
+3. For a mat, enter the total width and height of a rectangle around the tool in millimeters or inches. Tap the intersections clockwise from the upper left. For the printed grid, check the centers of A, B, C and D. Drag points to correct them.
+4. Select **Check scale**, then tap inside the tool. Adjust the color threshold or choose **Trace by hand** to move individual points. Use **Reset points** to start over. **Straighten tool** aligns a diagonal outline.
+5. Select **Use outline**. Compare the dimensions with the actual tool before adding clearance. A photo measures the silhouette on the grid plane. Tall objects, lens distortion and shadows can change the apparent size. The pocket has a flat floor and follows one outer outline.
+
+The photo stays in your browser. Saved layouts and shared links include the outline and its measurements.
 
 ## Design a rugged case
 
