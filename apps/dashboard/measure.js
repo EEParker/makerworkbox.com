@@ -89,7 +89,7 @@ export function drawing(bytes, { lo, size }, axis = 2) {
     edges = new Map();
   const round = (v) => +v.toFixed(4);
   triangles(bytes, (a, b, c) => {
-    if (normal(a, b, c)[axis] <= 0) return;
+    if (normal(a, b, c)[axis] * (axis === 1 ? -1 : 1) <= 0) return;
     for (const [p, q] of [
       [a, b],
       [b, c],
@@ -113,7 +113,14 @@ export function drawing(bytes, { lo, size }, axis = 2) {
     dxf += '0\nLINE\n8\n' + layer + '\n10\n' + x + '\n20\n' + y + '\n11\n' + u + '\n21\n' + v + '\n';
     return 'M' + x + ' ' + round(h - y) + 'L' + u + ' ' + round(h - v);
   }
-  for (const edge of edges.values()) path += line(edge, 'OUTLINE');
+  const seen = new Set();
+  for (const edge of edges.values()) {
+    const a = edge.slice(0, 2).join(','),
+      b = edge.slice(2).join(','),
+      key = a < b ? a + ' ' + b : b + ' ' + a;
+    if (a !== b && !seen.has(key)) path += line(edge, 'OUTLINE');
+    seen.add(key);
+  }
   const ticks = [
     [0, -5, w, -5],
     [0, -2, 0, -8],

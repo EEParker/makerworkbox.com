@@ -19,3 +19,9 @@ test('print measurements and vector drawings use millimeters', async () => {
     assert.ok(a === 44 ? shape.overhang > 390 : shape.overhang < 30);
   }
 });
+test('front drawing includes the boss on the negative Y face exactly once', async () => {
+  const mesh = await make('union(){ cube(20); translate([3,-2,4]) cube([6,3,5]); }');
+  const { svg, dxf } = drawing(mesh, measure(mesh), 1);
+  assert.match(svg, /M(3|9) (11|16)L/);
+  assert.equal((dxf.match(/\nLINE\n8\nOUTLINE\n/g) || []).length, 8);
+});
