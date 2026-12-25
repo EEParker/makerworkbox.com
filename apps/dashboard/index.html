@@ -235,7 +235,8 @@ function switchTool() {
     if (!frames.has(url)) {
       const frame = document.createElement('iframe');
       frame.title = ({ '#bins': 'Bins', '#storehouse': 'Storehouse' })[active.hash] || title;
-      frame.src = url;
+      const linked = hash === '#cases' && window.linkedCaseQuery?.();
+      frame.src = linked ? url + '?' + linked : url;
       frame.allow = 'fullscreen; clipboard-write';
       frames.set(url, frame);
       document.body.append(frame);

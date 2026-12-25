@@ -202,3 +202,36 @@ test('return to a linked clear stacking case after reloading the planner', async
     )
     .toBe(1);
 });
+
+test('toolbar navigation follows the linked shell and prompts before replacing a different case', async ({
+  page,
+}) => {
+  await page.goto('/#cases');
+  const c = page.frameLocator('iframe[title=Cases]');
+  await c.locator('[name=width]').fill('3');
+  await c.locator('[name=depth]').fill('2');
+  await c.locator('#plan-case').click();
+  await page.click('#add');
+  await page.click('#return-case');
+  await c.locator('#lid-style').selectOption('both');
+  await page.click('header a[href="#planner"]');
+  await page.reload();
+  await page.click('header a[href="#cases"]');
+  await expect(c.locator('#lid-style')).toHaveValue('both');
+  await expect(c.locator('[name=width]')).toHaveValue('3');
+  await c.locator('[name=width]').fill('5');
+  await page.click('header a[href="#planner"]');
+  const prompts = [];
+  page.on('dialog', async (dialog) => {
+    prompts.push(dialog.message());
+    if (prompts.length === 1) await dialog.dismiss();
+    else await dialog.accept();
+  });
+  await page.click('#return-case');
+  expect(prompts).toHaveLength(1);
+  await expect(page).toHaveURL(/#planner$/);
+  await expect(c.locator('[name=width]')).toHaveValue('5');
+  await page.click('#return-case');
+  await expect(c.locator('[name=width]')).toHaveValue('3');
+  await expect(c.locator('#lid-style')).toHaveValue('both');
+});

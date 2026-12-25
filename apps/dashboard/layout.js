@@ -164,6 +164,43 @@ function settings(b) {
       };
 }
 
+// The active case can be reached through either toolbar. A stale child or a
+// template draft must never substitute another project for the linked shell.
+function caseKey(query) {
+  const p = new URLSearchParams(query);
+  p.delete('part');
+  p.sort();
+  return p.toString();
+}
+window.linkedCaseQuery = () => {
+  if (!plan.interior || plan.profile !== 'gf') return '';
+  const p = new URLSearchParams(plan.caseQuery);
+  p.set('width', plan.width / 42);
+  p.set('depth', plan.depth / 42);
+  if (!p.has('bottom')) p.set('bottom', plan.height);
+  p.set('part', 'assembled_open');
+  return p.toString();
+};
+window.updateLinkedCase = (frame, previous, params) => {
+  if (
+    !plan.interior ||
+    frame !== document.querySelector('iframe[title="Cases"]') ||
+    caseKey(previous) !== caseKey(window.linkedCaseQuery()) ||
+    Number(params.get('width')) * 42 !== plan.width ||
+    Number(params.get('depth')) * 42 !== plan.depth
+  )
+    return;
+  const saved = params.toString();
+  if (saved.length > 5000 || caseKey(saved) === caseKey(plan.caseQuery)) return;
+  const before = JSON.stringify(plan);
+  plan.caseQuery = saved;
+  try {
+    if (localStorage.getItem(key) === before) localStorage.setItem(key, JSON.stringify(plan));
+  } catch {
+    // The live case remains usable. Planner reports storage errors on the next edit.
+  }
+};
+
 window.designInterior = ({ width, depth, bottom }, caseQuery) => {
   const area = {
     width: width * 42,
@@ -262,15 +299,20 @@ export function layout({ body, close, note, open }) {
     $('#wide').disabled = $('#deep').disabled = true;
     $('#return-case').onclick = () => {
       const frame = document.querySelector('iframe[title="Cases"]');
+      const query = window.linkedCaseQuery();
       if (frame) {
-        location.hash = '#cases';
-        return;
+        const current = frame.contentWindow.location.search;
+        if (caseKey(current) === caseKey(query)) {
+          location.hash = '#cases';
+          return;
+        }
+        if (
+          !confirm(
+            'Replace the open case with the case linked to this layout? Cancel to keep your current case edits.',
+          )
+        )
+          return;
       }
-      const query = new URLSearchParams(plan.caseQuery);
-      query.set('width', cols);
-      query.set('depth', rows);
-      if (!query.has('bottom')) query.set('bottom', plan.height);
-      query.set('part', 'assembled_open');
       window.openTool('#cases', query);
     };
   }

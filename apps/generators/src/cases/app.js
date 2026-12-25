@@ -50,10 +50,16 @@ const savePocket = pocket(
   args,
   () => s,
   () => {
-    history.replaceState(null, '', '?' + designQuery());
+    saveDesignQuery();
     window.recordDesign?.();
   },
 );
+function saveDesignQuery() {
+  const params=designQuery();
+  const previous=location.search;
+  history.replaceState(null,'','?'+params);
+  if(window.frameElement)parent.updateLinkedCase?.(window.frameElement,previous,params);
+}
 function designQuery() {
   const params = new URLSearchParams({ ...s, part, followLayer });
   if (insert) {
@@ -325,7 +331,7 @@ function setup() {
     ' M3×' +
     length +
     (defs.Handle ? ' + 2 M3×' + (length === 30 ? 44 : 56) + ' with handle' : '');
-  history.replaceState(null, '', '?' + designQuery());
+  saveDesignQuery();
   window.recordDesign?.();
 }
 function build(p, index, total) {
