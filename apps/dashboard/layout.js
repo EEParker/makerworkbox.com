@@ -1,11 +1,11 @@
 import { profiles, storehouse } from './bins/storehouse.js';
 import { colorDefaults, colors, colorFields, showColors } from './bins/colors.js';
-import { parameters } from './bins/model.js';
+import { parameters, parts } from './bins/model.js';
 import { enqueue } from './queue.js';
 
 import { arrangeDialog } from './planner/arrange.js';
 import { previewLayout } from './planner/preview.js';
-import { toolFit } from './bins/tool-bin.js';
+import { toolFit, toolSource } from './bins/tool-bin.js';
 import { toolDialog, sketch } from './planner/tool-editor.js';
 import { layoutHistory } from './planner/history.js';
 import { partsDialog } from './planner/parts.js';
@@ -221,7 +221,7 @@ export function layout({ body, close, note, open }) {
   <label>Width (cells)<input type="number" min="1" id="bw"></label>
   <label>Depth (cells)<input type="number" min="1" id="bd"></label>
   <label class="grow">Label text (optional)<input maxlength="60" id="caption" placeholder="M3 screws"></label></div>
-  <div class="row"><button id="rotate">Rotate</button><button id="copy">Duplicate</button><button id="remove">Remove</button><button id="edit">Edit bin</button><button id="inherit" hidden>Use defaults</button>
+  <div class="row"><button id="rotate">Rotate</button><button id="copy">Duplicate</button><button id="remove">Remove</button><button id="edit">Edit bin</button><button id="plan-scad" title="Open an independent copy of this bin in the SCAD editor">Copy to SCAD</button><button id="inherit" hidden>Use defaults</button>
   ${gf ? '<button id="base">Create baseplate</button>' : ''}</div>
   <p>Drag across empty cells to draw a bin. Drag a bin to move it, or drag its lower right corner to resize. Arrow keys move a selected bin.</p>
   </div></div><div class="row card"><div class="grow"><strong>Parts list</strong><small id="list"></small></div>
@@ -520,6 +520,21 @@ export function layout({ body, close, note, open }) {
     current().text = e.target.value;
     paint(typing);
   };
+  $('#plan-scad').onclick = async e => {
+    const bin=current(),button=e.currentTarget;
+    const s=settings(bin);
+    button.disabled=true;
+    try {
+      const src=gf
+        ? await parts('/bins/lib/bin.scad','gridfinity-extended.scad','set_environment(',parameters(s))
+        : await parts('/bins/storehouse.scad','storehouse.scad','difference() {',storehouse(s));
+      if(!button.isConnected || bin!==current())return;
+      if(s.tool)src.call=toolSource(src.call);
+      const name=(gf?(s.tool?'tool-pocket':'gridfinity'):'hf-bin')+'-'+s.width+'x'+s.depth;
+      window.editModel({name,...src});
+    }catch(err){note(err.message);}
+    finally{button.disabled=!current();}
+  };
   $('#edit').onclick = () => {
     if(current().tool)return pocket(current());
     const bin = current(),
@@ -674,7 +689,7 @@ export function layout({ body, close, note, open }) {
     $('#edit').textContent=chosen?.tool?'Edit pocket':'Edit bin';
     $('#caption').parentElement.firstChild.textContent=chosen?.tool?'Tool name':'Label text (optional)';
     $('#caption').placeholder=chosen?.tool?'Socket wrench':'M3 screws';
-    for (const id of ['#bw', '#bd', '#caption', '#remove', '#copy', '#rotate', '#edit'])
+    for (const id of ['#bw', '#bd', '#caption', '#remove', '#copy', '#rotate', '#edit', '#plan-scad'])
       $(id).disabled = !chosen;
     $('#bw').value = chosen?.w ?? '';
     $('#bd').value = chosen?.d ?? '';

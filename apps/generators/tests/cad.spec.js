@@ -217,3 +217,18 @@ test('built-in example exposes working controls on a phone', async ({ page }) =>
   await cad.getByRole('button', { name: 'Model', exact: true }).click();
   await expect.poll(async () => (await size(page))[0], { timeout: 10000 }).toBeCloseTo(66.5, 1);
 });
+
+test('copy a tool pocket to SCAD without changing the planner',async({page})=>{
+  await page.goto('/#planner');
+  await page.click('#add-tool');
+  await page.fill('[name=title]','Driver');
+  await page.check('[name=grips]');
+  await page.click('.pocket-dialog [type=submit]');
+  await page.click('#plan-scad');
+  await expect.poll(async()=> (await size(page))[0],{timeout:20000}).toBeCloseTo(125.5,1);
+  await expect.poll(async()=> (await size(page))[1]).toBeCloseTo(83.5,1);
+  await expect(editor(page).locator('.log')).not.toContainText(/WARNING|ERROR/);
+  await expect(editor(page).getByRole('treeitem',{name:'difference'}).first()).toBeVisible();
+  await page.click('header a[href="#planner"]');
+  await expect(page.locator('.tool-tile')).toContainText('Driver');
+});
