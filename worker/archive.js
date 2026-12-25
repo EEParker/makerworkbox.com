@@ -9,7 +9,12 @@ export function hasModel(tail, size) {
   let pos = end - u32(end + 12)
   if (pos < 0 || u32(end + 16) !== size - tail.length + pos) return false
   const required = new Set(['[Content_Types].xml', '_rels/.rels', '3D/3dmodel.model'])
-  const allowed = new Set([...required, 'Metadata/model_settings.config', 'Metadata/project_settings.config'])
+  const allowed = new Set([
+    ...required,
+    'Metadata/model_settings.config',
+    'Metadata/project_settings.config',
+    'Metadata/custom_gcode_per_layer.xml',
+  ])
   const decoder = new TextDecoder()
   for (let i = 0; i < u16(end + 10); i++) {
     if (pos + 46 > end || u32(pos) !== 0x02014b50 || u16(pos + 8) & 1) return false

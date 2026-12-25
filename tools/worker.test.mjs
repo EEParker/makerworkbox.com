@@ -16,6 +16,17 @@ test('only complete 3MF indexes pass the upload check', () => {
     assert.equal(hasModel(b, b.length), false)
 })
 
+test('slicer transfers accept the acrylic pause file and reject unrelated entries', async () => {
+  const { zipSync, unzipSync, strToU8 } = await import('../dist/bins/lib/fflate.js')
+  const files = unzipSync(readFileSync('dist/gridclick/gridclick-joint-samples.3mf'))
+  files['Metadata/custom_gcode_per_layer.xml'] = strToU8('<custom_gcodes_per_layer/>')
+  const lid = zipSync(files)
+  assert.equal(hasModel(lid, lid.length), true)
+  files['Metadata/extra.xml'] = strToU8('<extra/>')
+  const other = zipSync(files)
+  assert.equal(hasModel(other, other.length), false)
+})
+
 test('public build uses SQLite, only the apex domain and fits Workers Free asset limits', () => {
   const root = '.cloudflare/output/v1/workers/default/'
   const config = JSON.parse(readFileSync(root + 'worker.config.json'))
