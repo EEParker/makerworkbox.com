@@ -97,28 +97,29 @@ export function toolShape(t) {
   checkTool(t);
   const w = t.turn % 2 ? t.length : t.width,
     d = t.turn % 2 ? t.width : t.length;
-  const points = outline(t).map(
-    ([x, y]) =>
-      [
-        [x, y],
-        [-y, x],
-        [-x, -y],
-        [y, -x],
-      ][t.turn],
-  );
+  const rotate = ([x, y]) =>
+    [
+      [x, y],
+      [-y, x],
+      [-x, -y],
+      [y, -x],
+    ][t.turn];
+  const source = outline(t);
+  const points = source.map(rotate);
   const radius = 8;
   const grips = [];
   if (t.grips) {
     // Pick the two outside crossings of the center line even on a concave tool.
-    const axis = w >= d ? 0 : 1;
+    const axis = t.width >= t.length ? 0 : 1;
     const hits = [];
-    points.forEach((a, i) => {
-      const b = points[(i + 1) % points.length];
+    source.forEach((a, i) => {
+      const b = source[(i + 1) % source.length];
       if (a[axis] > 0 === b[axis] > 0) return;
       const q = -a[axis] / (b[axis] - a[axis]);
       hits.push(a[1 - axis] + q * (b[1 - axis] - a[1 - axis]));
     });
-    for (const v of [Math.min(...hits), Math.max(...hits)]) grips.push(axis === 0 ? [0, v] : [v, 0]);
+    for (const v of [Math.min(...hits), Math.max(...hits)])
+      grips.push(rotate(axis === 0 ? [0, v] : [v, 0]));
   }
   const extents = [w, d].map((span, k) =>
     Math.max(span / 2 + t.clearance, ...grips.map((p) => Math.abs(p[k]) + radius)),

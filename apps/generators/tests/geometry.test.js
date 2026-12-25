@@ -882,3 +882,9 @@ for (const shape of ['rectangle','capsule','ellipse','trace']) {
     }
   });
 }
+
+test('square tool finger notches rotate with the original outline', () => {
+  const tool={...defaultTool,width:30,length:30,shape:'trace',points:[[0,0],[1,0],[0,1]],grips:true};
+  const {grips}=toolShape(tool);
+  assert.deepEqual(toolShape({...tool,turn:1}).grips,grips.map(([x,y])=>[-y,x]));
+});
