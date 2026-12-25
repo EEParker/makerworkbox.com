@@ -1,0 +1,108 @@
+.bench-bar,
+.bench-head {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.bench-bar {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.bench-bar button,
+.bench-box button {
+  font: 600 12px system-ui;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: light-dark(#f4f9f7, #273937);
+  color: inherit;
+  cursor: pointer;
+  min-height: 32px;
+  min-width: 0;
+  width: auto;
+}
+.bench-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bench-bar button:not(:disabled):hover,
+.bench-box button:hover {
+  background: light-dark(#d4efe6, #32524a);
+}
+dialog.bench-box {
+  width: min(470px, 94vw);
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: light-dark(#fff, #172624);
+  color: inherit;
+  font: 14px/1.5 system-ui;
+  max-height: 90dvh;
+  overflow: auto;
+  margin: auto;
+}
+.bench-box::backdrop {
+  background: #081d1c88;
+}
+.bench-box form {
+  display: flex;
+  gap: 5px;
+  border: 0;
+}
+.bench-box p,
+.bench-box form,
+.bench-box select,
+.bench-head {
+  margin: 8px 0;
+}
+.bench-box :is(input, select) {
+  font: inherit;
+  min-height: 34px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  width: 100%;
+  min-width: 0;
+  background: light-dark(white, #273937);
+  color: inherit;
+}
+.bench-box .bench-head select {
+  width: auto;
+}
+.bench-box .bench-head button {
+  overflow-wrap: anywhere;
+}
+.bench-fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 12px;
+  gap: 8px;
+}
+#draft {
+  background: white;
+  text-align: center;
+}
+#draft svg {
+  max-width: 100%;
+  height: auto;
+  max-height: 32vh;
+}
+@media print {
+  body:has(.bench-box[open]) > :not(.bench-box),
+  .bench-box[open] > :not(#draft) {
+    display: none !important;
+  }
+  dialog.bench-box[open] {
+    width: 100%;
+    max-height: none;
+    border: none;
+    background: white;
+    padding: 0;
+    position: static;
+  }
+  #draft svg {
+    max-height: none;
+  }
+}

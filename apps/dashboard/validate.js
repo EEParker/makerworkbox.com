@@ -10,6 +10,9 @@ export function validateData(key, data) {
     items.every((v) => typeof v.id === 'string' && v.id) &&
     new Set(items.map((v) => v.id)).size === items.length;
   switch (key) {
+    case 'makerworkbox.presets.v1':
+      if(Array.isArray(data)&&data.length<=200&&data.every(p=>typeof p.name==='string'&&p.name.length<=60&&typeof p.query==='string'&&p.query.length<=5000&&(!p.query||p.query.startsWith('?'))&&['/bins/','/bins/index.html','/bins/storehouse.html','/bins/storehouse','/bins/cases/','/bins/cases/index.html','/gridclick/','/gridclick/index.html'].includes(p.tool)))return;
+      break;
     case 'makerworkbox.labels.v1': {
       const rows = Array.isArray(data) ? data : data.labels;
       if (!unique(rows) || !rows.every((v) => v.text1 && v.text2 && v.fastener && label(v))) break;

@@ -125,7 +125,7 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
   }
   function update() {
     stop();
-    mesh = project = heightCheck = null;
+    window.releaseMesh?.();mesh = project = heightCheck = null;
     heightWarning.hidden = true;
     cad.disabled = enqueue.disabled = $('#stl').disabled = $('#slicer').disabled = $('#mf').disabled = true;
     $('#retry').hidden = true;
@@ -152,7 +152,7 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
           Number(b.dataset.step) > 0 ? f.valueAsNumber >= +f.max : f.valueAsNumber <= +f.min;
       }
     }
-    history.replaceState(null, '', '?' + new URLSearchParams(new FormData(form)));
+    history.replaceState(null, '', '?' + new URLSearchParams(new FormData(form)));window.recordDesign?.();
     status('Updating preview…', true);
     timer = setTimeout(() => start(s), 300);
   }
@@ -177,7 +177,7 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
       clearTimeout(timeout);
       available = current;
       worker = null;
-      mesh = data.mesh;
+      mesh = data.mesh;window.printModel={models:[{bytes:mesh}],stats:data.stats};
       project = data.project;
       if (data.packagingError) notice('3MF packaging failed. You can still download STL.');
       else {

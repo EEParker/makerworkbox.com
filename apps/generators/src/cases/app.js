@@ -29,7 +29,7 @@ for (const el of controls) {
   )
     el.value = value;
 }
-let followLayer = !args.has('layer');
+let followLayer = args.get('followLayer') === 'true' || !args.has('layer');
 function printerLayer() {
   const layer = window.currentPrinter?.()?.layer;
   if (followLayer) f.layer.value = layer >= 0.1 && layer <= 0.32 ? layer : f.layer.defaultValue;
@@ -43,7 +43,7 @@ window.addEventListener('printerchange', () => {
 let insert,
   savedInsert = args.get('nameplate');
 function designQuery() {
-  const params = new URLSearchParams({ ...s, part });
+  const params = new URLSearchParams({ ...s, part, followLayer });
   if (insert) {
     const { target, nameplate, text1, text2, fastener, hardware, surface, text_color, name } =
       insert.label;
@@ -313,6 +313,7 @@ function setup() {
     length +
     (defs.Handle ? ' + 2 M3×' + (length === 30 ? 44 : 56) + ' with handle' : '');
   history.replaceState(null, '', '?' + designQuery());
+  window.recordDesign?.();
 }
 function build(p, index, total) {
   if (p === 'label' && insert) return Promise.resolve(insert);
@@ -351,9 +352,15 @@ function build(p, index, total) {
 async function show() {
   const id = revision;
   try {
+    const cached = cache.has(part);
     const [result, display] = await Promise.all([build(part, 0, 1), scene]);
     if (id !== revision) return;
     active = result;
+    window.printModel = {
+      models: previewOnly(part) ? [] : [{ bytes: result.mesh }],
+      stats: result.stats,
+      cached,
+    };
     if (savedInsert) {
       const raw = savedInsert;
 
@@ -402,6 +409,7 @@ function refresh(delay = 300) {
   syncFootprint();
   stop();
   designLabel.disabled = true;
+  window.releaseMesh?.();
   active = null;
   $('scene').hidden = $('notice').hidden = $('retry').hidden = true;
   $('measure').textContent = '';

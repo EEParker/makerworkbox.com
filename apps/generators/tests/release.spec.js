@@ -41,3 +41,22 @@ test('stacking case uses matched clip seats, preview and isolated acrylic pause 
   expect(JSON.parse(strFromU8(files['Metadata/project_settings.config'])).layer_height).toBe('0.28');
   expect(strFromU8(files['Metadata/model_settings.config'])).toContain('Pause after layer 31');
 });
+test('presets, undo, redo and mesh inspection', async ({ page }) => {
+  await page.goto('/bins/');
+  const width = page.locator('#width'),
+    before = await width.inputValue();
+  await width.fill('5');
+  await page.click('#undo-edit');
+  await expect(width).toHaveValue(before);
+  await page.click('#redo-edit');
+  await expect(width).toHaveValue('5');
+  await page.click('#presets-open');
+  await page.getByPlaceholder('Preset name').fill('Tray');
+  await page.getByText('Save preset').click();
+  await expect(page.getByText('Tray', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#stl')).toBeEnabled({ timeout: 20000 });
+  await page.click('#inspect-open');
+  await expect(page.locator('#mass')).toContainText('min');
+  await expect(page.locator('#draft svg')).toHaveCount(1);
+});

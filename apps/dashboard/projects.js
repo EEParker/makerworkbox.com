@@ -4,6 +4,7 @@ import { saveSnapshot, loadSnapshot, discardSnapshot } from './queue-store.js';
 const projectsKey = 'makerworkbox.projects.v1';
 const layoutKey = 'makerworkbox.layout.v1';
 const keys = [
+ 'makerworkbox.presets.v1',
   projectsKey,
   layoutKey,
   'makerworkbox.theme',
@@ -80,12 +81,13 @@ async function restore(file) {
   if (
     format !== 'makerworkbox/1' ||
     !data ||
-    keys.some((k) => data[k] !== null && typeof data[k] !== 'string') ||
+    keys.some((k) => !(k==='makerworkbox.presets.v1' && data[k]===undefined) && data[k] !== null && typeof data[k] !== 'string') ||
     Object.keys(data).some((k) => !keys.includes(k))
   )
     throw Error('Invalid Maker Workbox backup.');
   const { validateData } = await import('./validate.js');
   for (const k of keys) {
+    if (k==='makerworkbox.presets.v1' && data[k]===undefined)data[k]=null;
     if (data[k] === null) continue;
     if (k === 'makerworkbox.theme') {
       if (!['dark', 'system', 'light'].includes(data[k])) throw Error('Invalid theme.');

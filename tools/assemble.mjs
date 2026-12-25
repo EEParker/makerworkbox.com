@@ -40,6 +40,11 @@ for (const page of ['index', 'gridclick/index', 'bins/index', 'bins/cases/index'
   writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', () => icons + shared + '</head>'));
 }
 
+for(const file of ['bench.js','bench.css','measure.js'])cpSync('apps/dashboard/'+file,'dist/'+file);
+for(const page of ['gridclick/index','bins/index','bins/cases/index','bins/storehouse']){
+ const f='dist/'+page+'.html';
+ writeFileSync(f,readFileSync(f,'utf8').replace('</head>','<link rel="stylesheet" href="/bench.css"></head>').replace('</body>','<script type="module" src="/bench.js"></script></body>'))
+}
 // Apply the suite theme after the editor's own styles. Keep the upstream build intact.
 const cad = 'dist/cad/index.html';
 cpSync('apps/dashboard/cad.css','dist/cad/workbox.css');

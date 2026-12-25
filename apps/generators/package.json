@@ -6,7 +6,7 @@
     "build": "node build.mjs",
     "test": "npm run build && npm run test:built",
     "benchmark": "npm run build && node tools/benchmark.mjs",
-    "test:built": "node --test tests/geometry.test.js tests/gridclick.test.js tests/distribution.test.js",
+    "test:built": "node --test tests/measure.test.js tests/geometry.test.js tests/gridclick.test.js tests/distribution.test.js",
     "test:browser": "playwright test"
   },
   "license": "GPL-3.0-or-later",

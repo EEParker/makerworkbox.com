@@ -369,7 +369,7 @@ function disableExports() {
   byId('project').removeAttribute('href');
 }
 
-function invalidate() {
+function invalidate() {window.releaseMesh?.();
   clearTimeout(previewTimer);
   pendingAction = null;
   revision++;
@@ -448,7 +448,7 @@ async function run(action) {
     return;
   }
   const settings = readOptions();
-  history.replaceState(null, '', designURL(settings));
+  history.replaceState(null, '', designURL(settings));window.recordDesign?.();
   if (settings.printer === 'custom') settings.device = window.currentPrinter?.();
   const current = revision;
   working = true;
@@ -496,7 +496,7 @@ async function run(action) {
     );
     stats.totalMs = end - start;
     stats.endTime = end;
-    showStats(stats);
+    showStats(stats);window.printModel={models:state.models,stats};
   } catch (error) {
     if (current !== revision) return;
     status.textContent = 'GridClick couldn’t finish this job';
